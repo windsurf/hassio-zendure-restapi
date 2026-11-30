@@ -1,8 +1,8 @@
 # ============================================================
-# BATTERY CLUSTER DASHBOARD - v1.8.8
+# BATTERY CLUSTER DASHBOARD - v1.8.9
 # ============================================================
 #
-# The dashboard "Cluster" as the integration builds it for a
+# The dashboard "Zendure Cluster" as the integration builds it for a
 # battery cluster with one Zendure SolarFlow 3000 Mix AC+: a
 # Cluster tab, a Price Control tab for the cluster and a tab
 # per battery. The battery also keeps its own dashboard
@@ -21,7 +21,7 @@
 #
 # The chart of today and tomorrow needs apexcharts-card (HACS).
 # ============================================================
-title: Cluster
+title: Zendure Cluster
 views:
 - title: Cluster
   path: zendure-cluster

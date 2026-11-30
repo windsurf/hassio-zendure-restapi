@@ -83,7 +83,7 @@ def text(view: dict) -> str:
 
 def test_title_names_the_kind_of_cluster():
     assert CD.cluster_title(True) == "Virtual Cluster"
-    assert CD.cluster_title(False) == "Cluster"
+    assert CD.cluster_title(False) == "Zendure Cluster"
 
 
 def test_tabs_carry_titles_and_numbered_icons():
@@ -433,3 +433,31 @@ def test_thirty_days_without_energy_counters_stays_power_per_hour():
     copies = [{k: v for k, v in m.items() if k not in ("charged", "discharged")} for m in MEMBERS]
     (card,) = history_cards(CD.history_view(group(), copies, [], True))["Last 30 days"]
     assert all(s["statistics"]["period"] == "hour" for s in card["series"])
+
+
+class _Items:
+    """A stand-in for Home Assistant's dashboards collection."""
+
+    def __init__(self, title: str, url: str = CD.CLUSTER_URL) -> None:
+        self.data = {"one": {"url_path": url, "title": title}}
+
+    async def async_update_item(self, item_id: str, changes: dict) -> None:
+        self.data[item_id].update(changes)
+
+
+def test_a_rebuild_renames_the_old_cluster_title_and_keeps_an_own_one():
+    import asyncio
+
+    old = _Items("Cluster")
+    asyncio.run(CD._sync_title(old, CD.cluster_title(False)))
+    assert old.data["one"]["title"] == "Zendure Cluster"
+    own = _Items("My batteries")
+    asyncio.run(CD._sync_title(own, CD.cluster_title(False)))
+    assert own.data["one"]["title"] == "My batteries"
+
+
+def test_the_first_tab_and_its_heading_keep_the_short_name():
+    view = CD.cluster_view(group(), [], [], False)
+    assert view["title"] == "Cluster"
+    assert view["sections"][0]["cards"][0]["heading"] == "Cluster"
+

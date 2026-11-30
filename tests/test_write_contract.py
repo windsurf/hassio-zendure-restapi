@@ -100,3 +100,32 @@ def test_switching_into_standby_still_stops():
     c._standby_sent = False  # what a cycle in another mode does
     run(c._apply_standby({"smartMode": 1, "inputLimit": 0, "outputLimit": 600, "acMode": C.AC_MODE_DISCHARGE}))
     assert sent(c) == [[("outputLimit", 0), ("smartMode", 0)]]
+
+
+def started(mode: str, entry_id: str):
+    """A controller as set up: the standby decision not taken yet."""
+    c = make_controller(mode)
+    c.coordinator.entry_id = entry_id
+    c._standby_sent = None
+    return c
+
+
+def test_a_limit_written_moments_ago_is_stopped_even_if_the_report_reads_zero():
+    """Write, then standby before the report shows the limit: the stop is not a no-op (v1.6.10)."""
+    C._OPEN_LIMITS.discard("moments")
+    c = started(C.MODE_QUICK_CHARGE, "moments")
+    fresh = {"smartMode": 0, "inputLimit": 0, "outputLimit": 0, "acMode": C.AC_MODE_DISCHARGE}
+    run(c._write_direction(dict(fresh), C.AC_MODE_CHARGE, 500))
+    assert c._owns_limits
+    c._standby_sent = False                         # standby chosen right after
+    before = len(sent(c))
+    run(c._apply_standby(dict(fresh)))              # the report still reads 0
+    assert sent(c)[before:] == [[("inputLimit", 0), ("outputLimit", 0), ("smartMode", 0)]]
+
+
+def test_a_stop_without_an_own_limit_is_still_skipped_when_the_device_rests():
+    C._OPEN_LIMITS.discard("rest")
+    c = started(C.MODE_STANDBY, "rest")
+    c._standby_sent = False                         # switching, but nothing of its own was written
+    run(c._apply_standby({"smartMode": 0, "inputLimit": 0, "outputLimit": 0, "acMode": 1}))
+    assert sent(c) == []

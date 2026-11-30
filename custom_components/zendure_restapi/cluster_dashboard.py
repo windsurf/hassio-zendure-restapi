@@ -75,7 +75,12 @@ _LOGGER = logging.getLogger(__name__)
 
 CLUSTER_URL = "zendure-cluster"
 VIRTUAL_URL = "virtual-cluster"
-CLUSTER_TITLE = "Cluster"
+CLUSTER_TITLE = "Zendure Cluster"
+# The name of the dashboard of a battery cluster until v1.8.9; a rebuild gives
+# it the new name, a name the user chose stays.
+OLD_CLUSTER_TITLE = "Cluster"
+# The first tab and its heading keep the short name.
+CLUSTER_TAB = "Cluster"
 VIRTUAL_TITLE = "Virtual Cluster"
 # Home Assistant wants a hyphen in the path of a dashboard; both stay clear of
 # dashboards of other integrations.
@@ -112,7 +117,8 @@ def tab_icon(index: int) -> str:
 
 
 def cluster_title(virtual: bool) -> str:
-    """The dashboard title: *Virtual Cluster* for a Virtual cluster, else *Cluster*."""
+    """The dashboard title: *Virtual Cluster* for a Virtual cluster, else
+    *Zendure Cluster* (v1.8.9; *Cluster* before)."""
     return VIRTUAL_TITLE if virtual else CLUSTER_TITLE
 
 
@@ -604,7 +610,7 @@ def cluster_view(
 
     sections = [
         # A Virtual cluster says it is simulated, as its copies do (v1.7.3).
-        _section(f"{VIRTUAL_TITLE} (simulated)" if virtual else cluster_title(virtual), CLONE_ICON, [
+        _section(f"{VIRTUAL_TITLE} (simulated)" if virtual else CLUSTER_TAB, CLONE_ICON, [
             _tile(group.get("soc"), icon="mdi:battery-charging"),
             _tile(group.get("power"), icon="mdi:flash"),
             _tile(group.get("members"), icon="mdi:battery-sync-outline"),
@@ -938,7 +944,7 @@ async def _sync_title(collection: Any, title: str, url: str = CLUSTER_URL) -> No
     for item_id, item in list(collection.data.items()):
         if item.get("url_path") != url:
             continue
-        if item.get("title") != title and item.get("title") in (CLUSTER_TITLE, VIRTUAL_TITLE):
+        if item.get("title") != title and item.get("title") in (CLUSTER_TITLE, OLD_CLUSTER_TITLE, VIRTUAL_TITLE):
             await collection.async_update_item(item_id, {"title": title})
         return
 

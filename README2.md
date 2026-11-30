@@ -8,7 +8,7 @@
 
 Local monitoring and control of Zendure SolarFlow batteries over the zenSDK HTTP API, with the Zendure P1 meter, a HomeWizard P1 meter, a YouLess, an EcoTracker, a Shelly Pro 3EM, or any power sensor already in Home Assistant as grid reading. No cloud account, no MQTT broker, no Bluetooth pairing — the device runs a plain JSON REST server on your LAN and this integration talks to it directly.
 
-Beyond reading the device, the integration runs an **operation-mode controller**: seven strategies that turn a price decision — by hand, from your own automation or from the built-in Price Control — into charge and discharge limits, tracking a linked meter towards zero grid exchange.
+Beyond reading the device, the integration runs its own **controller**: seven operation modes, from hands-off standby to tracking the meter towards zero grid exchange in both directions, set by hand, by your own automation or by the built-in **Price Control**, which plans the day on dynamic prices, price bands or a fixed tariff, with or without net metering. Around the modes sits what makes it work in a real house: a trim loop on every meter reading, waits that keep a kettle or a boiling-water tap from starting or chasing the battery, SOC protection at the lower bound, and a battery that learns its own efficiency per power, usable capacity and house load. Several batteries run as one **cluster** that shares the load by state of charge, and a **Virtual cluster** of simulated copies lets you try that with a single battery. Every decision can be recorded second by second in a trace, and the integration builds its own dashboards.
 
 > **Actively tested with:** Zendure SolarFlow 3000 Mix AC+ (`solarFlow3000MixAC+`) and the Zendure P1 meter (three-phase, meterType 3)
 
@@ -23,7 +23,7 @@ Beyond reading the device, the integration runs an **operation-mode controller**
 ## 📑 Contents
 
 - **Install:** [Supported products](#-supported-products) · [Before you start](#before-you-start) · [Installation via the Marketplace or HACS](#installation-via-hacs) · [Manual Installation](#manual-installation) · [Setup](#setup)
-- **Use:** [Dashboard](#dashboard) · [Price control](#price-control) · [An external P1 meter](#an-external-p1-meter) · [What happens with a Zendure firmware upgrade](#what-happens-with-a-zendure-firmware-upgrade) · [Several batteries](#several-batteries)
+- **Use:** [Dashboard](#dashboard) · [Price control](#price-control) · [Guides: choosing a mode, an own planner, large loads](docs/guides.md) · [An external P1 meter](#an-external-p1-meter) · [What happens with a Zendure firmware upgrade](#what-happens-with-a-zendure-firmware-upgrade) · [Several batteries](#several-batteries)
 - **How it works:** [How the controller works](#how-the-controller-works) · [What the P1 meter does and does not give you](#what-the-p1-meter-does-and-does-not-give-you) · [zenSDK and this integration](#zensdk-and-this-integration) · [Notes on correctness](#notes-on-correctness)
 - **Energy and measurements:** [The Energy dashboard](#the-energy-dashboard) · [Measured diagnostics](#measured-diagnostics)
 - **Reference:** [Supported Entities](#supported-entities) · [The database](#the-database) · [Debug logging](#debug-logging) · [Tests](#tests) · [Reporting an unsupported property](#reporting-an-unsupported-property) · [Brand images](#brand-images) · [Known limitations](#known-limitations)
@@ -139,7 +139,7 @@ Copy `custom_components/zendure_restapi/` into your Home Assistant `config/custo
 
 ## ⚙️ Setup
 
-Devices broadcast over mDNS as `_zendure._tcp`, so Home Assistant usually discovers them and offers them under **Settings → Devices & Services**. If discovery does not fire, add the integration manually and enter the device IP.
+Devices broadcast over mDNS, as `_zendure._tcp` or, depending on model and firmware, as `_http._tcp` with a name starting with Zendure, so Home Assistant usually discovers them and offers them under **Settings → Devices & Services**. If discovery does not fire, add the integration manually and enter the device IP.
 
 Add the battery and, if you have one, the Zendure P1 meter as **separate entries**. The controller links to the Zendure meter automatically when exactly one is present. A HomeWizard, YouLess, EcoTracker or Shelly Pro 3EM is an entry of its own too — **Add integration → Zendure RestAPI → External grid meter** — and is linked the same way; see [An external P1 meter](#an-external-p1-meter). *Add integration* adds one entry and leaves the existing entries as they are.
 
@@ -299,7 +299,7 @@ Price control is a device of its own, linked to one battery or, since v1.8.0, to
 | Net metering (export = import price) | day plan: how exports are valued, see [Net metering](#net-metering-and-the-export-price); both: switching it fills in the presets | off |
 | Import factor, Import surcharge | day plan: import price = spot × factor + surcharge | 1.21, 0.1308481 |
 | Export factor, Export surcharge | day plan: export price = spot × factor + surcharge, when net metering is off | 1.00, 0.02 |
-| Wear cost | day plan: per kWh through the battery | 0.02 |
+| Wear cost | day plan: per kWh taken from the cells when discharging; charging carries none | 0.02 |
 | Minimum margin | day plan: per kWh, below this no cycle | 0.02 |
 | Expected house load | day plan: the part of a discharge that covers the house and is worth the import price; the rest is sold. The steady load in the discharge hours, without short peaks ([more](#a-cherry-picker-not-a-whole-house-battery)) | 400 W |
 | Charge efficiency, Discharge efficiency | day plan: grid to cells, cells to house | 95 %, 95 % |
@@ -759,7 +759,7 @@ Everything about it — setting up, how it regulates, its entities, its status a
 
 *v1.7.1.* A **Virtual cluster** shows what a cluster would do in your house without a second battery: up to three copies of one of your batteries under a cluster of their own, steering on a virtual P1 meter — a device of its own: the house load times a *Load factor*, minus what the copies deliver. Each copy runs this integration's own controller on a model of the device, with the real battery's tuning. Nothing is written to the real battery and it is never `blocked`; the test costs only computing power. Add it under *Add integration → Zendure RestAPI → Virtual cluster (simulated)*. Guide: **[docs/virtual_cluster.md](./docs/virtual_cluster.md)**.
 
-The cluster gets the dashboard **Cluster** (`/zendure-cluster/zendure-cluster`): a *Cluster* tab in the layout of the battery dashboard (v1.7.2) — tiles, one status text, gauges, the distribution over primary and secondaries and the group's settings as sliders — then *Price Control* when the cluster has its own, *History* with the group over 30 minutes to 30 days (v1.8.7), and a tab per battery like the first page of the battery dashboard. The Virtual cluster gets a dashboard of its own, **Virtual Cluster** (`/virtual-cluster/virtual-cluster`, v1.7.3), with a tab per copy (*Virtual copy 1, 2, 3*) and none for the real battery, which keeps its own. The tabs carry an icon, numbered for the batteries and copies. Each is made once; after a change in the group a notification offers *Rebuild dashboard*, which touches only that kind's dashboard. Two sample files show both dashboards as the integration builds them, with the default entity ids and each with its *Price Control* tab. The chart of today and tomorrow is on the *Price Control* tab; a cluster without one has it on top of *History* (v1.8.7): `dashboard/battery_cluster.yaml` for a battery cluster of one SolarFlow 3000 Mix AC+ (since v1.8.0) and `dashboard/virtual_cluster.yaml` (since v1.7.4) for three copies. A reference of the layout, or to paste into the raw configuration editor by hand; `scripts/build_dashboard_yaml.py` generates them with the integration's own code.
+The cluster gets the dashboard **Zendure Cluster** (`/zendure-cluster/zendure-cluster`; named *Cluster* until v1.8.9, a *Rebuild dashboard* gives it the new name, a name you chose yourself stays): a *Cluster* tab in the layout of the battery dashboard (v1.7.2) — tiles, one status text, gauges, the distribution over primary and secondaries and the group's settings as sliders — then *Price Control* when the cluster has its own, *History* with the group over 30 minutes to 30 days (v1.8.7), and a tab per battery like the first page of the battery dashboard. The Virtual cluster gets a dashboard of its own, **Virtual Cluster** (`/virtual-cluster/virtual-cluster`, v1.7.3), with a tab per copy (*Virtual copy 1, 2, 3*) and none for the real battery, which keeps its own. The tabs carry an icon, numbered for the batteries and copies. Each is made once; after a change in the group a notification offers *Rebuild dashboard*, which touches only that kind's dashboard. Two sample files show both dashboards as the integration builds them, with the default entity ids and each with its *Price Control* tab. The chart of today and tomorrow is on the *Price Control* tab; a cluster without one has it on top of *History* (v1.8.7): `dashboard/battery_cluster.yaml` for a battery cluster of one SolarFlow 3000 Mix AC+ (since v1.8.0) and `dashboard/virtual_cluster.yaml` (since v1.7.4) for three copies. A reference of the layout, or to paste into the raw configuration editor by hand; `scripts/build_dashboard_yaml.py` generates them with the integration's own code.
 
 <a id="how-the-controller-works"></a>
 
@@ -1483,7 +1483,7 @@ The cluster file and the batteries' files share the time column `ts`, so they ca
 
 Since v1.6.8 the repository has a `tests/` folder. The tests pin thirteen things:
 
-- **What the integration writes to the battery**, per mode and in which order: standby, the direction changes, and choosing a mode again. The order decides what the battery keeps in flash. Since v1.7.0 also standby after a mode in which the integration set the limits: the stop for both limits goes out even when the last poll already reads 0, with smartMode 0 last. Since v1.6.10 standby that is already chosen at startup writes nothing; after a reload with a limit of its own still running it sends the stop once.
+- **What the integration writes to the battery**, per mode and in which order: standby, the direction changes, and choosing a mode again. The order decides what the battery keeps in flash. Since v1.7.0 also standby after a mode in which the integration set the limits: the stop for both limits goes out even when the last poll already reads 0, with smartMode 0 last. Since v1.6.10 standby that is already chosen at startup writes nothing; after a reload with a limit of its own still running it sends the stop once. A limit written moments before standby is still stopped, both limits and `smartMode` in one request, although the report reads 0 (v1.8.9, guarding the behaviour of v1.6.10); a switch to standby with nothing of its own written leaves a resting battery alone.
 - **A device restart**: recognised from `messageId` or `smartMode`, recorded, shown as a repair in standby, and never answered with a write; a report that is only late is not a restart, and neither is `messageId` turning from 255 to 0.
 - **Prices held through an outage** (v1.6.9): a price list once read carries the day plan when the sensor drops out or gives a shorter list, until it runs out; a list that reaches as far replaces it.
 - **The dashboard template** (v1.6.9): the version tile next to *Error*, and the status card naming the controller entity once.
@@ -1602,6 +1602,20 @@ Nothing breaks, but two things follow. In `quick_charge` at the top the discharg
 ## 📝 Changelog
 
 Recent releases are listed in full. Earlier ones are grouped by minor version, keeping the findings and the fixes that changed behaviour and dropping the housekeeping.
+
+### v1.8.9 — Guides and a fuller introduction
+
+**Nothing in the control changes.** Documentation, and discovery of a battery that announces itself as a web service.
+
+- **Guides** (new, `docs/guides.md`): which operation mode and Price Control choice fits which contract and meter, which settings to leave at their default at first; steering the battery from an own planner or energy manager (Price Control off, the Operation mode only, no limits of your own, a fallback when the planner stops, SOC protection); large loads such as a heat pump or a car in each mode.
+- **Introduction:** the opening of this reference names what the integration does besides holding the meter at zero: Price Control, the handling of short peaks, SOC protection, what the battery learns about itself, the cluster and the Virtual cluster, the trace and the dashboards.
+- **Wear cost:** the settings table says how the day plan counts it: per kWh taken from the cells when discharging, none when charging, so an own planner does not count it twice.
+- **A battery that announces itself as a web service is discovered too:** some batteries announce `_http._tcp` instead of `_zendure._tcp`; both are now picked up, limited to services whose name starts with Zendure.
+- **Various small modifications and improvements:**
+  - **The cluster dashboard is called *Zendure Cluster*:** in the sidebar and at the top, next to the dashboards of the batteries that start with Zendure. The first tab stays *Cluster*. An existing dashboard named *Cluster* gets the new name with *Rebuild dashboard*; a name you chose yourself stays. The Virtual cluster keeps *Virtual Cluster*.
+  - **The notification *… keeps a limit in standby* says what standby does:** switching to standby sends one stop, a start in standby writes nothing; another Home Assistant is named as a possible source.
+  - **Docs:** what the battery does when the connection drops; how fresh a meter reading must be (5 s with `auto`, 60 s with `external`); what to do when the dashboard shows unknown sensors; when the round trip efficiency sensors fill; that *Add integration* adds an entry and leaves the others alone; how to install a pre-release from the Marketplace; what the log lines about a lost connection and a restart mean.
+- **Tests:** two cases of standby that were checked in v1.6.10 and missing since: a limit written moments before standby is still stopped while the report reads 0, and a switch to standby with nothing of its own written leaves a resting battery alone. A battery found over `_http._tcp`: offered with the model and identity of its report, and an existing one gets its new address. The old name *Cluster* is replaced on a rebuild, an own name kept; the first tab keeps *Cluster*.
 
 ### v1.8.8 — The controller in parts
 
