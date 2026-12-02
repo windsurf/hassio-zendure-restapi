@@ -428,7 +428,8 @@
         "state": {
           "charge": "Laden",
           "discharge": "Ontladen",
-          "idle": "Daartussen"
+          "idle": "Daartussen",
+          "none": "Geen dagplan"
         },
         "name": "Plan"
       },
@@ -988,7 +989,7 @@
     },
     "restart_limits": {
       "title": "{device} herstartte met een limiet",
-      "description": "Na een herstart (een firmware-upgrade of stroomuitval) kwam {device} terug met de limieten die hij zelf als laatste had opgeslagen: laden {input} W, ontladen {output} W, terwijl Operation mode op standby staat. Dit zijn geen limieten die deze integratie zelf schreef sinds Home Assistant startte, misschien zijn ze met de hand gezet, dus laat ze ze staan; haar eigen limieten had ze zelf teruggezet. Wil je de batterij stoppen, kies dan opnieuw standby: dat stuurt de standby-opdracht opnieuw en stopt de batterij. Deze melding verdwijnt vanzelf als beide limieten 0 zijn of een andere modus is gekozen."
+      "description": "Na een herstart (een firmware-upgrade of stroomuitval) kwam {device} terug met de limieten uit zijn eigen geheugen, niet met die van vlak vóór de herstart: laden {input} W, ontladen {output} W, terwijl Operation mode op standby staat. De integratie zet na een herstart alleen limieten terug die ze sinds de start van Home Assistant zelf schreef; deze zijn met de hand gezet, komen van de Zendure-app of een andere regelaar, of zijn van vóór een herstart van Home Assistant. Is een upgrade nog bezig, wacht dan tot die klaar is en kies dan opnieuw standby: dat stuurt de standby-opdracht opnieuw en stopt de batterij. Deze melding verdwijnt vanzelf als beide limieten 0 zijn of een andere modus is gekozen."
     },
     "new_property": {
       "title": "{device} meldt nieuwe eigenschappen",
@@ -999,8 +1000,8 @@
       "fix_flow": {
         "step": {
           "confirm": {
-            "title": "{device} stoppen",
-            "description": "Operation mode staat op standby, maar {device} houdt laden {input} W, ontladen {output} W vast, gezet door iets anders dan deze integratie: een andere automatisering, de Zendure-app, een regelaar op het apparaat of een andere Home Assistant. In standby zet deze integratie zelf geen limieten: overschakelen naar standby stuurt één stop, en een start van Home Assistant in standby schrijft helemaal niets. De batterij houdt dus de limiet die ze kreeg. Bevestig om de batterij één keer te stoppen, zoals opnieuw standby kiezen doet. Komt de limiet terug, dan stuurt iets anders mee: zie de documentatie over een tweede regelaar."
+            "title": "{device} houdt een limiet vast in standby",
+            "description": "Operation mode staat op standby, maar {device} houdt laden {input} W, ontladen {output} W vast, gezet door iets anders dan deze integratie: een andere automatisering, de Zendure-app, een regelaar op het apparaat of een andere Home Assistant. In standby zet deze integratie zelf geen limieten: overschakelen naar standby stuurt één stop, en een start van Home Assistant in standby schrijft helemaal niets. De batterij houdt dus de limiet die ze kreeg. Wil je de batterij stoppen, kies dan zelf opnieuw standby of een andere Operation mode. De knop hieronder stuurt niets naar de batterij; hij verbergt alleen deze melding zolang de batterij in standby blijft, bijvoorbeeld op een tweede Home Assistant. Komt de limiet terug, dan stuurt iets anders mee: zie de documentatie over een tweede regelaar."
           }
         }
       }

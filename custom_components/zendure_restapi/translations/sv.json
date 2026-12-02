@@ -428,7 +428,8 @@
         "state": {
           "charge": "Ladda",
           "discharge": "Urladda",
-          "idle": "Däremellan"
+          "idle": "Däremellan",
+          "none": "Ingen dagsplan"
         },
         "name": "Plan"
       },
@@ -988,7 +989,7 @@
     },
     "restart_limits": {
       "title": "{device} startade om med en gräns",
-      "description": "Efter en omstart (firmwareuppdatering eller strömavbrott) kom {device} tillbaka med de gränser den själv senast sparade: laddning {input} W, urladdning {output} W, medan Operation mode står på standby. Det är inte gränser som den här integrationen själv har skrivit sedan Home Assistant startade, kanske är de satta för hand, så den låter dem vara; sina egna gränser hade den själv återställt. För att stoppa batteriet, välj standby igen: då skickas standby-kommandot på nytt och batteriet stannar. Meddelandet försvinner av sig självt när båda gränserna är 0 eller ett annat läge väljs."
+      "description": "Efter en omstart (firmwareuppdatering eller strömavbrott) kom {device} tillbaka med gränserna från sitt eget minne, inte de som den hade strax före omstarten: laddning {input} W, urladdning {output} W, medan Operation mode står på standby. Efter en omstart återställer integrationen bara gränser som den själv har skrivit sedan Home Assistant startade; de här är satta för hand, kommer från Zendure-appen eller en annan styrning eller är från före en omstart av Home Assistant. Pågår en uppdatering fortfarande, vänta tills den är klar och välj sedan standby igen: då skickas standby-kommandot på nytt och batteriet stannar. Meddelandet försvinner av sig självt när båda gränserna är 0 eller ett annat läge väljs."
     },
     "new_property": {
       "title": "{device} rapporterar nya egenskaper",
@@ -999,8 +1000,8 @@
       "fix_flow": {
         "step": {
           "confirm": {
-            "title": "Stoppa {device}",
-            "description": "Operation mode är standby, men {device} håller laddning {input} W, urladdning {output} W, satta av något annat än denna integration: en annan automation, Zendure-appen, en styrning i enheten eller en annan Home Assistant. I standby sätter denna integration inga egna gränser: byte till standby skickar ett stopp, och en start av Home Assistant i standby skriver ingenting. Batteriet behåller alltså den gräns det fick. Bekräfta för att stoppa batteriet en gång, som ett nytt val av standby skulle göra. Kommer gränsen tillbaka styr något annat: se dokumentationen om en andra styrning."
+            "title": "{device} håller en gräns i standby",
+            "description": "Operation mode är standby, men {device} håller laddning {input} W, urladdning {output} W, satta av något annat än denna integration: en annan automation, Zendure-appen, en styrning i enheten eller en annan Home Assistant. I standby sätter denna integration inga egna gränser: byte till standby skickar ett stopp, och en start av Home Assistant i standby skriver ingenting. Batteriet behåller alltså den gräns det fick. Vill du stoppa batteriet, välj själv standby igen eller en annan Operation mode. Knappen nedan skickar ingenting till batteriet; den döljer bara detta meddelande så länge batteriet stannar i standby, till exempel på en andra Home Assistant. Kommer gränsen tillbaka styr något annat: se dokumentationen om en andra styrning."
           }
         }
       }

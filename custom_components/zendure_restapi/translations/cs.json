@@ -428,7 +428,8 @@
         "state": {
           "charge": "Nabíjení",
           "discharge": "Vybíjení",
-          "idle": "Mezi"
+          "idle": "Mezi",
+          "none": "Bez denního plánu"
         },
         "name": "Plán"
       },
@@ -988,7 +989,7 @@
     },
     "restart_limits": {
       "title": "{device} se restartoval s limitem",
-      "description": "Po restartu (aktualizace firmwaru nebo výpadek proudu) se {device} vrátil s limity, které si naposledy sám uložil: nabíjení {input} W, vybíjení {output} W, zatímco Operation mode je ve standby. Nejsou to limity, které tato integrace sama zapsala od spuštění Home Assistant, možná byly nastaveny ručně, proto je nechává být; své vlastní limity by vrátila sama. Chcete-li baterii zastavit, zvolte znovu standby: příkaz standby se odešle znovu a baterie se zastaví. Tato zpráva zmizí sama, jakmile budou oba limity 0 nebo bude zvolen jiný režim."
+      "description": "Po restartu (aktualizace firmwaru nebo výpadek proudu) se {device} vrátil s limity z vlastní paměti, ne s těmi, které měl těsně před restartem: nabíjení {input} W, vybíjení {output} W, zatímco Operation mode je ve standby. Po restartu integrace vrací jen limity, které sama zapsala od spuštění Home Assistant; tyto byly nastaveny ručně, pocházejí z aplikace Zendure nebo jiného regulátoru, nebo jsou z doby před restartem Home Assistant. Pokud ještě probíhá aktualizace, počkejte, až skončí, a pak zvolte znovu standby: příkaz standby se odešle znovu a baterie se zastaví. Tato zpráva zmizí sama, jakmile budou oba limity 0 nebo bude zvolen jiný režim."
     },
     "new_property": {
       "title": "{device} hlásí nové vlastnosti",
@@ -999,8 +1000,8 @@
       "fix_flow": {
         "step": {
           "confirm": {
-            "title": "Zastavit {device}",
-            "description": "Operation mode je v pohotovosti, ale {device} drží nabíjení {input} W, vybíjení {output} W, nastavené něčím jiným než touto integrací: jinou automatizací, aplikací Zendure, správcem v zařízení nebo jiným Home Assistantem. V pohotovosti tato integrace nenastavuje vlastní limity: přepnutí do pohotovosti pošle jedno zastavení a start Home Assistantu v pohotovosti nezapíše nic. Baterie si tedy drží limit, který dostala. Potvrďte pro jednorázové zastavení baterie, jako by to udělala nová volba pohotovosti. Vrátí-li se limit, řídí ještě něco jiného: viz dokumentace o druhém regulátoru."
+            "title": "{device} drží limit v pohotovosti",
+            "description": "Operation mode je v pohotovosti, ale {device} drží nabíjení {input} W, vybíjení {output} W, nastavené něčím jiným než touto integrací: jinou automatizací, aplikací Zendure, správcem v zařízení nebo jiným Home Assistantem. V pohotovosti tato integrace nenastavuje vlastní limity: přepnutí do pohotovosti pošle jedno zastavení a start Home Assistantu v pohotovosti nezapíše nic. Baterie si tedy drží limit, který dostala. Chcete-li baterii zastavit, zvolte sami znovu pohotovost nebo jiný Operation mode. Tlačítko níže baterii nic neposílá; jen skryje toto oznámení, dokud baterie zůstává v pohotovosti, například na druhém Home Assistantu. Vrátí-li se limit, řídí ještě něco jiného: viz dokumentace o druhém regulátoru."
           }
         }
       }

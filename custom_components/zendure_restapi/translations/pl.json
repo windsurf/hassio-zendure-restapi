@@ -428,7 +428,8 @@
         "state": {
           "charge": "Ładowanie",
           "discharge": "Rozładowanie",
-          "idle": "Pomiędzy"
+          "idle": "Pomiędzy",
+          "none": "Brak planu dnia"
         },
         "name": "Plan"
       },
@@ -988,7 +989,7 @@
     },
     "restart_limits": {
       "title": "{device} uruchomił się ponownie z limitem",
-      "description": "Po ponownym uruchomieniu (aktualizacja firmware lub zanik zasilania) {device} wrócił z limitami, które sam ostatnio zapisał: ładowanie {input} W, rozładowanie {output} W, podczas gdy Operation mode jest ustawiony na standby. To nie są limity zapisane przez tę integrację od uruchomienia Home Assistant, może ustawiono je ręcznie, więc ich nie zmienia; własne limity przywróciłaby sama. Aby zatrzymać baterię, wybierz ponownie standby: polecenie standby zostanie wysłane ponownie i bateria się zatrzyma. Ten komunikat zniknie sam, gdy oba limity będą równe 0 lub zostanie wybrany inny tryb."
+      "description": "Po ponownym uruchomieniu (aktualizacja firmware lub zanik zasilania) {device} wrócił z limitami z własnej pamięci, a nie z tymi sprzed chwili przed ponownym uruchomieniem: ładowanie {input} W, rozładowanie {output} W, podczas gdy Operation mode jest ustawiony na standby. Po ponownym uruchomieniu integracja przywraca tylko limity, które sama zapisała od uruchomienia Home Assistant; te ustawiono ręcznie, pochodzą z aplikacji Zendure lub innego regulatora albo sprzed ponownego uruchomienia Home Assistant. Jeśli aktualizacja jeszcze trwa, poczekaj, aż się zakończy, a potem wybierz ponownie standby: polecenie standby zostanie wysłane ponownie i bateria się zatrzyma. Ten komunikat zniknie sam, gdy oba limity będą równe 0 lub zostanie wybrany inny tryb."
     },
     "new_property": {
       "title": "{device} zgłasza nowe właściwości",
@@ -999,8 +1000,8 @@
       "fix_flow": {
         "step": {
           "confirm": {
-            "title": "Zatrzymaj {device}",
-            "description": "Operation mode to tryb gotowości, a {device} trzyma ładowanie {input} W, rozładowanie {output} W, ustawione przez coś innego niż ta integracja: inną automatyzację, aplikację Zendure, menedżera w urządzeniu lub inny Home Assistant. W trybie gotowości ta integracja nie ustawia własnych limitów: przejście do trybu gotowości wysyła jedno zatrzymanie, a start Home Assistant w trybie gotowości nie zapisuje niczego. Bateria zachowuje więc limit, który dostała. Zatwierdź, aby jednorazowo zatrzymać baterię, tak jak ponowny wybór trybu gotowości. Jeśli limit wróci, steruje coś innego: zob. dokumentację o drugim regulatorze."
+            "title": "{device} trzyma limit w trybie gotowości",
+            "description": "Operation mode to tryb gotowości, a {device} trzyma ładowanie {input} W, rozładowanie {output} W, ustawione przez coś innego niż ta integracja: inną automatyzację, aplikację Zendure, menedżera w urządzeniu lub inny Home Assistant. W trybie gotowości ta integracja nie ustawia własnych limitów: przejście do trybu gotowości wysyła jedno zatrzymanie, a start Home Assistant w trybie gotowości nie zapisuje niczego. Bateria zachowuje więc limit, który dostała. Aby zatrzymać baterię, wybierz samodzielnie ponownie tryb gotowości lub inny Operation mode. Przycisk poniżej nie wysyła niczego do baterii; jedynie ukrywa to powiadomienie, dopóki bateria pozostaje w trybie gotowości, na przykład na drugim Home Assistant. Jeśli limit wróci, steruje coś innego: zob. dokumentację o drugim regulatorze."
           }
         }
       }

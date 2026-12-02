@@ -38,20 +38,20 @@ Every SolarFlow on the local zenSDK API speaks the same protocol, so every model
 | Model | DC solar inputs (MPPT) | Confidence | Basis |
 |---|---|---|---|
 | SolarFlow 3000 Mix AC+ | none (AC-coupled) | **reference** | developed and measured on it, with an external inverter and AC-coupled PV |
-| SolarFlow 4000 Mix AC+ | none (AC-coupled) | **high** | same platform and internal 8 kWh pack (`packType` 70); driven locally by Zendure's integration |
+| SolarFlow 4000 Mix AC+ | none (AC-coupled) | **tested** | user reports: `smart_matching` with a meter from Home Assistant (firmware 4), read-out complete (firmware 3); same platform and internal 8 kWh pack (`packType` 70) as the 3000 Mix AC+ |
 | SolarFlow 2400 AC | none (AC-coupled) | **tested** | user report: read-out complete, `smart_matching` with a Shelly Pro 3EM, follows limit writes within ~2 s |
-| SolarFlow 2400 AC+ | none (AC-coupled) | **tested** | user reports: read-out complete with a Smart Meter 3CT (one pack) and with a Zendure P1 meter (one pack, four extra packs) |
-| SolarFlow 1600 AC+ | none (AC-coupled) | **high** | listed by zenSDK; same AC-coupled layout as the 2400 AC |
+| SolarFlow 2400 AC+ | none (AC-coupled) | **tested** | user reports, read-out complete:<br>with a Smart Meter 3CT (one pack)<br>with a Zendure P1 meter (one pack, four extra packs)<br>with a Tasmota reader from Home Assistant |
+| SolarFlow 1600 AC+ | none (AC-coupled) | **tested** | user report: two packs, firmware 2.0.5, meter from Home Assistant |
 | SolarFlow 800 Plus | 2 (750 W each) | **experimental** | user report: two devices run as a cluster, AC-coupled, with no panels on their own inputs; the control loop has not run with panels connected to the device |
 | SolarFlow 800, 800 Pro, 800 Pro 2 | yes | **experimental** | same protocol, but the control loop has only run on devices without panels on their own inputs — see [Device support](#device-support) |
-| SolarFlow 2400 Pro | 4 (3 kW DC) | **experimental** | user report: panels on the device, firmware 2.0.4, Shelly Pro 3EM; PV pass-through at the SOC limits is still being examined — see [Device support](#device-support) |
+| SolarFlow 2400 Pro | 4 (3 kW DC) | **experimental** | user reports: panels on the device, firmware 2.0.4 and 2.0.5, Shelly Pro 3EM; read-out complete; PV pass-through at the SOC limits is still being examined — see [Device support](#device-support) |
 | SolarFlow 4000 Mix Pro | 2 (4 kW each) | **experimental** | as above, and not yet in Zendure's own integration either |
 | Zendure P1 meter | – | **reference** | the grid meter this integration was built on |
 | YouLess LS120 (external grid meter) | – | **high** | measured against the Zendure meter, 0.4–1.1 s faster |
-| HomeWizard P1 meter, API v1 (external grid meter) | – | **high** | documented local API, read every second |
+| HomeWizard P1 meter, API v1 (external grid meter) | – | **tested** | user report: grid meter for the control loop in `smart_matching` for a week; documented local API, read every second |
 | Shelly Pro 3EM (external grid meter) | – | **tested** | user report: grid meter for the control loop, 11,350 readings, 3 failures |
 | EcoTracker (external grid meter) | – | **experimental** | documented local API |
-| Smart Meter 3CT | – | **experimental** | reports no `meterType`; recognised as a meter by its fields since v1.6.7, user report (issue #7). Same `/properties/report` and `total_power` as the P1 meter; can also be read as external meter type *Zendure* |
+| Smart Meter 3CT | – | **experimental** | reports no `meterType`; recognised as a meter by its fields since v1.6.7, user report (issue #7): read-out confirmed. Same `/properties/report` and `total_power` as the P1 meter; can also be read as external meter type *Zendure*. The control steers on `total_power`, the sum of the three clamps as they are installed: a clamp on a solar feed-in, or one mounted reversed on an EV charger circuit, keeps that circuit out of the demand the battery covers |
 | Hyper 2000, Hub 1200/2000, AIO 2400, Ace 1500 | – | **not possible** | no local HTTP API; MQTT or Bluetooth only |
 
 **Own one of these?** Every model above the line *not possible* is worth trying — install it, and open a [New model report](https://github.com/windsurf/hassio-zendure-restapi/issues/new?template=new_model.yml) with the diagnostics download attached, whether it works or not. One report is enough to move a model up a level. Details on what differs per model are under [Device support](#device-support).
@@ -63,14 +63,19 @@ Three levels: **Validated** — measured with a trace on the device itself; **Fa
 | Device | Level | Firmware (local API) | Meter | Home Assistant | Reported by |
 |---|---|---|---|---|---|
 | SolarFlow 3000 Mix AC+ | **Validated** | 3, pack 4142 | Zendure P1 meter, YouLess LS120 | 2026.10 | maintainer, daily |
-| SolarFlow 4000 Mix AC+ | **Family-supported** | – | – | – | same platform and pack as the 3000 Mix AC+ |
-| SolarFlow 2400 AC, two packs | **User-reported** | 2.0.3 (local API 3), pack 4109 | Shelly Pro 3EM | 2026.10 | user report (issue #4) |
+| SolarFlow 4000 Mix AC+, one pack | **User-reported** | 4, pack 4144 | meter from Home Assistant, updated every second | 2026.11 | user report (issue #30): runs in `smart_matching` |
+| SolarFlow 4000 Mix AC+, one pack | **User-reported** | 3, pack 4144 | meter from Home Assistant | 2026.5 | user report (issue #34): read-out complete, `smart_charge_only`; panels on the device's PV-IN AC port, an Enphase inverter as solar from outside the battery |
+| SolarFlow 3000 Mix AC+, one pack | **User-reported** | – | HomeWizard P1 meter (local API v1) | – | user report (issue #28): runs a week in `smart_matching` with SOC protection `direct` |
+| SolarFlow 2400 AC, two packs | **User-reported** | 2.0.3 (local API 3), pack 4109 | Shelly Pro 3EM; solar from an external micro inverter, measured by a smart plug | 2026.10 | user report (issue #4, discussions #2 and #5): `smart_matching` with the grid within ±25 W 66 % of the time |
 | SolarFlow 2400 AC+, one pack | **User-reported** | 2.0.2, pack 4355 | Zendure Smart Meter 3CT (V1.0.1) | 2026.10 | user report (issue #7) |
-| SolarFlow 2400 AC+, one pack | **User-reported** | 2.0.4 | Zendure P1 meter | – | user report (issue #15), runs daily; the device sits at the edge of the Wi-Fi range |
+| SolarFlow 2400 AC+, one pack | **User-reported** | 2.0.4 | Zendure P1 meter | – | user report (issue #15): runs daily over Wi-Fi at −85 dBm, at the edge of the range; about one battery poll in ten slow |
 | SolarFlow 2400 AC+, four extra packs | **User-reported** | – | – | – | user report (issue #18), runs with dynamic prices |
-| SolarFlow 800 Plus, two devices, AC-coupled, one phase | **User-reported** | – | Zendure P1 meter (the smart meter behind it updates every 10 s) | – | user report (issue #8), runs as a cluster |
-| SolarFlow 3000 Mix AC+ | **User-reported** | – | – | – | user report (discussion #11), Wi-Fi, Enphase micro-inverters |
+| SolarFlow 1600 AC+, two packs | **User-reported** | 2.0.5 | meter from Home Assistant | – | user report (issue #21) |
+| SolarFlow 2400 AC+ | **User-reported** | 4 | Tasmota reader (E220) from Home Assistant, power published every 2 s | – | user report (issues #20, #22): the reader's default 10 s is too slow, a Tasmota script publishes the power every 2 s |
+| SolarFlow 800 Plus, two devices, AC-coupled, one phase | **User-reported** | – | Zendure P1 meter (the smart meter behind it updates every 10 s) | – | user report (issue #8): runs as a battery cluster, each on a group of its own; primary and secondary as designed |
+| SolarFlow 3000 Mix AC+ | **User-reported** | – | – | – | user report (discussion #11): Wi-Fi with an access point next to the battery, Enphase micro-inverters; in `smart_matching` 0.2 kWh imported and 0.2 kWh exported over 6 hours, 58 lost writes on 4,130 trim writes once a second integration no longer polled the battery |
 | SolarFlow 2400 Pro, panels on the device | **User-reported** | 2.0.4 | Shelly Pro 3EM | – | two user reports (issues #17, #9), **experimental**: behaviour at the SOC limits is still being worked out |
+| SolarFlow 2400 Pro, one pack, panels on the device | **User-reported** | 2.0.5 | Shelly Pro 3EM | – | user report (issue #27): read-out complete; the control loop has not run on it yet |
 
 Running it on another setup? Add yours in the [forum topic](https://community.home-assistant.io/t/zendure-restapi-local-zero-export-control-for-solarflow-batteries/1029076) or with a model report.
 
@@ -213,7 +218,7 @@ Every power axis, the day plan chart on *Price Control* included, follows the da
 
 **Created for you.** The dashboard **Zendure RestAPI** appears in the sidebar by itself once the battery is added, unless you untick *Create the Zendure RestAPI dashboard* while adding it (since v1.6.3; an installation updated to v1.6.3 gets it once at the next start). Later, under the battery's **Configure**, *Rebuild dashboard* makes it again if it is gone. It is an ordinary dashboard, editable like any other. Before saving it, the integration fits the view to this installation: the entity IDs of your battery and Zendure P1 meter, power gauges up to the battery's own AC limit, and no cards for entities your model does not report; a section whose entities are all missing goes with its text. Without a Zendure P1 meter the grid gauge reads the external meter and the P1 section is left out. An existing dashboard at `/zendure-restapi` is left as it is. To rebuild it, tick *Rebuild dashboard* under the battery's **Configure** (since v1.6.6; one tick since v1.7.4, until then together with *Create the Zendure RestAPI dashboard*): it gets a fresh configuration, and your own changes to it are lost. A notification says what happened.
 
-**Solar from outside the battery** (since v1.6.6). A micro inverter on a smart plug, or a second inverter, is not seen by the battery. Control does not need it: your grid meter already sees that power. To see it in the charts, choose its power sensor (W) and, for the daily totals, its energy sensor (kWh) under the battery's **Configure**, and tick *Rebuild dashboard*. The PV series of every chart then show it: instead of the battery's own PV while that has produced nothing, or beside it as *PV external* when the battery has panels of its own. *Battery and grid* on the Price Control tab gets a tile for it, next to the battery power. The charts of a battery cluster or a Virtual cluster take the PV from the same source (v1.8.0).
+**Solar from outside the battery** (since v1.6.6). A micro inverter on a smart plug, or a second inverter, is not seen by the battery. Control does not need it: your grid meter already sees that power. To see it in the charts, choose its power sensor (W) and, for the daily totals, its energy sensor (kWh) under the battery's **Configure**, and tick *Rebuild dashboard*. The PV series of every chart then show it: instead of the battery's own PV while that has produced nothing, or beside it as *PV external* when the battery has panels of its own. *Battery and grid* on the Price Control tab gets a tile for it, next to the battery power. The charts of a battery cluster or a Virtual cluster take the PV from the same source (v1.8.0). Panels on the PV-IN AC port of the device itself are reported by the device as *Backup output power 2* (negative while they produce), not as *PV input power*; choose their inverter's sensors here to show them as PV.
 
 Home Assistant has no public call for an integration to add a dashboard. The integration uses the same route the frontend uses when you create one; should that route ever be missing, the notification gives the manual route instead and nothing else changes.
 
@@ -308,7 +313,7 @@ Price control is a device of its own, linked to one battery or, since v1.8.0, to
 | Fixed import price, Fixed export price | fixed tariff: the prices of the contract per kWh; export = feed-in compensation minus feed-in costs, may be negative | 0.25, 0.01 |
 | Sunrise mode, Sunset mode | fixed tariff: `smart_charge_only`, `smart_matching`, `smart_discharge_only` or `standby` | preset |
 | Sunrise offset, Sunset offset | fixed tariff: minutes after sunrise and after sunset (negative: before) | 60, −30 min |
-| Plan | day plan: `charge`, `discharge` or `idle` now; the charge and discharge blocks ahead, each with the power its mode runs at, as attributes | — |
+| Plan | day plan: `charge`, `discharge` or `idle` now; the charge and discharge blocks ahead, each with the power its mode runs at, as attributes; `none` (*No day plan*) with Price bands, Fixed tariff or while the day plan cannot plan, with the reason as attribute `reason` (v1.8.10) | — |
 | Expected margin | day plan: what the plan earns over the prices known, after losses and wear | — |
 | Status | `off`, `no_price`, `no_plan`, `cheap`, `between` or `expensive`, with the fixed tariff `sun_up` or `sun_down`; the target mode and both prices as attributes, and `prices_held` / `prices_held_until` while it runs on a held price list | — |
 
@@ -604,7 +609,7 @@ The control loops can take their grid reading from a P1 reader other than the Ze
 
 | Reader | Endpoint | Field | Telegram time | Poll interval | Status |
 |---|---|---|---|---|---|
-| HomeWizard P1 meter, local API v1 | `/api/v1/data` | `active_power_w` | no | 1 s | supported; documented local API |
+| HomeWizard P1 meter, local API v1 | `/api/v1/data` | `active_power_w` | no | 1 s | documented local API; user report |
 | YouLess LS120 | `/e?f=j` | `pwr` | yes, `tm` | 250 ms (100–1000) | measured by the author |
 | Zendure P1 meter / Smart Meter 3CT | `/properties/report` | `total_power` | no | 1 s | P1 measured by the author; 3CT: user report |
 | EcoTracker (everHome) | `/v1/json` | `power` | no | 1 s | experimental |
@@ -870,7 +875,7 @@ That is also what keeps the `writer` column in the trace meaningful: outside tha
 
 **Choosing standby again sends the command again** (v1.6.8). It skips what the battery already holds, so it writes nothing when nothing is wrong.
 
-**A limit left behind in standby** (v1.8.7). In standby this integration sets no limits of its own: switching to standby sends one stop, and a start of Home Assistant in standby writes nothing at all. So a limit that another automation, the Zendure app, a manager on the device or another Home Assistant leaves behind keeps the battery running. When a limit above zero that this integration did not write is still there after five minutes, a repair appears under *Settings → Repairs*: *… keeps a limit in standby*. Submitting it stops the battery once, as choosing standby again would; standby itself still writes nothing by itself. A restart holding a limit has a repair of its own. If the limit comes back, something else is steering: see *Second controller* above. A second Home Assistant on the same battery, such as a test installation next to your own, counts as something else: do not submit the notification there, as that stops the battery under the other one.
+**A limit left behind in standby** (v1.8.7). In standby this integration sets no limits of its own: switching to standby sends one stop, and a start of Home Assistant in standby writes nothing at all. So a limit that another automation, the Zendure app, a manager on the device or another Home Assistant leaves behind keeps the battery running. When a limit above zero that this integration did not write is still there after five minutes, a repair appears under *Settings → Repairs*: *… keeps a limit in standby*. The repair explains where the limit comes from and writes nothing: to stop the battery, choose standby again or another operation mode yourself. Its button sends nothing to the battery and only hides the repair for as long as the battery stays in standby on that Home Assistant, after a restart too; leaving standby ends the ignore, so a limit left behind later is reported again. A restart holding a limit has a repair of its own. If the limit comes back, something else is steering: see *Second controller* above. A second Home Assistant on the same battery, such as a test installation next to your own, counts as something else: there, use the button to hide the repair and leave the battery to the other one.
 
 **A limit this integration wrote is stopped even if the report does not show it yet** (v1.7.0; v1.6.10 on the stable line). The report can lag behind a write. If you switch to standby right after the integration wrote a limit, the last report may still read 0; skipping the command as a no-op would leave the battery running at that limit while the status reads *passive*. When this integration wrote a limit, the command is therefore sent in full (both limits and `smartMode`), whatever the last report shows. A battery this integration wrote nothing to is still left alone when it already rests.
 
@@ -1602,6 +1607,17 @@ Nothing breaks, but two things follow. In `quick_charge` at the top the discharg
 ## 📝 Changelog
 
 Recent releases are listed in full. Earlier ones are grouped by minor version, keeping the findings and the fixes that changed behaviour and dropping the housekeeping.
+
+### v1.8.10 — A notification you can ignore, and clearer displays
+
+**Nothing in the control changes.** A notification that can be ignored on a second Home Assistant, and clearer displays: *Plan* without a day plan, the state of charge of a cluster, and the power axis on the cluster's *History*.
+
+- **The notification *… keeps a limit in standby* can be ignored:** it explains where the limit comes from, and its button now only hides it instead of stopping the battery. To stop the battery, choose standby again or another *Operation mode*. On a second Home Assistant next to your own, the notification stays away while that one stays in standby; nothing is written to the battery. Leaving standby ends the ignore, so a limit left behind later is reported again.
+- ***Plan* without a day plan:** with Price bands, Fixed tariff, or a day plan that cannot plan, *Plan* now shows `none` (*No day plan*) with the reason as attribute `reason`, instead of becoming unavailable. *Expected margin* stays unavailable without a plan.
+- **State of charge of a cluster in whole percent:** the battery cluster and the Virtual cluster show 5 %, as a battery does, instead of 5.0 %.
+- **Charts:** the power axis on *History* of a battery cluster and a Virtual cluster moves in the same steps as the chart of today and tomorrow (500 W per battery or copy), instead of a scale of its own. Press *Rebuild dashboard*.
+- **Docs:** tested setups for the SolarFlow 1600 AC+, the 2400 AC+ with a Tasmota reader, the 4000 Mix AC+ and the HomeWizard P1 meter; the 4000 Mix AC+ and the HomeWizard P1 meter are now *tested* from user reports; panels on the device's PV-IN AC port show as *Backup output power 2*.
+- **Tests:** the repair explains on one screen and its button only hides it, writes nothing and holds only in standby; *Plan* without a plan and its reasons; the precision of the cluster's state of charge; the power axis of every *History* chart of a cluster.
 
 ### v1.8.9 — Guides and a fuller introduction
 

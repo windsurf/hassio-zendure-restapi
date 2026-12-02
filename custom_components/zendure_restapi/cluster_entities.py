@@ -153,6 +153,8 @@ POWER_DESCRIPTION = SensorEntityDescription(
 SOC_DESCRIPTION = SensorEntityDescription(
     key="group_state_of_charge", name="State of charge", native_unit_of_measurement=PERCENTAGE,
     device_class=SensorDeviceClass.BATTERY, state_class=SensorStateClass.MEASUREMENT,
+    # Whole percent as on a battery (v1.8.10); the value keeps its decimal.
+    suggested_display_precision=0,
 )
 REBUILD_DESCRIPTION = ButtonEntityDescription(
     key="rebuild_dashboard", name="Rebuild dashboard", icon="mdi:view-dashboard-edit-outline",

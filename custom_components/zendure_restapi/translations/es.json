@@ -428,7 +428,8 @@
         "state": {
           "charge": "Carga",
           "discharge": "Descarga",
-          "idle": "Intermedio"
+          "idle": "Intermedio",
+          "none": "Sin plan diario"
         },
         "name": "Plan"
       },
@@ -988,7 +989,7 @@
     },
     "restart_limits": {
       "title": "{device} se reinició con un límite",
-      "description": "Tras un reinicio (una actualización de firmware o un corte de luz), {device} volvió con los límites que había guardado por última vez: carga {input} W, descarga {output} W, mientras Operation mode está en standby. No son límites que esta integración haya escrito desde que se inició Home Assistant, quizá se pusieron a mano, así que los deja como están; sus propios límites los habría restablecido ella misma. Para detener la batería, vuelve a elegir standby: se envía de nuevo la orden de standby y la batería se detiene. Este mensaje desaparece solo cuando ambos límites son 0 o se elige otro modo."
+      "description": "Tras un reinicio (una actualización de firmware o un corte de luz), {device} volvió con los límites de su propia memoria, no con los que tenía justo antes del reinicio: carga {input} W, descarga {output} W, mientras Operation mode está en standby. Tras un reinicio, la integración solo restablece los límites que escribió ella misma desde que se inició Home Assistant; estos se pusieron a mano, vienen de la app de Zendure o de otro controlador, o son de antes de un reinicio de Home Assistant. Si aún hay una actualización en curso, espera a que termine y vuelve a elegir standby: se envía de nuevo la orden de standby y la batería se detiene. Este mensaje desaparece solo cuando ambos límites son 0 o se elige otro modo."
     },
     "new_property": {
       "title": "{device} informa de propiedades nuevas",
@@ -999,8 +1000,8 @@
       "fix_flow": {
         "step": {
           "confirm": {
-            "title": "Detener {device}",
-            "description": "Operation mode está en espera, pero {device} mantiene carga {input} W, descarga {output} W, fijados por algo distinto de esta integración: otra automatización, la app de Zendure, un gestor del dispositivo u otro Home Assistant. En espera, esta integración no fija límites propios: pasar a espera envía una sola parada, y un arranque de Home Assistant en espera no escribe nada. Así que la batería mantiene el límite que recibió. Confirme para detener la batería una vez, como lo haría elegir espera de nuevo. Si el límite vuelve, otra cosa está controlando: consulte la documentación sobre un segundo controlador."
+            "title": "{device} mantiene un límite en espera",
+            "description": "Operation mode está en espera, pero {device} mantiene carga {input} W, descarga {output} W, fijados por algo distinto de esta integración: otra automatización, la app de Zendure, un gestor del dispositivo u otro Home Assistant. En espera, esta integración no fija límites propios: pasar a espera envía una sola parada, y un arranque de Home Assistant en espera no escribe nada. Así que la batería mantiene el límite que recibió. Para detener la batería, elija usted mismo espera de nuevo u otro Operation mode. El botón de abajo no envía nada a la batería; solo oculta este aviso mientras la batería siga en espera, por ejemplo en un segundo Home Assistant. Si el límite vuelve, otra cosa está controlando: consulte la documentación sobre un segundo controlador."
           }
         }
       }

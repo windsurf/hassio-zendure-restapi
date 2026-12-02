@@ -79,6 +79,7 @@ from .const import (
     CONTROL_DEADBAND,
     RUN_FLOOR_W,
     STALE_LIMIT_S,
+    OPT_STALE_IGNORED,
     CONTROL_FACTOR_BALANCE,
     CONTROL_FACTOR_START,
     CONTROL_REST_MIN_SECONDS,
@@ -700,6 +701,10 @@ class ZendureController(TrimMixin, ProtectionMixin, LowDemandMixin):
         if mode != MODE_STANDBY:
             # Arm the one-time standby command for the next stay in standby.
             self._standby_sent = False
+            # An ignored standby repair holds only while the battery stays in
+            # standby (v1.8.10).
+            if self._stale_ignored():
+                self._set_stale_ignored(False)
             # Every other mode writes its own limits on this cycle (v1.7.4).
             self._restore = None
 
@@ -2082,6 +2087,12 @@ class ZendureController(TrimMixin, ProtectionMixin, LowDemandMixin):
         STALE_LIMIT_S the repair says so and offers to stop the battery once;
         a restart holding a limit has its own repair.
         """
+        if self._stale_ignored():
+            # Ignored on this Home Assistant (v1.8.10): no repair while in standby.
+            if self._stale_since is not None or self._stale_issue:
+                self._stale_since = None
+                self._stale_limit_issue(False)
+            return
         limits = (_as_int(data.get("inputLimit")) or 0, _as_int(data.get("outputLimit")) or 0)
         stale = (
             max(limits) > 0 and not self._owns_limits and self._restore is None and not self._restart_issue_up
@@ -2121,6 +2132,21 @@ class ZendureController(TrimMixin, ProtectionMixin, LowDemandMixin):
             )
         else:
             ir.async_delete_issue(hass, DOMAIN, issue_id)
+
+    def _stale_ignored(self) -> bool:
+        """Whether the standby repair is ignored on this battery (v1.8.10)."""
+        return self.settings.get(OPT_STALE_IGNORED) is True
+
+    def _set_stale_ignored(self, value: bool) -> None:
+        # The view reads; the battery's own settings are written.
+        getattr(self.settings, "own", self.settings).set(OPT_STALE_IGNORED, value)
+
+    def ignore_stale(self) -> None:
+        """The repair's Ignore (v1.8.10): no repair while the battery stays in
+        standby, and nothing written to the battery."""
+        self._set_stale_ignored(True)
+        self._stale_since = None
+        self._stale_limit_issue(False)
 
     def stop_once(self) -> None:
         """Stop the battery once from standby (v1.8.7): the repair's button."""

@@ -428,7 +428,8 @@
         "state": {
           "charge": "Carica",
           "discharge": "Scarica",
-          "idle": "Intermedio"
+          "idle": "Intermedio",
+          "none": "Nessun piano giornaliero"
         },
         "name": "Piano"
       },
@@ -988,7 +989,7 @@
     },
     "restart_limits": {
       "title": "{device} si è riavviato con un limite",
-      "description": "Dopo un riavvio (aggiornamento firmware o mancanza di corrente) {device} è tornato con i limiti che aveva salvato per ultimi: carica {input} W, scarica {output} W, mentre Operation mode è su standby. Non sono limiti scritti da questa integrazione dall'avvio di Home Assistant, forse impostati a mano, quindi li lascia stare; i propri limiti li avrebbe ripristinati da sola. Per fermare la batteria, scegli di nuovo standby: il comando di standby viene inviato di nuovo e la batteria si ferma. Questo messaggio scompare da solo quando entrambi i limiti sono 0 o viene scelta un'altra modalità."
+      "description": "Dopo un riavvio (aggiornamento firmware o mancanza di corrente) {device} è tornato con i limiti della propria memoria, non con quelli che aveva subito prima del riavvio: carica {input} W, scarica {output} W, mentre Operation mode è su standby. Dopo un riavvio l'integrazione ripristina solo i limiti che ha scritto lei stessa dall'avvio di Home Assistant; questi sono stati impostati a mano, provengono dall'app Zendure o da un altro regolatore, oppure risalgono a prima di un riavvio di Home Assistant. Se è ancora in corso un aggiornamento, attendi che finisca e poi scegli di nuovo standby: il comando di standby viene inviato di nuovo e la batteria si ferma. Questo messaggio scompare da solo quando entrambi i limiti sono 0 o viene scelta un'altra modalità."
     },
     "new_property": {
       "title": "{device} segnala nuove proprietà",
@@ -999,8 +1000,8 @@
       "fix_flow": {
         "step": {
           "confirm": {
-            "title": "Ferma {device}",
-            "description": "Operation mode è in standby, ma {device} mantiene carica {input} W, scarica {output} W, impostati da qualcosa di diverso da questa integrazione: un'altra automazione, l'app Zendure, un gestore sul dispositivo o un altro Home Assistant. In standby questa integrazione non imposta limiti propri: passare allo standby invia un solo arresto, e un avvio di Home Assistant in standby non scrive nulla. La batteria mantiene quindi il limite che ha ricevuto. Conferma per fermare la batteria una volta, come farebbe scegliere di nuovo lo standby. Se il limite torna, qualcos'altro sta pilotando: vedi la documentazione su un secondo regolatore."
+            "title": "{device} mantiene un limite in standby",
+            "description": "Operation mode è in standby, ma {device} mantiene carica {input} W, scarica {output} W, impostati da qualcosa di diverso da questa integrazione: un'altra automazione, l'app Zendure, un gestore sul dispositivo o un altro Home Assistant. In standby questa integrazione non imposta limiti propri: passare allo standby invia un solo arresto, e un avvio di Home Assistant in standby non scrive nulla. La batteria mantiene quindi il limite che ha ricevuto. Per fermare la batteria, scegli tu di nuovo lo standby o un altro Operation mode. Il pulsante qui sotto non invia nulla alla batteria; nasconde solo questa notifica finché la batteria resta in standby, per esempio su un secondo Home Assistant. Se il limite torna, qualcos'altro sta pilotando: vedi la documentazione su un secondo regolatore."
           }
         }
       }

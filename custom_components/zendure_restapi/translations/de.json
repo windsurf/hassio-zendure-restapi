@@ -428,7 +428,8 @@
         "state": {
           "charge": "Laden",
           "discharge": "Entladen",
-          "idle": "Dazwischen"
+          "idle": "Dazwischen",
+          "none": "Kein Tagesplan"
         },
         "name": "Plan"
       },
@@ -988,7 +989,7 @@
     },
     "restart_limits": {
       "title": "{device} hat mit einem Limit neu gestartet",
-      "description": "Nach einem Neustart (Firmware-Update oder Stromausfall) kam {device} mit den Limits zurück, die es zuletzt selbst gespeichert hatte: Laden {input} W, Entladen {output} W, während Operation mode auf Standby steht. Das sind keine Limits, die diese Integration seit dem Start von Home Assistant selbst geschrieben hat, vielleicht wurden sie von Hand gesetzt, daher lässt sie sie stehen; ihre eigenen Limits hätte sie selbst zurückgesetzt. Um die Batterie zu stoppen, wähle Standby erneut: Das sendet den Standby-Befehl erneut und stoppt die Batterie. Diese Meldung verschwindet von selbst, wenn beide Limits 0 sind oder ein anderer Modus gewählt ist."
+      "description": "Nach einem Neustart (Firmware-Update oder Stromausfall) kam {device} mit den Limits aus seinem eigenen Speicher zurück, nicht mit denen von kurz vor dem Neustart: Laden {input} W, Entladen {output} W, während Operation mode auf Standby steht. Nach einem Neustart setzt die Integration nur Limits zurück, die sie seit dem Start von Home Assistant selbst geschrieben hat; diese wurden von Hand gesetzt, kamen von der Zendure-App oder einem anderen Regler oder stammen von vor einem Neustart von Home Assistant. Läuft noch ein Update, warte, bis es fertig ist, und wähle dann Standby erneut: Das sendet den Standby-Befehl erneut und stoppt die Batterie. Diese Meldung verschwindet von selbst, wenn beide Limits 0 sind oder ein anderer Modus gewählt ist."
     },
     "new_property": {
       "title": "{device} meldet neue Eigenschaften",
@@ -999,8 +1000,8 @@
       "fix_flow": {
         "step": {
           "confirm": {
-            "title": "{device} stoppen",
-            "description": "Operation mode steht auf Standby, aber {device} hält Laden {input} W, Entladen {output} W, gesetzt von etwas anderem als dieser Integration: einer anderen Automation, der Zendure-App, einem Regler auf dem Gerät oder einem anderen Home Assistant. Im Standby setzt diese Integration keine eigenen Limits: Der Wechsel zu Standby sendet einen Stopp, ein Start von Home Assistant im Standby schreibt gar nichts. Der Akku behält also das Limit, das er bekam. Bestätigen, um den Akku einmal zu stoppen, wie es eine erneute Wahl von Standby tut. Kommt das Limit zurück, steuert noch etwas anderes: siehe die Dokumentation zu einem zweiten Regler."
+            "title": "{device} hält im Standby ein Limit",
+            "description": "Operation mode steht auf Standby, aber {device} hält Laden {input} W, Entladen {output} W, gesetzt von etwas anderem als dieser Integration: einer anderen Automation, der Zendure-App, einem Regler auf dem Gerät oder einem anderen Home Assistant. Im Standby setzt diese Integration keine eigenen Limits: Der Wechsel zu Standby sendet einen Stopp, ein Start von Home Assistant im Standby schreibt gar nichts. Der Akku behält also das Limit, das er bekam. Um den Akku zu stoppen, wähle selbst erneut Standby oder einen anderen Operation mode. Die Schaltfläche unten sendet nichts an den Akku; sie blendet nur diese Meldung aus, solange der Akku im Standby bleibt, zum Beispiel auf einem zweiten Home Assistant. Kommt das Limit zurück, steuert noch etwas anderes: siehe die Dokumentation zu einem zweiten Regler."
           }
         }
       }

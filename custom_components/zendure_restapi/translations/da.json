@@ -428,7 +428,8 @@
         "state": {
           "charge": "Opladning",
           "discharge": "Afladning",
-          "idle": "Imellem"
+          "idle": "Imellem",
+          "none": "Ingen dagsplan"
         },
         "name": "Plan"
       },
@@ -988,7 +989,7 @@
     },
     "restart_limits": {
       "title": "{device} genstartede med en grænse",
-      "description": "Efter en genstart (firmwareopdatering eller strømafbrydelse) kom {device} tilbage med de grænser, den selv senest gemte: opladning {input} W, afladning {output} W, mens Operation mode står på standby. Det er ikke grænser, som denne integration selv har skrevet, siden Home Assistant startede, måske er de sat manuelt, så den lader dem være; sine egne grænser ville den selv have sat tilbage. For at stoppe batteriet, vælg standby igen: så sendes standby-kommandoen igen, og batteriet stopper. Meddelelsen forsvinder af sig selv, når begge grænser er 0, eller en anden tilstand vælges."
+      "description": "Efter en genstart (firmwareopdatering eller strømafbrydelse) kom {device} tilbage med grænserne fra sin egen hukommelse, ikke dem, den havde lige før genstarten: opladning {input} W, afladning {output} W, mens Operation mode står på standby. Efter en genstart sætter integrationen kun grænser tilbage, som den selv har skrevet, siden Home Assistant startede; disse er sat manuelt, kommer fra Zendure-appen eller en anden styring eller stammer fra før en genstart af Home Assistant. Kører en opdatering stadig, så vent, til den er færdig, og vælg derefter standby igen: så sendes standby-kommandoen igen, og batteriet stopper. Meddelelsen forsvinder af sig selv, når begge grænser er 0, eller en anden tilstand vælges."
     },
     "new_property": {
       "title": "{device} rapporterer nye egenskaber",
@@ -999,8 +1000,8 @@
       "fix_flow": {
         "step": {
           "confirm": {
-            "title": "Stop {device}",
-            "description": "Operation mode er standby, men {device} holder opladning {input} W, afladning {output} W, sat af noget andet end denne integration: en anden automatisering, Zendure-appen, en styring på enheden eller en anden Home Assistant. I standby sætter denne integration ingen egne grænser: skift til standby sender ét stop, og en start af Home Assistant i standby skriver intet. Batteriet beholder altså den grænse, det fik. Bekræft for at stoppe batteriet én gang, som et nyt valg af standby ville. Kommer grænsen tilbage, styrer noget andet: se dokumentationen om en anden styring."
+            "title": "{device} holder en grænse i standby",
+            "description": "Operation mode er standby, men {device} holder opladning {input} W, afladning {output} W, sat af noget andet end denne integration: en anden automatisering, Zendure-appen, en styring på enheden eller en anden Home Assistant. I standby sætter denne integration ingen egne grænser: skift til standby sender ét stop, og en start af Home Assistant i standby skriver intet. Batteriet beholder altså den grænse, det fik. Vil du stoppe batteriet, så vælg selv standby igen eller en anden Operation mode. Knappen nedenfor sender intet til batteriet; den skjuler kun denne meddelelse, så længe batteriet bliver i standby, for eksempel på en anden Home Assistant. Kommer grænsen tilbage, styrer noget andet: se dokumentationen om en anden styring."
           }
         }
       }

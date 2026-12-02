@@ -1,5 +1,5 @@
 # ============================================================
-# VIRTUAL CLUSTER DASHBOARD - v1.8.9
+# VIRTUAL CLUSTER DASHBOARD - v1.8.10
 # ============================================================
 #
 # The dashboard "Virtual Cluster" as the integration builds it
@@ -445,7 +445,7 @@ views:
     - type: markdown
       content: |
         {% set p = 'sensor.price_control_virtual_cluster_plan' %}
-        {% if states(p) in ['unavailable', 'unknown'] %}
+        {% if states(p) in ['unavailable', 'unknown', 'none'] %}
         No day plan yet: no price list or battery data.
         {% else %}
         {% set nc = state_attr(p, 'next_change') %}
@@ -1003,7 +1003,13 @@ views:
         show: false
       yaxis:
       - id: power
+        min: '~0'
         decimals: 0
+        align_to: 1500
+        apex_config:
+          stepSize: 1500
+          labels:
+            formatter: 'EVAL:function (v) { return Math.round(v) % 3000 === 0 ? Math.round(v) : ""; }'
       - id: soc
         opposite: true
         min: 0
@@ -1188,7 +1194,13 @@ views:
         show: false
       yaxis:
       - id: power
+        min: '~0'
         decimals: 0
+        align_to: 1500
+        apex_config:
+          stepSize: 1500
+          labels:
+            formatter: 'EVAL:function (v) { return Math.round(v) % 3000 === 0 ? Math.round(v) : ""; }'
       - id: soc
         opposite: true
         min: 0
@@ -1373,7 +1385,13 @@ views:
         show: false
       yaxis:
       - id: power
+        min: '~0'
         decimals: 0
+        align_to: 1500
+        apex_config:
+          stepSize: 1500
+          labels:
+            formatter: 'EVAL:function (v) { return Math.round(v) % 3000 === 0 ? Math.round(v) : ""; }'
       - id: soc
         opposite: true
         min: 0
@@ -1552,7 +1570,13 @@ views:
         show: false
       yaxis:
       - id: power
+        min: '~0'
         decimals: 0
+        align_to: 1500
+        apex_config:
+          stepSize: 1500
+          labels:
+            formatter: 'EVAL:function (v) { return Math.round(v) % 3000 === 0 ? Math.round(v) : ""; }'
       - id: soc
         opposite: true
         min: 0

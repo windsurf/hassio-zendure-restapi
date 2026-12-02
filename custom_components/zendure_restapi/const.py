@@ -1,7 +1,7 @@
 """Constants for the Zendure RestAPI integration."""
 
 DOMAIN = "zendure_restapi"
-INTEGRATION_VERSION = "1.8.9"
+INTEGRATION_VERSION = "1.8.10"
 MANUFACTURER = "Zendure"
 
 # ── Config entry keys ────────────────────────────────────────────────────
@@ -503,7 +503,9 @@ OPT_MIN_MARGIN = "minimum_margin"
 OPT_HOUSE_LOAD = "expected_house_load"
 OPT_CHARGE_EFFICIENCY = "charge_efficiency"
 OPT_DISCHARGE_EFFICIENCY = "discharge_efficiency"
-PLAN_ACTIONS = ("charge", "discharge", "idle")
+# "none" (v1.8.10): no day plan, with the reason as attribute.
+PLAN_NONE = "none"
+PLAN_ACTIONS = ("charge", "discharge", "idle", PLAN_NONE)
 
 # The three modes per band, filled in once whenever Decision or Net metering
 # is switched (v1.6.1); they can be changed freely until the next switch.
@@ -629,6 +631,8 @@ DEFAULTS = {
     OPT_REDISTRIBUTE: 30,               # s between two splits over the secondaries
     OPT_SOC_BALANCE: 15,                # points of SoC; 0 = the choice of v1.8.4
     OPT_TAKE_PART: True,
+    # Standby notification ignored on this battery (v1.8.10, OPT_STALE_IGNORED)
+    "stale_limit_ignored": False,
     # Virtual cluster (v1.7.1)
     **VIRTUAL_DEFAULTS,
 }
@@ -883,4 +887,8 @@ MODE_ADVICE_STEP = 5
 # integration and still there after this many seconds; a repair offers to stop
 # the battery once. Standby itself still writes nothing.
 STALE_LIMIT_S = 300
+# The repair above ignored on this battery (v1.8.10): on a second Home Assistant
+# next to another one the foreign limit is expected. Kept until the battery
+# leaves standby.
+OPT_STALE_IGNORED = "stale_limit_ignored"
 

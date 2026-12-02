@@ -428,7 +428,8 @@
         "state": {
           "charge": "Charge",
           "discharge": "Discharge",
-          "idle": "In between"
+          "idle": "In between",
+          "none": "No day plan"
         },
         "name": "Plan"
       },
@@ -988,7 +989,7 @@
     },
     "restart_limits": {
       "title": "{device} restarted holding a limit",
-      "description": "After a restart (a firmware upgrade or a power cut) {device} came back with the limits it last stored itself: charge {input} W, discharge {output} W, while Operation mode is standby. These are not limits this integration wrote itself since Home Assistant started, perhaps they were set by hand, so it leaves them alone; its own limits it would have set back by itself. To stop the battery, choose standby again: that sends the standby command again and stops the battery. This message disappears by itself when both limits are 0 or another mode is chosen."
+      "description": "After a restart (a firmware upgrade or a power cut) {device} came back with the limits from its own memory, not the ones it had just before the restart: charge {input} W, discharge {output} W, while Operation mode is standby. After a restart the integration only puts back limits it wrote itself since Home Assistant started; these were set by hand, came from the Zendure app or another controller, or date from before a restart of Home Assistant. If an upgrade is still running, wait until it is done, then choose standby again: that sends the standby command again and stops the battery. This message disappears by itself when both limits are 0 or another mode is chosen."
     },
     "new_property": {
       "title": "{device} reports new properties",
@@ -999,8 +1000,8 @@
       "fix_flow": {
         "step": {
           "confirm": {
-            "title": "Stop {device}",
-            "description": "Operation mode is standby, yet {device} holds charge {input} W, discharge {output} W, set by something other than this integration: another automation, the Zendure app, a manager on the device or another Home Assistant. In standby this integration sets no limits of its own: switching to standby sends one stop, and a start of Home Assistant in standby writes nothing at all. So the battery keeps the limit it was given. Submit to stop the battery once, as choosing standby again would. If the limit comes back, something else is steering: see the documentation on a second controller."
+            "title": "{device} keeps a limit in standby",
+            "description": "Operation mode is standby, yet {device} holds charge {input} W, discharge {output} W, set by something other than this integration: another automation, the Zendure app, a manager on the device or another Home Assistant. In standby this integration sets no limits of its own: switching to standby sends one stop, and a start of Home Assistant in standby writes nothing at all. So the battery keeps the limit it was given. To stop the battery, choose standby again or another Operation mode yourself. The button below sends nothing to the battery; it only hides this notification while the battery stays in standby, for example on a second Home Assistant. If the limit comes back, something else is steering: see the documentation on a second controller."
           }
         }
       }

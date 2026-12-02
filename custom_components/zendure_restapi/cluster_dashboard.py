@@ -379,6 +379,16 @@ def _solar_chart(group: dict[str, Any]) -> dict[str, Any] | None:
     }
 
 
+def power_axis(step: int) -> dict[str, Any]:
+    """The power axis of the cluster's charts (v1.8.10): one grid line per
+    `step`, a label every second line, round numbers only. Shared by the chart
+    of today and tomorrow and by History, so they no longer drift apart."""
+    return {"id": "power", "min": "~0", "decimals": 0, "align_to": step, "apex_config": {
+        "stepSize": step,
+        "labels": {"formatter": "EVAL:function (v) { return Math.round(v) % "
+                   + str(2 * step) + " === 0 ? Math.round(v) : \"\"; }"}}}
+
+
 def day_chart(group: dict[str, Any], grid: str | None, real: dict[str, str | None] | None,
               plan: str | None, count: int, group_plan: str | None = None) -> dict[str, Any]:
     """The chart of today and tomorrow, as the day plan chart of the battery
@@ -413,10 +423,7 @@ def day_chart(group: dict[str, Any], grid: str | None, real: dict[str, str | Non
         "type": APEX, "graph_span": "48h", "span": {"start": "day"}, "now": {"show": True, "label": "Now"},
         "header": {"show": False},
         "yaxis": [
-            {"id": "power", "min": "~0", "decimals": 0, "align_to": step, "apex_config": {
-                "stepSize": step,
-                "labels": {"formatter": "EVAL:function (v) { return Math.round(v) % "
-                           + str(2 * step) + " === 0 ? Math.round(v) : \"\"; }"}}},
+            power_axis(step),
             {"id": "soc", "opposite": True, "min": 0, "max": 100, "decimals": 0,
              "apex_config": {"tickAmount": 4, "labels": {"style": {"fontSize": "10px"}}}},
         ],
@@ -545,7 +552,9 @@ def history_view(
             card: dict[str, Any] = {
                 "type": APEX, "graph_span": span, "header": {"show": False},
                 "yaxis": [
-                    {"id": "power", "decimals": 0},
+                    # The steps of the chart of today and tomorrow: 500 W per
+                    # battery or copy (v1.8.10), not a scale of its own.
+                    power_axis(STEP_W * max(1, len(members))),
                     {"id": "soc", "opposite": True, "min": 0, "max": 100, "decimals": 0,
                      "apex_config": {"tickAmount": 4}},
                 ],

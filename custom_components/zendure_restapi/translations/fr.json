@@ -428,7 +428,8 @@
         "state": {
           "charge": "Charge",
           "discharge": "Décharge",
-          "idle": "Intermédiaire"
+          "idle": "Intermédiaire",
+          "none": "Pas de plan journalier"
         },
         "name": "Plan"
       },
@@ -988,7 +989,7 @@
     },
     "restart_limits": {
       "title": "{device} a redémarré avec une limite",
-      "description": "Après un redémarrage (mise à jour du firmware ou coupure de courant), {device} est revenu avec les limites qu'il avait lui-même enregistrées en dernier : charge {input} W, décharge {output} W, alors que Operation mode est sur standby. Ce ne sont pas des limites que cette intégration a écrites elle-même depuis le démarrage de Home Assistant, peut-être réglées à la main, elle les laisse donc ; ses propres limites, elle les aurait remises d'elle-même. Pour arrêter la batterie, choisissez à nouveau standby : la commande de standby est renvoyée et la batterie s'arrête. Ce message disparaît de lui-même quand les deux limites sont à 0 ou qu'un autre mode est choisi."
+      "description": "Après un redémarrage (mise à jour du firmware ou coupure de courant), {device} est revenu avec les limites de sa propre mémoire, et non celles qu'il avait juste avant le redémarrage : charge {input} W, décharge {output} W, alors que Operation mode est sur standby. Après un redémarrage, l'intégration ne remet que les limites qu'elle a écrites elle-même depuis le démarrage de Home Assistant ; celles-ci ont été réglées à la main, viennent de l'app Zendure ou d'un autre régulateur, ou datent d'avant un redémarrage de Home Assistant. Si une mise à jour est encore en cours, attendez qu'elle soit terminée, puis choisissez à nouveau standby : la commande de standby est renvoyée et la batterie s'arrête. Ce message disparaît de lui-même quand les deux limites sont à 0 ou qu'un autre mode est choisi."
     },
     "new_property": {
       "title": "{device} signale de nouvelles propriétés",
@@ -999,8 +1000,8 @@
       "fix_flow": {
         "step": {
           "confirm": {
-            "title": "Arrêter {device}",
-            "description": "Operation mode est en veille, mais {device} garde charge {input} W, décharge {output} W, réglées par autre chose que cette intégration : une autre automatisation, l'app Zendure, un gestionnaire de l'appareil ou un autre Home Assistant. En veille, cette intégration ne fixe aucune limite elle-même : passer en veille envoie un seul arrêt, et un démarrage de Home Assistant en veille n'écrit rien du tout. La batterie garde donc la limite qu'elle a reçue. Validez pour arrêter la batterie une fois, comme le ferait un nouveau choix de la veille. Si la limite revient, autre chose pilote : voir la documentation sur un second régulateur."
+            "title": "{device} garde une limite en veille",
+            "description": "Operation mode est en veille, mais {device} garde charge {input} W, décharge {output} W, réglées par autre chose que cette intégration : une autre automatisation, l'app Zendure, un gestionnaire de l'appareil ou un autre Home Assistant. En veille, cette intégration ne fixe aucune limite elle-même : passer en veille envoie un seul arrêt, et un démarrage de Home Assistant en veille n'écrit rien du tout. La batterie garde donc la limite qu'elle a reçue. Pour arrêter la batterie, choisissez vous-même à nouveau la veille ou un autre Operation mode. Le bouton ci-dessous n'envoie rien à la batterie ; il masque seulement cette notification tant que la batterie reste en veille, par exemple sur un second Home Assistant. Si la limite revient, autre chose pilote : voir la documentation sur un second régulateur."
           }
         }
       }

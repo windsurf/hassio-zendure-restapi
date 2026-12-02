@@ -1,5 +1,5 @@
 # ============================================================
-# ZENDURE RESTAPI DASHBOARD - v1.8.9
+# ZENDURE RESTAPI DASHBOARD - v1.8.10
 # ============================================================
 #
 # The dashboard "Zendure RestAPI" in three views, read through
@@ -1116,7 +1116,7 @@ views:
     - type: markdown
       content: |
         {% set p = 'sensor.price_control_plan' %}
-        {% if states(p) in ['unavailable', 'unknown'] %}
+        {% if states(p) in ['unavailable', 'unknown', 'none'] %}
         No day plan yet: no price list or battery data.
         {% else %}
         {% set nc = state_attr(p, 'next_change') %}

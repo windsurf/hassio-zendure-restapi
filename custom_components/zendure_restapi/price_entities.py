@@ -32,6 +32,14 @@ from homeassistant.util import dt as dt_util
 from homeassistant.const import PERCENTAGE, UnitOfPower, UnitOfTime
 
 from .const import (
+    DECISION_BANDS,
+    DECISION_PLAN,
+    DECISION_TARIFF,
+    PRICE_STATUS_NO_PLAN,
+    PRICE_STATUS_NO_PRICE,
+    PRICE_STATUS_OFF,
+    PRICE_STATUS_PAUSED,
+    decision_choice,
     CONF_DEVICE_NAME,
     DOMAIN,
     OPT_CHARGE_EFFICIENCY,
@@ -58,6 +66,7 @@ from .const import (
     OPT_SUNSET_OFFSET,
     OPT_WEAR_COST,
     PLAN_ACTIONS,
+    PLAN_NONE,
     PRICE_DECISIONS,
     PRICE_DEVICE_NAME,
     PRICE_MODE_OPTIONS,
@@ -426,17 +435,32 @@ class PlanSensor(PriceEntity, SensorEntity):
         {"charge_periods", "discharge_periods", "next_change", "plan_until"}
     )
 
+    # Always there (v1.8.10): without a day plan the state is "none" with the
+    # reason, instead of unavailable, which read as a fault.
     @property
     def available(self) -> bool:
-        return self._price.plan is not None
+        return True
 
     @property
-    def native_value(self) -> str | None:
-        return self._price.plan.action if self._price.plan else None
+    def native_value(self) -> str:
+        return self._price.plan.action if self._price.plan else PLAN_NONE
 
     @property
     def extra_state_attributes(self) -> dict[str, Any]:
-        return self._price.plan_attributes
+        if self._price.plan:
+            return self._price.plan_attributes
+        return {"reason": self._no_plan_reason()}
+
+    def _no_plan_reason(self) -> str:
+        """Why there is no plan: a decision that makes none, or the status."""
+        settings = getattr(self._price, "_settings", None)
+        decision = decision_choice(settings.get(OPT_PRICE_DECISION)) if settings is not None else DECISION_PLAN
+        if decision in (DECISION_BANDS, DECISION_TARIFF):
+            return decision
+        status = getattr(self._price, "status", None)
+        if status in (PRICE_STATUS_NO_PRICE, PRICE_STATUS_NO_PLAN, PRICE_STATUS_OFF, PRICE_STATUS_PAUSED):
+            return status
+        return "planning"
 
 
 class MarginSensor(PriceEntity, SensorEntity):
