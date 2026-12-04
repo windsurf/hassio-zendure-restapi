@@ -164,11 +164,22 @@ def test_a_running_battery_under_the_deadband_is_no_skipped_peak(monkeypatch):
     assert c.measure.skipped_peaks == 0
 
 
-def test_surplus_under_the_deadband_still_changes_direction_at_once(monkeypatch):
+def test_surplus_under_the_deadband_ends_the_direction_then_charges(monkeypatch):
+    # v1.9.0: a quiet direction is balanced until it ends the usual way, two
+    # cycles with nothing to do, and only then does the other direction start.
+    # Until v1.8.9 it gave way at once, to start logic that left it unbalanced.
     c, clock, feed = battery(monkeypatch, **{C.OPT_START_AFTER: 0})
     data = discharging(40)
     feed.grid, feed.own = -400.0, 40.0
     cycle(c, data)
+    assert data["acMode"] == C.AC_MODE_DISCHARGE and 0 < data["outputLimit"] <= 40
+    assert data["inputLimit"] == 0, "no reversal while it still runs"
+    clock.advance(10)
+    cycle(c, data)
+    assert data["outputLimit"] == 0 and data["inputLimit"] == 0, "ended, not reversed"
+    clock.advance(10)
+    feed.own = 0.0
+    cycle(c, data)
     assert data["acMode"] == C.AC_MODE_CHARGE and data["inputLimit"] > 0
     assert data["outputLimit"] == 0
-    assert sent(c), "written in this cycle, as before"
+    assert sent(c)

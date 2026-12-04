@@ -25,6 +25,11 @@ from .const import (
     START_GAP_MIN_W,
     START_GAP_SHARE,
     CONTROL_MIN_STEP,
+    MODE_SMART_CHARGE,
+    MODE_SMART_DISCHARGE,
+    MODE_SMART_MATCHING,
+    OPT_START_CHARGE_AT,
+    OPT_START_DISCHARGE_AT,
     OPT_DISCHARGE_BUFFER,
     OPT_MODE_THRESHOLD,
     OPT_OPERATION_MODE,
@@ -42,6 +47,11 @@ _LOGGER = logging.getLogger(__package__ + ".controller")
 
 class LowDemandMixin:
     """Stopping under the threshold, starting after a wait, and raising a running limit."""
+
+    # Defaults for controllers built without __init__ (tests, replays).
+    _smart_active = False
+    _start_peak = 0.0
+    _start_kicked = False
 
     # ── Stop below (v1.7.4) ──────────────────────────────────────────────
 
@@ -119,8 +129,11 @@ class LowDemandMixin:
     ) -> bool:
         """Hold back a start until the demand has stayed past its threshold; True while it holds.
 
-        Only called while no direction runs (since v1.7.4 also not for one
-        that runs under the deadband: that one is balanced, see _apply_smart).
+        Only called while no direction runs: a running direction is balanced
+        until it ends, also under the deadband (v1.9.0, see _apply_smart). The
+        wait itself is the Start after clock, kept on every meter sample by
+        _tick_start_clock; this hands it the cycle's reading and reads it
+        (v1.9.0).
         The threshold of a direction is
         the larger of its start threshold and its stop limit plus a gap
         (v1.7.6, _start_threshold), always (v1.7.4):
@@ -133,6 +146,8 @@ class LowDemandMixin:
         With the stop limits at 0 and Start after at 0 this holds nothing, and
         the start is exactly as in v1.7.3.
         """
+        # Nothing runs here, so nothing is excluded from the wait.
+        self._clock_sample(grid, "none", start_discharge, start_charge, allow_discharge, allow_charge)
         stopped = self._stopped
         if stopped is not None:
             if self._stop_limit(stopped == "charge") <= 0 or self._stopped_mode != mode:
@@ -144,10 +159,8 @@ class LowDemandMixin:
         elif -grid > charge_at and allow_charge:
             wanted, demand, threshold = "charge", -grid, charge_at
         else:
-            # The demand fell back before Start after was up: a skipped peak.
-            self._skipped_peak()
-            self._start_since = None
-            self._start_dir = None
+            # A demand that fell back before Start after was up is a skipped
+            # peak; the clock counts it on the sample that ends it.
             if stopped is None:
                 # Past the start threshold but not past the stop limit: a start
                 # here would stop again after Stop after.
@@ -173,18 +186,7 @@ class LowDemandMixin:
         after = self._start_after()
         if after <= 0:
             return False
-        now = dt_util.utcnow()
-        if self._start_since is None or self._start_dir != wanted:
-            # The other direction was waiting: that one never came.
-            self._skipped_peak()
-            self._start_since = now
-            self._start_dir = wanted
-            self._start_wh = 0.0
-            self._start_last = now
-        # What the grid gave meanwhile, for the skipped peak should it end so.
-        self._start_wh += demand * max(0.0, (now - self._start_last).total_seconds()) / 3600.0
-        self._start_last = now
-        waited = (now - self._start_since).total_seconds()
+        waited = self._start_waited(wanted)
         if waited >= after:
             return False
         self._set_state(
@@ -192,6 +194,122 @@ class LowDemandMixin:
             f"{wanted} waits: demand {demand:.0f} W above {threshold} W for {waited:.0f} of {after} s",
         )
         return True
+
+    # ── Start after: the clock (v1.9.0) ──────────────────────────────────
+
+    def _start_wanted(
+        self, grid: float, running: str, start_discharge: int, start_charge: int,
+        allow_discharge: bool, allow_charge: bool,
+    ) -> tuple[str | None, float]:
+        """The direction the grid asks to start past its start threshold, and how much.
+
+        The start settings as _apply_smart has them: start_charge negative.
+        None when the demand stays within both thresholds, when the mode or
+        the device's bounds rule that direction out, or when it already runs:
+        a running direction does not wait for itself.
+        """
+        discharge_at = self._start_threshold(False, start_discharge)
+        charge_at = self._start_threshold(True, -start_charge)
+        if grid > discharge_at and allow_discharge:
+            wanted, demand = "discharge", grid
+        elif -grid > charge_at and allow_charge:
+            wanted, demand = "charge", -grid
+        else:
+            return None, 0.0
+        if wanted == running:
+            return None, 0.0
+        return wanted, demand
+
+    def _tick_start_clock(self) -> bool:
+        """Keep the Start after clock on one meter sample (v1.9.0).
+
+        Called on every meter sample, whatever runs; the mode cycle hands in
+        its own reading through _clock_sample. Until v1.8.9 the clock was
+        kept only while nothing ran, once per mode cycle: a peak met while a
+        direction ran
+        left its start time standing, and minutes later a single sample past
+        the threshold counted as Start after already over, so the battery
+        started or reversed at once. Now every sample that does not ask for
+        the same direction ends the wait, and an ended wait is a skipped peak
+        with its real length. Only while a smart mode steers (_smart_active);
+        anything else, or a meter without a reading, clears it.
+
+        True when the wait is over on this sample while nothing runs, once
+        per wait: the caller then runs the mode loop at once, so the start
+        comes on this sample rather than at the next mode cycle, up to a poll
+        interval later. Until then a Start after of 30 s started after 30 to
+        40 s; with Start after at 0 the first sample past the threshold now
+        starts the battery.
+        """
+        if not self._smart_active:
+            self._clear_start_clock()
+            return False
+        data = self.coordinator.data
+        grid = self._meter_power()
+        if grid is None or not isinstance(data, dict) or not data:
+            self._clear_start_clock()
+            return False
+        mode = self.settings.get(OPT_OPERATION_MODE)
+        full, empty = self._bounds(data)
+        allow_charge = mode in (MODE_SMART_MATCHING, MODE_SMART_CHARGE) and not full
+        allow_discharge = mode in (MODE_SMART_MATCHING, MODE_SMART_DISCHARGE) and not empty
+        running = self._device_direction(data)
+        self._clock_sample(
+            grid, running,
+            self.settings.get_int(OPT_START_DISCHARGE_AT), -self.settings.get_int(OPT_START_CHARGE_AT),
+            allow_discharge, allow_charge,
+        )
+        wanted = self._start_dir
+        if running != "none" or wanted is None or self._start_kicked:
+            return False
+        if self._start_waited(wanted) < self._start_after():
+            return False
+        self._start_kicked = True
+        return True
+
+    def _clock_sample(
+        self, grid: float, running: str, start_discharge: int, start_charge: int,
+        allow_discharge: bool, allow_charge: bool,
+    ) -> None:
+        """One reading for the Start after clock (v1.9.0).
+
+        The mode loop and the meter can hand in the same reading twice; that
+        changes nothing, the same demand at the same moment keeps the clock
+        as it is. A meter that goes quiet gives no reading at all, and
+        _tick_start_clock clears the clock then.
+        """
+        now = dt_util.utcnow()
+        wanted, demand = self._start_wanted(
+            grid, running, start_discharge, start_charge, allow_discharge, allow_charge,
+        )
+        if self._start_dir is not None and wanted != self._start_dir:
+            self._skipped_peak()
+            self._start_since = None
+            self._start_dir = None
+        if wanted is None:
+            return
+        if self._start_dir is None:
+            self._start_since = now
+            self._start_dir = wanted
+            self._start_wh = 0.0
+            self._start_last = now
+            self._start_peak = 0.0
+            self._start_kicked = False
+        self._start_peak = max(self._start_peak, demand)
+        # What the grid gave meanwhile, for the skipped peak should it end so.
+        self._start_wh += demand * max(0.0, (now - self._start_last).total_seconds()) / 3600.0
+        self._start_last = now
+
+    def _start_waited(self, wanted: str) -> float:
+        """Seconds the demand has asked for `wanted` without a break, 0 if it does not."""
+        if self._start_since is None or self._start_dir != wanted:
+            return 0.0
+        return max(0.0, (dt_util.utcnow() - self._start_since).total_seconds())
+
+    def _clear_start_clock(self) -> None:
+        """Forget a running wait without counting it as a skipped peak."""
+        self._start_since = None
+        self._start_dir = None
 
     def _raise_after(self) -> int:
         """Seconds a higher demand lasts before a running discharge goes up for it (v1.8.3)."""
@@ -318,9 +436,22 @@ class LowDemandMixin:
         return max(start, stop + max(START_GAP_MIN_W, round(stop * START_GAP_SHARE)))
 
     def _skipped_peak(self) -> None:
-        """File a start that Start after held back and that never came (v1.7.4)."""
+        """File a start that Start after held back and that never came (v1.7.4).
+
+        Only a demand that reached RISE_MIN_W counts (v1.9.0), the floor of a
+        held rise and of Followed peaks: kept on every meter reading, a wait
+        ends at every dip, and a grid hovering around the start threshold made
+        about 150 such waits in one morning. They are no peaks.
+
+        A single reading is no peak either: right after a peak the meter can
+        lag a sample behind the battery and show its export for one reading.
+        The demand has to stand on two readings at least a second apart.
+        """
         since, direction = self._start_since, self._start_dir
-        if since is None or direction is None:
+        if since is None or direction is None or self._start_peak < RISE_MIN_W:
+            return
+        last = self._start_last
+        if last is None or (last - since).total_seconds() < 1.0:
             return
         now = dt_util.utcnow()
         self.measure.on_skipped_peak(

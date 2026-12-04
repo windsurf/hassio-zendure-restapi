@@ -117,6 +117,13 @@ class TrimMixin:
     async def _trim(self) -> None:
         """Adjust the running limit against the meter, within one direction."""
         self._sample_noise()
+        # Every sample, running or not, like the noise (v1.9.0). When Start
+        # after is over on this sample with nothing running, the mode loop
+        # starts the direction now: it owns starting, with SOC protection and
+        # every other check first. This sample is then its; no trim on it.
+        if self._tick_start_clock():
+            await self.async_run()
+            return
         self._write_source = "trim"
         direction = self._trim_direction
         if direction is None:

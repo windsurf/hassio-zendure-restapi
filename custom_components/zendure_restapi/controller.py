@@ -295,6 +295,13 @@ class ZendureController(TrimMixin, ProtectionMixin, LowDemandMixin):
         # Energy the grid gave while a start waited, and when that was last added.
         self._start_wh = 0.0
         self._start_last: datetime | None = None
+        # The Start after clock is kept on every meter sample while a smart
+        # mode steers (v1.9.0): whether it may, the highest demand of the
+        # wait (a skipped peak counts from RISE_MIN_W), and whether the mode
+        # loop was already called for the start of this wait.
+        self._smart_active = False
+        self._start_peak = 0.0
+        self._start_kicked = False
         # Whether the one-time standby command has been sent for this stay in
         # standby. Cleared on the way out, so re-entering sends it again. None
         # until the first standby cycle decides it (v1.6.10): standby that is
@@ -663,6 +670,9 @@ class ZendureController(TrimMixin, ProtectionMixin, LowDemandMixin):
         # no data, protection, standby, manual, quick, holding, blocked — stops
         # the trim loop without having to remember to say so.
         self._trim_direction = None
+        # Likewise the Start after clock: only a smart mode that steers keeps
+        # it, and _apply_smart says so again on every cycle (v1.9.0).
+        self._smart_active = False
 
         # The outstanding amount is not cleared here: this loop re-derives it
         # from measured battery power further down, and a reset in between
@@ -964,6 +974,15 @@ class ZendureController(TrimMixin, ProtectionMixin, LowDemandMixin):
 
         idle = self._is_idle(data, own)
 
+        # The Start after clock, kept on every meter sample whatever runs
+        # (v1.9.0); this cycle's own sample too, so the decisions below read
+        # a clock that includes it.
+        self._smart_active = True
+        self._clock_sample(
+            grid, self._device_direction(data), start_discharge, start_charge,
+            allow_discharge, allow_charge,
+        )
+
         # The settling period exists so a reading that still contains the old
         # direction is not treated as a fresh deviation. It is not a reason to
         # ignore the grid swinging hard the other way: that is not noise, it is
@@ -1031,18 +1050,18 @@ class ZendureController(TrimMixin, ProtectionMixin, LowDemandMixin):
         #
         # Idle is not the same as stopped: a battery delivering under the
         # deadband (60 W) with its limit still set is idle and still running.
-        # That direction is balanced here as well, so its stop limit is checked
-        # and Start after does not count it as a new start, unless the grid asks
-        # for the other direction: that change stays as quick as before (v1.7.4).
-        # Without this, 40 W of demand on a 50 W stop limit ran on: the stop was
-        # only ever checked above 60 W.
+        # That direction is balanced here as well, always (v1.9.0): its stop
+        # limit is checked, the trim loop stays on, and it ends the usual way,
+        # by the stop rule or two cycles with nothing to do. The other
+        # direction starts after that, once the Start after clock is over.
+        # Until v1.8.9 a quiet direction gave way as soon as the grid asked
+        # 5 W the other way, to the start logic for "nothing runs", which then
+        # waited for 70 W and left the small limit standing unbalanced: 12
+        # minutes discharging 48 W into an exporting grid, 7 minutes charging
+        # 31-48 W from an importing one.
         running = self._device_direction(data)
-        quiet_discharge = (
-            idle and running == "discharge" and not (grid < start_charge and allow_charge)
-        )
-        quiet_charge = (
-            idle and running == "charge" and not (grid > start_discharge and allow_discharge)
-        )
+        quiet_discharge = idle and running == "discharge"
+        quiet_charge = idle and running == "charge"
         if self._last_direction == "discharge" and (not idle or quiet_discharge):
             await self._smart_step(
                 data, charging=False, grid=grid, own=own, idle=idle,
@@ -1431,7 +1450,11 @@ class ZendureController(TrimMixin, ProtectionMixin, LowDemandMixin):
         if not starting and not charging and current_val > 0:
             target = self._hold_raise(current_val, target, grid)
 
-        if abs(target - current_val) < self._mode_threshold() and not starting:
+        # Ending a direction is always written (v1.9.0): with a mode threshold
+        # above the run floor, the step from the floor to 0 would count as
+        # settled and the small limit would stay.
+        ending = target <= 0 < current_val
+        if abs(target - current_val) < self._mode_threshold() and not starting and not ending:
             if self._raise_since is not None and not self._raise_done:
                 waited = (dt_util.utcnow() - self._raise_since).total_seconds()
                 self._trim_direction = direction if current_val > 0 else None

@@ -103,7 +103,7 @@ Hunting is a battery that keeps answering a situation that has already passed. I
 
 - **One loop.** A controller that corrects every few seconds on the last reading delivers the peak when the load is already off, exports during every pause, and is out of phase for as long as the pulses go on. Measured with a 1700 W coffee machine before v1.1.0: +1750, −1700, +1550, −1500 W across 80 seconds.
 - **Two loops, starting at once** (up to v1.7.3). The trim loop books what it has already ordered and lowers the limit as soon as the meter shows the load has gone, so the export stays small. But the battery still starts for every pulse, and arrives late every time: every start is a relay switch and a few seconds of conversion loss for nothing.
-- **Start after** (since v1.7.4). A direction starts only once the demand has stayed past its threshold for `Start after` seconds (30 s by default). A shorter peak is left to the grid; the battery starts only for a load that stays.
+- **Start after** (since v1.7.4). A direction starts only once the demand has stayed past its threshold for `Start after` seconds (30 s by default). A shorter peak is left to the grid; the battery starts only for a load that stays. Since v1.9.0 the time is kept on every meter reading, also while the battery runs the other way, and one reading under the threshold starts it again; the start comes on the reading the time is over; a battery that still runs a small limit is balanced until it ends, and only then does the other direction start.
 
 The same pulsing load in all three, simulated with the measured response of a 3000 Mix AC+:
 
