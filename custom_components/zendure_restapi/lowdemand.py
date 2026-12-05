@@ -52,6 +52,8 @@ class LowDemandMixin:
     _smart_active = False
     _start_peak = 0.0
     _start_kicked = False
+    _smart_mode = None
+    _entry_at = None
 
     # ── Stop below (v1.7.4) ──────────────────────────────────────────────
 
@@ -184,7 +186,7 @@ class LowDemandMixin:
             )
             return True
         after = self._start_after()
-        if after <= 0:
+        if after <= 0 or self._entry_start(wanted):
             return False
         waited = self._start_waited(wanted)
         if waited >= after:
@@ -262,7 +264,7 @@ class LowDemandMixin:
         wanted = self._start_dir
         if running != "none" or wanted is None or self._start_kicked:
             return False
-        if self._start_waited(wanted) < self._start_after():
+        if self._start_waited(wanted) < self._start_after() and not self._entry_start(wanted):
             return False
         self._start_kicked = True
         return True
@@ -299,6 +301,20 @@ class LowDemandMixin:
         # What the grid gave meanwhile, for the skipped peak should it end so.
         self._start_wh += demand * max(0.0, (now - self._start_last).total_seconds()) / 3600.0
         self._start_last = now
+
+    def _entry_start(self, wanted: str) -> bool:
+        """Whether this wait began with the entry into the smart mode (v1.9.1).
+
+        Start after keeps a peak that has just begun off the battery. At the
+        entry into a smart mode (a restart, a reload, a switch from standby,
+        quick, manual, follow or another smart mode) no peak has just begun:
+        the demand was there already and nothing steered it. A start for a
+        demand that stood at the entry goes at once; a demand that begins
+        later in the mode waits Start after as always.
+        """
+        if self._entry_at is None or self._start_since is None or self._start_dir != wanted:
+            return False
+        return (self._start_since - self._entry_at).total_seconds() < 1.0
 
     def _start_waited(self, wanted: str) -> float:
         """Seconds the demand has asked for `wanted` without a break, 0 if it does not."""

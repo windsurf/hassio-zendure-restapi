@@ -302,6 +302,10 @@ class ZendureController(TrimMixin, ProtectionMixin, LowDemandMixin):
         self._smart_active = False
         self._start_peak = 0.0
         self._start_kicked = False
+        # The smart mode last steered and when it was entered (v1.9.1): a
+        # demand that stood at the entry starts at once.
+        self._smart_mode: str | None = None
+        self._entry_at: datetime | None = None
         # Whether the one-time standby command has been sent for this stay in
         # standby. Cleared on the way out, so re-entering sends it again. None
         # until the first standby cycle decides it (v1.6.10): standby that is
@@ -688,6 +692,8 @@ class ZendureController(TrimMixin, ProtectionMixin, LowDemandMixin):
         mode = self.settings.get(OPT_OPERATION_MODE)
         if mode not in SMART_MODES:
             self._release_grid()
+            # The next smart cycle is an entry again (v1.9.1).
+            self._smart_mode = None
         if self._restart_mismatch:
             self._restart_check(data)
 
@@ -978,6 +984,13 @@ class ZendureController(TrimMixin, ProtectionMixin, LowDemandMixin):
         # (v1.9.0); this cycle's own sample too, so the decisions below read
         # a clock that includes it.
         self._smart_active = True
+        if self._smart_mode != mode:
+            # Entering a smart mode (v1.9.1): after a restart or reload, from
+            # standby, quick, manual or follow, or from another smart mode.
+            self._smart_mode = mode
+            # Only into a battery at rest: a direction still running ends
+            # first, and the other one then waits as any change does.
+            self._entry_at = dt_util.utcnow() if self._device_direction(data) == "none" else None
         self._clock_sample(
             grid, self._device_direction(data), start_discharge, start_charge,
             allow_discharge, allow_charge,

@@ -154,7 +154,10 @@ def test_the_start_comes_on_the_sample_the_wait_is_over(monkeypatch):
     c, clock, feed = battery(monkeypatch)
     c._last_direction = "none"
     data = {"smartMode": 1, "inputLimit": 0, "outputLimit": 0, "acMode": C.AC_MODE_CHARGE}
-    feed.grid, feed.own = 400.0, 0.0
+    feed.grid, feed.own = 3.0, 0.0
+    cycle(c, data)                                # entering the mode, nothing asked
+    clock.advance(1)
+    feed.grid = 400.0
     cycle(c, data)                                # the wait starts with this cycle
     c.async_run = AsyncMock()
     for second in range(1, 36):
@@ -199,7 +202,10 @@ def test_a_meter_without_a_reading_clears_the_clock(monkeypatch):
     c, clock, feed = battery(monkeypatch)
     c._last_direction = "none"
     data = {"smartMode": 1, "inputLimit": 0, "outputLimit": 0, "acMode": C.AC_MODE_CHARGE}
-    feed.grid, feed.own = 400.0, 0.0
+    feed.grid, feed.own = 3.0, 0.0
+    cycle(c, data)                                # entering the mode, nothing asked
+    clock.advance(1)
+    feed.grid = 400.0
     cycle(c, data)
     assert c._start_dir == "discharge"
     c._meter_power = lambda: None
@@ -212,7 +218,10 @@ def test_the_clock_is_kept_only_while_a_smart_mode_steers(monkeypatch):
     c, clock, feed = battery(monkeypatch)
     c._last_direction = "none"
     data = {"smartMode": 1, "inputLimit": 0, "outputLimit": 0, "acMode": C.AC_MODE_CHARGE}
-    feed.grid, feed.own = 400.0, 0.0
+    feed.grid, feed.own = 3.0, 0.0
+    cycle(c, data)                                # entering the mode, nothing asked
+    clock.advance(1)
+    feed.grid = 400.0
     cycle(c, data)
     assert c._start_dir == "discharge"
     c._smart_active = False                       # as _run says before any other mode
