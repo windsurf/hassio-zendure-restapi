@@ -302,6 +302,8 @@ class ZendureController(TrimMixin, ProtectionMixin, LowDemandMixin):
         self._smart_active = False
         self._start_peak = 0.0
         self._start_kicked = False
+        self._start_jump = False
+        self._start_quiet = False
         # The smart mode last steered and when it was entered (v1.9.1): a
         # demand that stood at the entry starts at once.
         self._smart_mode: str | None = None

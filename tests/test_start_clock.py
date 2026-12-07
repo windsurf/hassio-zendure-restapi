@@ -157,7 +157,7 @@ def test_the_start_comes_on_the_sample_the_wait_is_over(monkeypatch):
     feed.grid, feed.own = 3.0, 0.0
     cycle(c, data)                                # entering the mode, nothing asked
     clock.advance(1)
-    feed.grid = 400.0
+    feed.grid = 2200.0                            # a jump: Start after holds it
     cycle(c, data)                                # the wait starts with this cycle
     c.async_run = AsyncMock()
     for second in range(1, 36):

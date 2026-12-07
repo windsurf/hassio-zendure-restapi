@@ -22,6 +22,7 @@ from .const import (
     RAISE_MARGIN_SHARE,
     RAISE_MARGIN_W,
     RISE_MIN_W,
+    SOFT_START_S,
     START_GAP_MIN_W,
     START_GAP_SHARE,
     CONTROL_MIN_STEP,
@@ -52,6 +53,8 @@ class LowDemandMixin:
     _smart_active = False
     _start_peak = 0.0
     _start_kicked = False
+    _start_jump = False
+    _start_quiet = False
     _smart_mode = None
     _entry_at = None
 
@@ -188,12 +191,13 @@ class LowDemandMixin:
         after = self._start_after()
         if after <= 0 or self._entry_start(wanted):
             return False
+        needed = self._start_needed(wanted)
         waited = self._start_waited(wanted)
-        if waited >= after:
+        if waited >= needed:
             return False
         self._set_state(
             "tracking",
-            f"{wanted} waits: demand {demand:.0f} W above {threshold} W for {waited:.0f} of {after} s",
+            f"{wanted} waits: demand {demand:.0f} W above {threshold} W for {waited:.0f} of {needed:.0f} s",
         )
         return True
 
@@ -264,7 +268,7 @@ class LowDemandMixin:
         wanted = self._start_dir
         if running != "none" or wanted is None or self._start_kicked:
             return False
-        if self._start_waited(wanted) < self._start_after() and not self._entry_start(wanted):
+        if self._start_waited(wanted) < self._start_needed(wanted) and not self._entry_start(wanted):
             return False
         self._start_kicked = True
         return True
@@ -297,7 +301,15 @@ class LowDemandMixin:
             self._start_last = now
             self._start_peak = 0.0
             self._start_kicked = False
+            self._start_jump = False
+            self._start_quiet = running == "none"
         self._start_peak = max(self._start_peak, demand)
+        # Soft start (v1.9.2): a jump only counts in the first seconds, and a
+        # wait during which a direction ran is a change, never a soft start.
+        if demand >= RISE_MIN_W and (now - self._start_since).total_seconds() < SOFT_START_S:
+            self._start_jump = True
+        if running != "none":
+            self._start_quiet = False
         # What the grid gave meanwhile, for the skipped peak should it end so.
         self._start_wh += demand * max(0.0, (now - self._start_last).total_seconds()) / 3600.0
         self._start_last = now
@@ -315,6 +327,25 @@ class LowDemandMixin:
         if self._entry_at is None or self._start_since is None or self._start_dir != wanted:
             return False
         return (self._start_since - self._entry_at).total_seconds() < 1.0
+
+    def _start_needed(self, wanted: str) -> float:
+        """Seconds this wait has to last before `wanted` starts (v1.9.2).
+
+        Start after holds a peak that has just begun off the battery. A peak
+        begins with a jump: a kettle or a coffee machine asks 1.4 to 2.2 kW
+        within a second. A demand that stays under RISE_MIN_W in its first
+        SOFT_START_S seconds is none (sunset, a cloud, a fridge, a base load
+        that grows) and starts after those seconds. Only from standstill: a
+        change from a direction that still ran waits Start after as always.
+        """
+        after = self._start_after()
+        if (
+            self._start_dir == wanted
+            and self._start_quiet
+            and not self._start_jump
+        ):
+            return float(min(after, SOFT_START_S))
+        return float(after)
 
     def _start_waited(self, wanted: str) -> float:
         """Seconds the demand has asked for `wanted` without a break, 0 if it does not."""

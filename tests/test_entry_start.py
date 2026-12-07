@@ -34,7 +34,7 @@ def test_a_demand_that_begins_after_the_entry_waits_start_after(monkeypatch):
     feed.grid, feed.own = 3.0, 0.0
     cycle(c, data)                                # the entry, nothing asked
     clock.advance(20)
-    feed.grid = 400.0                             # a peak twenty seconds later
+    feed.grid = 2200.0                            # a peak twenty seconds later
     cycle(c, data)
     assert data["outputLimit"] == 0, "waits Start after"
     for _ in range(3):

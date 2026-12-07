@@ -1,7 +1,7 @@
 """Constants for the Zendure RestAPI integration."""
 
 DOMAIN = "zendure_restapi"
-INTEGRATION_VERSION = "1.9.1"
+INTEGRATION_VERSION = "1.9.2"
 MANUFACTURER = "Zendure"
 
 # ── Config entry keys ────────────────────────────────────────────────────
@@ -869,6 +869,12 @@ FOLLOWED_PEAK_S = 60
 # starting on a low base load, is not a peak worth counting. A kettle or
 # boiling-water tap is 1.5-2.5 kW. Holding a rise is not affected.
 RISE_MIN_W = 500
+
+# Soft start (v1.9.2): a start from standstill whose demand stays under
+# RISE_MIN_W in its first SOFT_START_S seconds is no peak (sunset, a cloud,
+# a base load that grows) and starts after those seconds; a jump of at least
+# RISE_MIN_W in them waits Start after. Never longer than Start after.
+SOFT_START_S = 3
 
 # Adaptive trim threshold (v1.8.4): the trim loop ignores a step smaller than
 # NOISE_FACTOR times the median step of the meter per sample, taken over the

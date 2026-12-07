@@ -204,11 +204,13 @@ def test_start_after_holds_a_start_from_stand_still(monkeypatch):
     # a 10 s peak is over: the time starts again
     assert run(c._hold_start(3, C.MODE_SMART_MATCHING, 5, -5, True, True)) is False
     assert c._start_since is None
-    assert run(c._hold_start(400, C.MODE_SMART_MATCHING, 5, -5, True, True)) is True
+    # an oven: a jump, so Start after holds it (a demand without a jump
+    # starts after a few seconds, see test_soft_start.py)
+    assert run(c._hold_start(2000, C.MODE_SMART_MATCHING, 5, -5, True, True)) is True
     clock.advance(20)
-    assert run(c._hold_start(400, C.MODE_SMART_MATCHING, 5, -5, True, True)) is True
+    assert run(c._hold_start(2000, C.MODE_SMART_MATCHING, 5, -5, True, True)) is True
     clock.advance(10)
-    assert run(c._hold_start(400, C.MODE_SMART_MATCHING, 5, -5, True, True)) is False
+    assert run(c._hold_start(2000, C.MODE_SMART_MATCHING, 5, -5, True, True)) is False
 
 
 def test_start_after_at_zero_starts_as_in_v173(monkeypatch):
@@ -219,14 +221,14 @@ def test_start_after_at_zero_starts_as_in_v173(monkeypatch):
 
 def test_start_after_counts_per_direction_and_only_where_allowed(monkeypatch):
     c, clock = controller(monkeypatch)
-    assert run(c._hold_start(400, C.MODE_SMART_MATCHING, 5, -5, True, True)) is True
+    assert run(c._hold_start(800, C.MODE_SMART_MATCHING, 5, -5, True, True)) is True
     clock.advance(20)
     # the flow turns: charging starts its own time
-    assert run(c._hold_start(-400, C.MODE_SMART_MATCHING, 5, -5, True, True)) is True
+    assert run(c._hold_start(-800, C.MODE_SMART_MATCHING, 5, -5, True, True)) is True
     clock.advance(20)
-    assert run(c._hold_start(-400, C.MODE_SMART_MATCHING, 5, -5, True, True)) is True
+    assert run(c._hold_start(-800, C.MODE_SMART_MATCHING, 5, -5, True, True)) is True
     clock.advance(10)
-    assert run(c._hold_start(-400, C.MODE_SMART_MATCHING, 5, -5, True, True)) is False
+    assert run(c._hold_start(-800, C.MODE_SMART_MATCHING, 5, -5, True, True)) is False
     # discharging not allowed (empty, or smart_charge_only): nothing to hold
     c._start_since = None
     assert run(c._hold_start(400, C.MODE_SMART_MATCHING, 5, -5, False, True)) is False
