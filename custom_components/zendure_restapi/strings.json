@@ -885,6 +885,12 @@
       "raise_after": {
         "name": "Raise after"
       },
+      "soft_start_after": {
+        "name": "Soft start after"
+      },
+      "soft_start_above": {
+        "name": "Soft start above"
+      },
       "trim_factor": {
         "name": "Trim strength"
       },

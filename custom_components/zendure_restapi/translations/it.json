@@ -885,6 +885,12 @@
       "raise_after": {
         "name": "Aumenta dopo"
       },
+      "soft_start_after": {
+        "name": "Avvio dolce dopo"
+      },
+      "soft_start_above": {
+        "name": "Avvio dolce sopra"
+      },
       "trim_factor": {
         "name": "Intensità di correzione"
       },

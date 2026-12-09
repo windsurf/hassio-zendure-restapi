@@ -46,6 +46,8 @@ from .const import (
     OPT_METER_SOURCE,
     OPT_OPERATION_MODE,
     OPT_RAISE_AFTER,
+    OPT_SOFT_START_ABOVE,
+    OPT_SOFT_START_AFTER,
     OPT_REDISTRIBUTE,
     OPT_SOC_BALANCE,
     OPT_SOC_PROTECTION,
@@ -105,6 +107,13 @@ CLUSTER_NUMBERS: tuple[tuple[NumberEntityDescription, str], ...] = (
         native_min_value=0, native_max_value=120, native_step=5, mode=NumberMode.BOX,
         entity_category=EntityCategory.CONFIG, icon="mdi:timer-arrow-up-outline",
     ), OPT_RAISE_AFTER),
+    # v1.9.3: the soft start from standstill, for every battery taking part.
+    (NumberEntityDescription(
+        key="soft_start_after", name="Soft start after", native_unit_of_measurement=UnitOfTime.SECONDS,
+        native_min_value=0, native_max_value=30, native_step=1, mode=NumberMode.BOX,
+        entity_category=EntityCategory.CONFIG, icon="mdi:timer-play",
+    ), OPT_SOFT_START_AFTER),
+    (_watts("soft_start_above", "Soft start above", 0, 500, 10, "mdi:flash-triangle-outline"), OPT_SOFT_START_ABOVE),
     (_watts("concentrate_below", "Concentrate below", 0, 1000, 50, "mdi:arrow-collapse-horizontal", category=False),
      OPT_CONCENTRATE_BELOW),
     (NumberEntityDescription(

@@ -111,6 +111,8 @@ Removing the cluster returns every battery to its own settings, in standby.
 | Start discharging at import / Start charging at export | number | as on a battery |
 | Stop charging below / Stop discharging below / Stop after / Start after | number | as on a battery (v1.7.4), with the same defaults: 50 W charging and discharging, *Stop after* and *Start after* 30 s (each 10–120 s); *Start after* also holds the secondaries back on a short peak; the primary stops, only while it works alone: capped at *Concentrate below*, off with *Concentrate below* at 0 |
 | Raise after | number | as on a battery (v1.8.3): 0–120 s, 15 s by default; a running discharge of the primary goes up for a rise of more than the margin only once it has lasted this long; the batteries taking part follow the cluster's value |
+| Soft start after | number | as on a battery (v1.9.3): 0–30 s, 10 s by default; from standstill a demand without a jump starts after this instead of *Start after*, 0 = off; the batteries taking part follow the cluster's value |
+| Soft start above | number | as on a battery (v1.9.3): 0–500 W, 100 W by default; the soft start only for a demand that stayed at least this during the wait; the batteries taking part follow the cluster's value |
 | Concentrate below | number | 0–1000 W, default 300 |
 | SoC balance | number | 0–50 points of SoC, default 15 (v1.8.5); 0 = the choice of v1.8.4 |
 | Redistribute every | number | 10–120 s, default 30 |

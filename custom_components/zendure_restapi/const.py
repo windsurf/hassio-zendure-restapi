@@ -1,7 +1,7 @@
 """Constants for the Zendure RestAPI integration."""
 
 DOMAIN = "zendure_restapi"
-INTEGRATION_VERSION = "1.9.2"
+INTEGRATION_VERSION = "1.9.3"
 MANUFACTURER = "Zendure"
 
 # ── Config entry keys ────────────────────────────────────────────────────
@@ -217,6 +217,10 @@ OPT_STOP_AFTER = "stop_after"
 OPT_START_AFTER = "start_after"
 # How long a higher demand lasts before a running discharge goes up for it (v1.8.3).
 OPT_RAISE_AFTER = "raise_after"
+# Soft start (v1.9.2, settings since v1.9.3): from standstill, a demand without
+# a jump that stays at least Soft start above starts after Soft start after instead of Start after.
+OPT_SOFT_START_AFTER = "soft_start_after"
+OPT_SOFT_START_ABOVE = "soft_start_above"
 OPT_DIRECTION_DELAY = "direction_change_delay"
 OPT_MODE_THRESHOLD = "mode_threshold"
 OPT_TRIM_THRESHOLD = "trim_threshold"
@@ -419,6 +423,8 @@ COORDINATED_KEYS = frozenset({
     "stop_charge_below", "stop_discharge_below", "stop_after", "start_after",
     # v1.8.3: Raise after, as Start after, from the cluster while a battery takes part.
     "raise_after",
+    # v1.9.3: the soft start, as Start after, from the cluster.
+    "soft_start_after", "soft_start_above",
     "meter_source", "external_meter",
 })
 
@@ -567,6 +573,13 @@ DEFAULTS = {
     # long (v1.8.3): a kettle or tap of about 10 s passes to the grid instead of
     # being followed 4-5 s late and exported as the battery comes back down.
     OPT_RAISE_AFTER: 15,                # s, 0 = at once (as until v1.8.2)
+    # Soft start (v1.9.3): from standstill, a demand that stays at least Soft
+    # start above, without a jump of RISE_MIN_W, starts after Soft start after
+    # instead of Start after. Sunset or a base load that grows is no peak; a
+    # small surplus of a cloudy afternoon that lasts 20 to 40 s is kept out by
+    # the minimum. 0 s turns it off (every start waits Start after).
+    OPT_SOFT_START_AFTER: 10,           # s, 0 = off; never longer than Start after
+    OPT_SOFT_START_ABOVE: 100,          # W of demand during the whole wait
     OPT_DIRECTION_DELAY: 10,            # s to pause between directions, 0 = off
     # Smallest adjustment worth writing, per loop. Both keep the values the
     # constants used to hold, so the behaviour is unchanged until they are
@@ -644,7 +657,8 @@ DEFAULTS = {
 BATTERY_RESET_KEYS = (
     OPT_CHARGE_BUFFER, OPT_DISCHARGE_BUFFER, OPT_START_CHARGE_AT, OPT_START_DISCHARGE_AT,
     OPT_STOP_CHARGE_BELOW, OPT_STOP_DISCHARGE_BELOW, OPT_STOP_AFTER, OPT_START_AFTER,
-    OPT_RAISE_AFTER, OPT_MIN_CHARGE_POWER, OPT_MIN_DISCHARGE_POWER, OPT_MODE_THRESHOLD, OPT_TRIM_THRESHOLD,
+    OPT_RAISE_AFTER, OPT_SOFT_START_AFTER, OPT_SOFT_START_ABOVE,
+    OPT_MIN_CHARGE_POWER, OPT_MIN_DISCHARGE_POWER, OPT_MODE_THRESHOLD, OPT_TRIM_THRESHOLD,
     OPT_TRIM_FACTOR, OPT_DIRECTION_DELAY,
 )
 
@@ -870,11 +884,6 @@ FOLLOWED_PEAK_S = 60
 # boiling-water tap is 1.5-2.5 kW. Holding a rise is not affected.
 RISE_MIN_W = 500
 
-# Soft start (v1.9.2): a start from standstill whose demand stays under
-# RISE_MIN_W in its first SOFT_START_S seconds is no peak (sunset, a cloud,
-# a base load that grows) and starts after those seconds; a jump of at least
-# RISE_MIN_W in them waits Start after. Never longer than Start after.
-SOFT_START_S = 3
 
 # Adaptive trim threshold (v1.8.4): the trim loop ignores a step smaller than
 # NOISE_FACTOR times the median step of the meter per sample, taken over the

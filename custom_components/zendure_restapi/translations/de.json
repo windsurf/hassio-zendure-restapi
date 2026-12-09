@@ -885,6 +885,12 @@
       "raise_after": {
         "name": "Erhöhen nach"
       },
+      "soft_start_after": {
+        "name": "Sanftstart nach"
+      },
+      "soft_start_above": {
+        "name": "Sanftstart über"
+      },
       "trim_factor": {
         "name": "Nachregelstärke"
       },

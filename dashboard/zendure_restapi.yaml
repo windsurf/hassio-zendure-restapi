@@ -1,5 +1,5 @@
 # ============================================================
-# ZENDURE RESTAPI DASHBOARD - v1.9.2
+# ZENDURE RESTAPI DASHBOARD - v1.9.3
 # ============================================================
 #
 # The dashboard "Zendure RestAPI" in three views, read through
@@ -565,6 +565,22 @@ views:
         style: slider
     - type: tile
       entity: number.zendure_solarflow_3000_mix_ac_raise_after
+      name:
+        type: entity
+      features_position: bottom
+      features:
+      - type: numeric-input
+        style: slider
+    - type: tile
+      entity: number.zendure_solarflow_3000_mix_ac_soft_start_after
+      name:
+        type: entity
+      features_position: bottom
+      features:
+      - type: numeric-input
+        style: slider
+    - type: tile
+      entity: number.zendure_solarflow_3000_mix_ac_soft_start_above
       name:
         type: entity
       features_position: bottom

@@ -885,6 +885,12 @@
       "raise_after": {
         "name": "Hæv efter"
       },
+      "soft_start_after": {
+        "name": "Blød start efter"
+      },
+      "soft_start_above": {
+        "name": "Blød start over"
+      },
       "trim_factor": {
         "name": "Korrektionsstyrke"
       },

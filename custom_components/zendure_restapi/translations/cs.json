@@ -885,6 +885,12 @@
       "raise_after": {
         "name": "Zvýšit po"
       },
+      "soft_start_after": {
+        "name": "Měkký start po"
+      },
+      "soft_start_above": {
+        "name": "Měkký start nad"
+      },
       "trim_factor": {
         "name": "Síla korekce"
       },

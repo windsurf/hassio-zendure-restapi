@@ -13,6 +13,8 @@ from datetime import timedelta
 
 from custom_components.zendure_restapi import controller as C
 
+from custom_components.zendure_restapi.const import OPT_SOFT_START_ABOVE, OPT_SOFT_START_AFTER
+
 from .helpers import T0, make_controller, sent
 
 
@@ -27,6 +29,8 @@ class Settings:
             C.OPT_STOP_AFTER: 30,
             C.OPT_START_AFTER: 30,
             C.OPT_CONCENTRATE_BELOW: 300,
+            OPT_SOFT_START_AFTER: 10,
+            OPT_SOFT_START_ABOVE: 100,
         }
         self.values.update(values)
         self.coordinated = coordinated

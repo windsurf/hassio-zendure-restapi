@@ -885,6 +885,12 @@
       "raise_after": {
         "name": "Zwiększ po"
       },
+      "soft_start_after": {
+        "name": "Łagodny start po"
+      },
+      "soft_start_above": {
+        "name": "Łagodny start powyżej"
+      },
       "trim_factor": {
         "name": "Siła korekty"
       },

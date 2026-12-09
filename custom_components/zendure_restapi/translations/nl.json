@@ -885,6 +885,12 @@
       "raise_after": {
         "name": "Verhogen na"
       },
+      "soft_start_after": {
+        "name": "Zachte start na"
+      },
+      "soft_start_above": {
+        "name": "Zachte start boven"
+      },
       "trim_factor": {
         "name": "Bijstuursterkte"
       },

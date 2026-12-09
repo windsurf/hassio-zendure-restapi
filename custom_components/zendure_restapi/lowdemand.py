@@ -19,10 +19,11 @@ from homeassistant.util import dt as dt_util
 from .const import (
     FOLLOWED_PEAK_S,
     OPT_RAISE_AFTER,
+    OPT_SOFT_START_ABOVE,
+    OPT_SOFT_START_AFTER,
     RAISE_MARGIN_SHARE,
     RAISE_MARGIN_W,
     RISE_MIN_W,
-    SOFT_START_S,
     START_GAP_MIN_W,
     START_GAP_SHARE,
     CONTROL_MIN_STEP,
@@ -55,6 +56,7 @@ class LowDemandMixin:
     _start_kicked = False
     _start_jump = False
     _start_quiet = False
+    _start_low = 0.0
     _smart_mode = None
     _entry_at = None
 
@@ -185,7 +187,9 @@ class LowDemandMixin:
             self._set_state(
                 "tracking",
                 f"stopped {stopped}: demand {max(0.0, demand):.0f} W, "
-                f"starts again above {limit} W for {self._start_after()} s",
+                f"starts again above {limit} W for {self._start_after()} s"
+                + (f", {min(self._soft_after(), self._start_after())} s from {self._soft_above()} W without a jump"
+                   if self._soft_after() > 0 else ""),
             )
             return True
         after = self._start_after()
@@ -303,11 +307,13 @@ class LowDemandMixin:
             self._start_kicked = False
             self._start_jump = False
             self._start_quiet = running == "none"
+            self._start_low = demand
         self._start_peak = max(self._start_peak, demand)
         # Soft start (v1.9.2): a jump only counts in the first seconds, and a
         # wait during which a direction ran is a change, never a soft start.
-        if demand >= RISE_MIN_W and (now - self._start_since).total_seconds() < SOFT_START_S:
+        if demand >= RISE_MIN_W and (now - self._start_since).total_seconds() < self._soft_after():
             self._start_jump = True
+        self._start_low = min(self._start_low, demand)
         if running != "none":
             self._start_quiet = False
         # What the grid gave meanwhile, for the skipped peak should it end so.
@@ -328,23 +334,37 @@ class LowDemandMixin:
             return False
         return (self._start_since - self._entry_at).total_seconds() < 1.0
 
+    def _soft_after(self) -> int:
+        """Soft start after, in seconds; 0 turns the soft start off (v1.9.3)."""
+        return max(0, int(self.settings.get_int(OPT_SOFT_START_AFTER)))
+
+    def _soft_above(self) -> int:
+        """Soft start above: the demand the whole wait has to stay at (v1.9.3)."""
+        return max(0, int(self.settings.get_int(OPT_SOFT_START_ABOVE)))
+
     def _start_needed(self, wanted: str) -> float:
         """Seconds this wait has to last before `wanted` starts (v1.9.2).
 
         Start after holds a peak that has just begun off the battery. A peak
         begins with a jump: a kettle or a coffee machine asks 1.4 to 2.2 kW
-        within a second. A demand that stays under RISE_MIN_W in its first
-        SOFT_START_S seconds is none (sunset, a cloud, a fridge, a base load
-        that grows) and starts after those seconds. Only from standstill: a
-        change from a direction that still ran waits Start after as always.
+        within a second. A demand without a jump of RISE_MIN_W in its first
+        Soft start after seconds is none (sunset, a base load that grows) and
+        starts after those seconds, provided it stayed at least Soft start
+        above all the while: a small surplus of a cloudy afternoon, 75 to 150 W
+        for 20 to 40 s, would only start a run that stops again. Only from
+        standstill: a change from a direction that still ran waits Start after
+        as always. Never longer than Start after; Soft start after 0 is off.
         """
         after = self._start_after()
+        soft = self._soft_after()
         if (
-            self._start_dir == wanted
+            soft > 0
+            and self._start_dir == wanted
             and self._start_quiet
             and not self._start_jump
+            and self._start_low >= self._soft_above()
         ):
-            return float(min(after, SOFT_START_S))
+            return float(min(after, soft))
         return float(after)
 
     def _start_waited(self, wanted: str) -> float:
