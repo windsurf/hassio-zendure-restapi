@@ -739,6 +739,9 @@
           "meter_stale": "Nessuna lettura del contatore",
           "protecting": "Protezione"
         }
+      },
+      "control_cost": {
+        "name": "Costo di regolazione"
       }
     },
     "binary_sensor": {
@@ -935,6 +938,12 @@
       },
       "sunset_offset": {
         "name": "Scostamento tramonto"
+      },
+      "relay_cost": {
+        "name": "Costo del relè"
+      },
+      "cost_price": {
+        "name": "Prezzo di calcolo"
       }
     },
     "switch": {

@@ -106,6 +106,8 @@ from .const import (
     OPT_MAX_DISCHARGE_POWER,
     OPT_METER_SOURCE,
     OPT_OPERATION_MODE,
+    OPT_RELAY_COST,
+    OPT_COST_PRICE,
     OPT_START_CHARGE_AT,
     OPT_START_DISCHARGE_AT,
     OPT_START_AFTER,
@@ -551,7 +553,13 @@ class ZendureController(TrimMixin, ProtectionMixin, LowDemandMixin):
                 {key: data.get(key) for key in ("inputLimit", "outputLimit")},
                 _as_int(data.get("socLimit")),
             )
-            self.measure.battery_sample(self._measure_sample(data))
+            sample = self._measure_sample(data)
+            self.measure.battery_sample(sample)
+            price, _ = self._cost_price()
+            self.measure.control.battery_sample(
+                sample.now, sample.today, _as_int(data.get("acStatus")), sample.ac_w, sample.dc_w,
+                max(0.0, float(self.settings.get_float(OPT_RELAY_COST))), price,
+            )
         except Exception:  # noqa: BLE001 - measuring must never stop the poll
             _LOGGER.exception("Measured diagnostics: sample failed")
             return
@@ -574,6 +582,37 @@ class ZendureController(TrimMixin, ProtectionMixin, LowDemandMixin):
             if getattr(item, "battery_entry_id", None) == entry.entry_id and hasattr(item, "prices"):
                 return item.prices()
         return None
+
+    def _cost_price(self) -> tuple[float, bool]:
+        """The price for the control cost: Price Control's of this moment, else the fixed one (v1.9.4)."""
+        prices = self._prices()
+        if prices is not None:
+            try:
+                return float(prices.import_price), False
+            except (TypeError, ValueError):
+                pass
+        return max(0.0, float(self.settings.get_float(OPT_COST_PRICE))), True
+
+    def _cost_sample(self, now: datetime, grid: float | None) -> None:
+        """One meter sample for the control cost (v1.9.4). Records, never steers."""
+        data = self.coordinator.data or {}
+        if grid is None or not data:
+            return
+        mode = self.settings.get(OPT_OPERATION_MODE)
+        balancing = self._smart_active and mode in (MODE_SMART_MATCHING, MODE_SMART_CHARGE, MODE_SMART_DISCHARGE)
+        battery = float(self._battery_power(data))
+        full, empty = self._bounds(data)
+        room_discharge = 0.0
+        if mode != MODE_SMART_CHARGE and not empty:
+            room_discharge = max(0.0, self._cap(data, False) - max(0.0, battery))
+        room_charge = 0.0
+        if mode != MODE_SMART_DISCHARGE and not full:
+            room_charge = max(0.0, self._cap(data, True) - max(0.0, -battery))
+        price, fixed = self._cost_price()
+        self.measure.control.grid_sample(
+            now, dt_util.now().date().isoformat(), float(grid), battery,
+            room_discharge, room_charge, balancing, price, fixed,
+        )
 
     def _measure_sample(self, data: dict[str, Any]) -> Sample:
         pack, _ = self._pack_power(data)
@@ -626,6 +665,7 @@ class ZendureController(TrimMixin, ProtectionMixin, LowDemandMixin):
             if not ((more and limit >= cap) or (not more and limit <= 0)):
                 error = want
         self.measure.grid_sample(now, grid, error)
+        self._cost_sample(now, grid)
 
     def _standby_issue(self, create: bool) -> None:
         """A repair while the battery draws far more at rest than it should."""
@@ -1525,6 +1565,14 @@ class ZendureController(TrimMixin, ProtectionMixin, LowDemandMixin):
         self._prev_grid = grid
 
         if starting:
+            # A demand from standstill that the battery now starts for (v1.9.4).
+            if self._start_since is not None and self._start_dir == direction and self._start_quiet:
+                try:
+                    self.measure.control.on_demand_episode(
+                        (dt_util.utcnow() - self._start_since).total_seconds(), self._start_peak, True,
+                    )
+                except Exception:  # noqa: BLE001 - measuring must never steer
+                    _LOGGER.exception("Measured diagnostics: episode failed")
             # Zero cycles means no settling state; the next poll evaluates
             # normally instead of reporting a hold it is not observing.
             self._hold = self._hold_cycles()
@@ -1850,6 +1898,7 @@ class ZendureController(TrimMixin, ProtectionMixin, LowDemandMixin):
             "output_limit": limits["outputLimit"],
             "ac_mode": _as_int(data.get("acMode")),
             "smart_mode": _as_int(data.get("smartMode")),
+            "ac_status": _as_int(data.get("acStatus")),
             "battery_age_s": age,
             "writer": writer,
             "trim_direction": self._trim_direction or "none",

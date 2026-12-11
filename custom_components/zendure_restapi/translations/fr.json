@@ -739,6 +739,9 @@
           "meter_stale": "Pas de mesure du compteur",
           "protecting": "Protection"
         }
+      },
+      "control_cost": {
+        "name": "Coût de régulation"
       }
     },
     "binary_sensor": {
@@ -935,6 +938,12 @@
       },
       "sunset_offset": {
         "name": "Décalage coucher du soleil"
+      },
+      "relay_cost": {
+        "name": "Coût du relais"
+      },
+      "cost_price": {
+        "name": "Prix de calcul"
       }
     },
     "switch": {

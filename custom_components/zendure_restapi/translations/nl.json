@@ -739,6 +739,9 @@
           "meter_stale": "Geen meterwaarde",
           "protecting": "Beschermen"
         }
+      },
+      "control_cost": {
+        "name": "Regelkosten"
       }
     },
     "binary_sensor": {
@@ -935,6 +938,12 @@
       },
       "sunset_offset": {
         "name": "Verschuiving zonsondergang"
+      },
+      "relay_cost": {
+        "name": "Relaiskosten"
+      },
+      "cost_price": {
+        "name": "Kostprijs"
       }
     },
     "switch": {

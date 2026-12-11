@@ -64,6 +64,7 @@ COLUMNS = (
     "output_limit",      # discharge limit as the device reports it
     "ac_mode",           # 1 charge, 2 discharge
     "smart_mode",        # RAM storage flag
+    "ac_status",         # acStatus: 0 off (relay open), 1 and 2 on (v1.9.4)
     "battery_age_s",     # age of the battery payload at this sample
     "writer",            # none | mode | trim | foreign | restart
     "trim_direction",    # direction the trim loop is allowed to work in

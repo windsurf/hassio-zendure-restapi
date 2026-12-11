@@ -115,6 +115,7 @@ class LowDemandMixin:
         self._stopped_mode = str(self.settings.get(OPT_OPERATION_MODE))
         self._start_since = None
         self._start_dir = None
+        self.measure.control.on_own_stop(now, direction)
         self._set_state(
             "tracking",
             f"stopped {direction}: demand {max(0.0, raw):.0f} W under {limit} W for {waited:.0f} s",
@@ -293,12 +294,22 @@ class LowDemandMixin:
             grid, running, start_discharge, start_charge, allow_discharge, allow_charge,
         )
         if self._start_dir is not None and wanted != self._start_dir:
+            if self._start_quiet and self._start_since is not None:
+                # A demand from standstill fell back before a start (v1.9.4).
+                self.measure.control.on_demand_episode(
+                    (now - self._start_since).total_seconds(), self._start_peak, False,
+                )
             self._skipped_peak()
             self._start_since = None
             self._start_dir = None
         if wanted is None:
             return
         if self._start_dir is None:
+            # Why a wait begins, and when (v1.9.4): one log line per wait.
+            _LOGGER.debug(
+                "Start after: %s wait begins at %.0f W, running %s", wanted, demand, running,
+            )
+            self.measure.control.on_demand_begins(now, wanted, dt_util.as_local(now).hour)
             self._start_since = now
             self._start_dir = wanted
             self._start_wh = 0.0

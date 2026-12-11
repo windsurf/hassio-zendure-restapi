@@ -739,6 +739,9 @@
           "meter_stale": "Ingen målerværdi",
           "protecting": "Beskytter"
         }
+      },
+      "control_cost": {
+        "name": "Reguleringsomkostning"
       }
     },
     "binary_sensor": {
@@ -935,6 +938,12 @@
       },
       "sunset_offset": {
         "name": "Forskydning solnedgang"
+      },
+      "relay_cost": {
+        "name": "Relæomkostning"
+      },
+      "cost_price": {
+        "name": "Kostpris"
       }
     },
     "switch": {

@@ -105,6 +105,8 @@ from .const import (
     OPT_START_AFTER,
     OPT_RAISE_AFTER,
     OPT_SOFT_START_ABOVE,
+    OPT_RELAY_COST,
+    OPT_COST_PRICE,
     OPT_SOFT_START_AFTER,
     OPT_STOP_AFTER,
     OPT_STOP_CHARGE_BELOW,
@@ -149,6 +151,8 @@ class ZendureNumberDescription(NumberEntityDescription):
 
     scale: float = 1.0
     max_key: str | None = None
+    # A setting with decimals (v1.9.4); the others are whole numbers.
+    as_float: bool = False
 
 
 NUMBERS: tuple[ZendureNumberDescription, ...] = (
@@ -537,6 +541,29 @@ SETTING_NUMBERS: tuple[tuple[ZendureNumberDescription, str], ...] = (
         entity_category=EntityCategory.CONFIG,
         icon="mdi:flash-triangle-outline",
     ), OPT_SOFT_START_ABOVE),
+    # v1.9.4: what the control cost counts with; measured only, never steers.
+    (ZendureNumberDescription(
+        key="relay_cost",
+        name="Relay cost",
+        native_min_value=0,
+        native_max_value=0.1,
+        native_step=0.001,
+        mode=NumberMode.BOX,
+        entity_category=EntityCategory.CONFIG,
+        icon="mdi:electric-switch-closed",
+        as_float=True,
+    ), OPT_RELAY_COST),
+    (ZendureNumberDescription(
+        key="cost_price",
+        name="Cost price",
+        native_min_value=0,
+        native_max_value=2,
+        native_step=0.01,
+        mode=NumberMode.BOX,
+        entity_category=EntityCategory.CONFIG,
+        icon="mdi:cash",
+        as_float=True,
+    ), OPT_COST_PRICE),
     (ZendureNumberDescription(
         key="direction_change_delay",
         name="Direction change delay",
@@ -662,8 +689,13 @@ class ZendureSettingNumber(ZendureEntity, NumberEntity):
 
     @property
     def native_value(self) -> float | None:
+        if self.entity_description.as_float:
+            return float(self._settings.get_float(self._option_key))
         return float(self._settings.get_int(self._option_key))
 
     async def async_set_native_value(self, value: float) -> None:
-        self._settings.set(self._option_key, int(value))
+        if self.entity_description.as_float:
+            self._settings.set(self._option_key, round(float(value), 4))
+        else:
+            self._settings.set(self._option_key, int(value))
         self.async_write_ha_state()

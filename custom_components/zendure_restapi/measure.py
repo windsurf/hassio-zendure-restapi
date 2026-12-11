@@ -53,6 +53,7 @@ from statistics import median
 from typing import Any
 
 from .const import DEVICE_SELF_CHARGE_W
+from .controlcost import ControlCost
 from .profiles import EfficiencyCurve, HouseProfile, UsageProfile
 
 # ── Thresholds ───────────────────────────────────────────────────────────
@@ -343,6 +344,8 @@ class BatteryMeasure:
     # house load is judged against; set by the controller.
     local: Callable[[datetime], datetime] | None = None
     house_settings: Callable[[], tuple[float, float]] | None = None
+    # What the control costs, per day (v1.9.4): see controlcost.py.
+    control: ControlCost = field(default_factory=ControlCost)
 
     # Transient: not stored.
     _last: Sample | None = None
@@ -642,6 +645,8 @@ class BatteryMeasure:
             self._response_grid(now, grid_w)
             self._house(now, grid_w)
         last, self._last_grid_at = self._last_grid_at, now
+        if last is not None:
+            self.control.tracking_sample((now - last).total_seconds(), error_w)
         if error_w is None or last is None:
             return
         seconds = min(TRACKING_MAX_WEIGHT, (now - last).total_seconds())
@@ -694,6 +699,8 @@ class BatteryMeasure:
         for key, value in written.items():
             if key in ("inputLimit", "outputLimit"):
                 self._pending_limit(now, key, value, gap)
+        if written.get("inputLimit") == 0 and written.get("outputLimit") == 0:
+            self.control.on_limits_zero(now)
 
     def _pending_limit(self, now: datetime, key: str, value: Any, gap: float | None) -> None:
         pending = self._echo.get(key)
@@ -921,6 +928,7 @@ class BatteryMeasure:
             "curve": self.curve.to_dict(),
             "house": self.house.to_dict(),
             "usage": self.usage.to_dict(),
+            "control": self.control.to_dict(),
         }
 
     def load(self, data: Any) -> None:
@@ -971,6 +979,7 @@ class BatteryMeasure:
         self.curve.load(data.get("curve"))
         self.house.load(data.get("house"))
         self.usage.load(data.get("usage"))
+        self.control.load(data.get("control"))
 
     def diagnostics(self) -> dict[str, Any]:
         """The figures and their basis, for the diagnostics download."""
@@ -1007,6 +1016,7 @@ class BatteryMeasure:
             "efficiency_curve": {d: self.curve_attributes(d) for d in ("charge", "discharge")},
             "house_profile": self.house.attributes(),
             "usage_profile": self.usage.attributes(),
+            "control_cost": self.control.attributes(),
         }
 
 

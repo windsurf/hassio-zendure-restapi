@@ -934,6 +934,8 @@ class ZendureMeasureDescription(SensorEntityDescription):
 
     value: Any = None
     attributes: Any = None
+    # In the currency Home Assistant is set to (v1.9.4).
+    currency: bool = False
 
 
 def _blocks(direction: str):
@@ -1100,6 +1102,24 @@ MEASURE_SENSORS: tuple[ZendureMeasureDescription, ...] = (
                      "short: stopped or turned again within 2 minutes (v1.7.4)",
         },
     ),
+    # What the control costs, per day (v1.9.4).
+    ZendureMeasureDescription(
+        key="control_cost",
+        name="Control cost",
+        state_class=SensorStateClass.MEASUREMENT,
+        icon="mdi:cash-clock",
+        currency=True,
+        value=lambda m: m.control.value,
+        attributes=lambda m: {
+            **m.control.attributes(),
+            "basis": "today, what the control could have avoided: grid import the battery could still have "
+                     "covered and export it gave or could have taken, at Price Control's price of the moment "
+                     "(else Cost price), export at the import price; plus Relay cost per relay close (AC state "
+                     "off to on) and the conversion loss above the draw at rest while the converter is on. "
+                     "out_of_reach: the rest of the grid exchange (above the battery's power, empty or full, "
+                     "outside the smart modes)",
+        },
+    ),
     ZendureMeasureDescription(
         key="grid_tracking_error",
         name="Grid tracking error",
@@ -1169,6 +1189,7 @@ class ZendureMeasureSensor(ZendureEntity, SensorEntity):
         "blocks", "cycles", "measurements", "basis", "recent", "curve", "stages", "loss_fit",
         "workday_w", "weekend_w", "workday_base_w", "weekend_base_w", "today", "yesterday",
         "charge_share_by_hour", "discharge_share_by_hour",
+        "returns_by_hour", "demand_episodes", "returns_after_stop",
     })
 
     def __init__(self, coordinator, description, device_id, model, controller) -> None:
@@ -1182,6 +1203,12 @@ class ZendureMeasureSensor(ZendureEntity, SensorEntity):
     @property
     def native_value(self) -> Any:
         return self.entity_description.value(self._controller.measure)
+
+    @property
+    def native_unit_of_measurement(self) -> str | None:
+        if self.entity_description.currency:
+            return getattr(getattr(self.hass, "config", None), "currency", None)
+        return self.entity_description.native_unit_of_measurement
 
     @property
     def extra_state_attributes(self) -> dict[str, Any] | None:
