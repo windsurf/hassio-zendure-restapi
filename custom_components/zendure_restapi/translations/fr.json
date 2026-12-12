@@ -959,6 +959,9 @@
       "trace_recording": {
         "name": "Enregistrement de trace"
       },
+      "keep_ready": {
+        "name": "Garder l'onduleur prêt"
+      },
       "take_part": {
         "name": "Participer"
       }

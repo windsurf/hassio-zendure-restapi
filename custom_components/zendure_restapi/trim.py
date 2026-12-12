@@ -32,6 +32,16 @@ from .const import (
     OPT_MODE_THRESHOLD,
     OPT_TRIM_THRESHOLD,
     OPT_TRIM_FACTOR,
+    OPT_KEEP_READY,
+    OPT_OPERATION_MODE,
+    OPT_START_CHARGE_AT,
+    OPT_START_DISCHARGE_AT,
+    MODE_SMART_CHARGE,
+    MODE_SMART_DISCHARGE,
+    MODE_SMART_MATCHING,
+    AC_MODE_CHARGE,
+    AC_MODE_DISCHARGE,
+    TURN_AFTER_S,
 )
 from .control_util import _clamp
 
@@ -41,6 +51,87 @@ _LOGGER = logging.getLogger(__package__ + ".controller")
 
 class TrimMixin:
     """The trim loop and what it learns from the meter."""
+
+    # ── Keep converter ready (v1.9.5) ────────────────────────────────────
+    _turn_since = None
+    _turn_dir = None
+
+    def _keep_ready(self) -> bool:
+        """Whether a direction with nothing to do holds the floor instead of ending (v1.9.5).
+
+        Only a battery that steers on its own: in a battery cluster and a
+        Virtual cluster the group decides, and that stays as it was.
+        """
+        if getattr(self.settings, "coordinated", False) is True:
+            return False
+        return self.settings.get(OPT_KEEP_READY) is True
+
+    async def _turn_at_floor(self, data: dict, running: str, grid: float) -> bool:
+        """Turn a direction at the floor to the other one at the floor; True when it turned (v1.9.5).
+
+        Measured on a 3000 W battery: with a limit of 0 W the relay opens,
+        at 30 W it stays closed, also from charging to discharging in one
+        request. The other direction then follows from the floor in 2 to 3 s
+        instead of a cold start (5 to 6 s) after Start after. Charging goes up
+        at once; discharging goes up after Raise after, as always, so a short
+        peak gets no battery energy and leaves no export behind.
+        """
+        if running == "none" or not self._keep_ready():
+            self._turn_since = None
+            return False
+        key = "inputLimit" if running == "charge" else "outputLimit"
+        try:
+            current = int(data.get(key) or 0)
+        except (TypeError, ValueError):
+            return False
+        if current <= 0 or current > RUN_FLOOR_W:
+            self._turn_since = None
+            return False
+        mode = self.settings.get(OPT_OPERATION_MODE)
+        full, empty = self._bounds(data)
+        if running == "charge":
+            other = "discharge"
+            allowed = mode in (MODE_SMART_MATCHING, MODE_SMART_DISCHARGE) and not empty
+            demand = grid
+            threshold = self._start_threshold(False, self.settings.get_int(OPT_START_DISCHARGE_AT))
+        else:
+            other = "charge"
+            allowed = mode in (MODE_SMART_MATCHING, MODE_SMART_CHARGE) and not full
+            demand = -grid
+            threshold = self._start_threshold(True, self.settings.get_int(OPT_START_CHARGE_AT))
+        if not allowed or demand <= threshold:
+            self._turn_since = None
+            return False
+        now = dt_util.utcnow()
+        if self._turn_since is None or self._turn_dir != other:
+            self._turn_since = now
+            self._turn_dir = other
+        if (now - self._turn_since).total_seconds() < TURN_AFTER_S:
+            return False
+        charging = other == "charge"
+        await self._write_direction(
+            data, AC_MODE_CHARGE if charging else AC_MODE_DISCHARGE, RUN_FLOOR_W,
+            key="inputLimit" if charging else "outputLimit",
+        )
+        self._last_direction = other
+        self._trim_direction = other
+        self._pending = 0.0
+        self._prev_grid = None
+        self._turn_since = None
+        self._zero_once = False
+        self._below_since = None
+        self._below_dir = None
+        self._stopped = None
+        self._start_since = None
+        self._start_dir = None
+        self._reset_raise()
+        self._set_state(
+            "balancing",
+            f"{running} turns to {other} at {RUN_FLOOR_W} W: demand {demand:.0f} W for {TURN_AFTER_S} s, relay closed",
+            target=RUN_FLOOR_W,
+            direction=other,
+        )
+        return True
 
     # ── Trim loop ────────────────────────────────────────────────────────
 
@@ -166,6 +257,11 @@ class TrimMixin:
             if self._trim_source != "none":
                 self._prev_grid = None
             self._trim_source = self._source_used
+
+        # A direction at the floor may turn to the other one here, on every
+        # sample, rather than wait for the next mode cycle (v1.9.5).
+        if await self._turn_at_floor(data, direction, grid):
+            return
 
         self._track_follow(charging, current, grid)
 

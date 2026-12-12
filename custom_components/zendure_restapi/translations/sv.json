@@ -959,6 +959,9 @@
       "trace_recording": {
         "name": "Spårinspelning"
       },
+      "keep_ready": {
+        "name": "Håll växelriktaren redo"
+      },
       "take_part": {
         "name": "Delta"
       }

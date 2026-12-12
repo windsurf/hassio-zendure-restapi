@@ -959,6 +959,9 @@
       "trace_recording": {
         "name": "Záznam trasování"
       },
+      "keep_ready": {
+        "name": "Udržovat měnič připravený"
+      },
       "take_part": {
         "name": "Účastnit se"
       }

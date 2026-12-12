@@ -556,10 +556,20 @@ class ZendureController(TrimMixin, ProtectionMixin, LowDemandMixin):
             sample = self._measure_sample(data)
             self.measure.battery_sample(sample)
             price, _ = self._cost_price()
+            mode = self.settings.get(OPT_OPERATION_MODE)
+            balancing = self._smart_active and mode in (MODE_SMART_MATCHING, MODE_SMART_CHARGE, MODE_SMART_DISCHARGE)
+            own = max(_as_int(data.get("inputLimit")) or 0, _as_int(data.get("outputLimit")) or 0)
+            status = _as_int(data.get("acStatus"))
             self.measure.control.battery_sample(
-                sample.now, sample.today, _as_int(data.get("acStatus")), sample.ac_w, sample.dc_w,
+                sample.now, sample.today, status, sample.ac_w, sample.dc_w,
                 max(0.0, float(self.settings.get_float(OPT_RELAY_COST))), price,
+                balancing=balancing, at_floor=0 < own <= RUN_FLOOR_W,
             )
+            if status == 0 and 0 < own <= RUN_FLOOR_W:
+                _LOGGER.debug(
+                    "relay open while the own limit stands at the floor (%s W), SoC %s",
+                    own, data.get("electricLevel"),
+                )
         except Exception:  # noqa: BLE001 - measuring must never stop the poll
             _LOGGER.exception("Measured diagnostics: sample failed")
             return
@@ -1033,7 +1043,13 @@ class ZendureController(TrimMixin, ProtectionMixin, LowDemandMixin):
             self._smart_mode = mode
             # Only into a battery at rest: a direction still running ends
             # first, and the other one then waits as any change does.
-            self._entry_at = dt_util.utcnow() if self._device_direction(data) == "none" else None
+            # A direction the device itself has closed (empty with a discharge
+            # limit, full with a charge limit) is rest here too (v1.9.5): after
+            # quick_discharge to empty, charging starts as an entry.
+            entry_dir = self._device_direction(data)
+            if self._keep_ready() and ((entry_dir == "discharge" and empty) or (entry_dir == "charge" and full)):
+                entry_dir = "none"
+            self._entry_at = dt_util.utcnow() if entry_dir == "none" else None
         self._clock_sample(
             grid, self._device_direction(data), start_discharge, start_charge,
             allow_discharge, allow_charge,
@@ -1466,7 +1482,12 @@ class ZendureController(TrimMixin, ProtectionMixin, LowDemandMixin):
         # Stop below comes before the floor and before the "settled" shortcut: on
         # 20 W of demand and a limit of 20 W the shortcut returns every cycle, and
         # a floor would keep the direction alive at its own value (v1.7.4).
-        if not starting and await self._stop_below(data, direction, raw):
+        # Keep converter ready (v1.9.5): a direction at the floor turns to
+        # the other one there, and the stop rule does not end it.
+        keep_ready = self._keep_ready()
+        if not starting and keep_ready and await self._turn_at_floor(data, direction, grid):
+            return
+        if not starting and not keep_ready and await self._stop_below(data, direction, raw):
             return
 
         target = int(_clamp(raw, 0, cap))
@@ -1496,6 +1517,10 @@ class ZendureController(TrimMixin, ProtectionMixin, LowDemandMixin):
         # load. The first such cycle keeps RUN_FLOOR_W running; a second one in
         # a row, or the stop rule, ends it. A real change to the other
         # direction is so one mode cycle later.
+        # Keep converter ready (v1.9.5): nothing to do holds the floor, so
+        # the relay stays closed and the next demand is served in 2 to 3 s.
+        if not starting and current_val > 0 and target <= 0 and keep_ready:
+            target = RUN_FLOOR_W
         if not starting and current_val > 0 and target <= 0:
             if not self._zero_once:
                 self._zero_once = True
@@ -1537,6 +1562,9 @@ class ZendureController(TrimMixin, ProtectionMixin, LowDemandMixin):
         await self._write_direction(
             data, AC_MODE_CHARGE if charging else AC_MODE_DISCHARGE, target, key=key
         )
+        if ending and not starting:
+            # An end by the zero rule is an own stop too (v1.9.5): its return counts.
+            self.measure.control.on_own_stop(dt_util.utcnow(), direction)
 
         if starting and await self._reverse_guard(
             data, "charge" if charging else "discharge"

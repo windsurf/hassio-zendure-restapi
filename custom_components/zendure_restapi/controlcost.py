@@ -87,6 +87,7 @@ class CostDay:
     running_seconds: float = 0.0
     within_seconds: float = 0.0
     stop_spikes: int = 0
+    floor_drops: int = 0
 
     @property
     def control_error(self) -> float:
@@ -118,6 +119,7 @@ class CostDay:
                 round(self.fixed_seconds / self.priced_seconds, 3) if self.priced_seconds else None
             ),
             "stop_spikes": self.stop_spikes,
+            "floor_drops": self.floor_drops,
         }
 
     def to_dict(self) -> dict[str, Any]:
@@ -146,6 +148,7 @@ class ControlCost:
     closes_total: int = 0
     flips_total: int = 0
     stop_spikes_total: int = 0
+    floor_drops_total: int = 0
     returns: dict[str, dict[str, int]] = field(default_factory=dict)        # hour -> bin -> count
     episodes: dict[str, dict[str, int]] = field(default_factory=dict)       # size -> time -> count
 
@@ -238,8 +241,16 @@ class ControlCost:
         dc_w: float | None,
         relay_cost: float,
         price: float,
+        balancing: bool = True,
+        at_floor: bool = False,
     ) -> None:
-        """One battery poll: a relay close, open or flip, and the conversion loss."""
+        """One battery poll: a relay close, open or flip, and the conversion loss.
+
+        `balancing` is False outside the smart modes (v1.9.5): a relay close
+        and the loss there are not the control's, and count as out of reach.
+        `at_floor` says the own limit still stands at the run floor: the relay
+        opening then is the device switching itself off (floor_drops).
+        """
         day = self._day(today)
         last, self._poll_at = self._poll_at, now
         previous, self._status = self._status, ac_status
@@ -247,9 +258,15 @@ class ControlCost:
             if previous == AC_STATUS_OFF:
                 day.closes += 1
                 self.closes_total += 1
-                day.relay_eur += relay_cost
+                if balancing:
+                    day.relay_eur += relay_cost
+                else:
+                    day.out_of_reach_eur += relay_cost
             elif ac_status == AC_STATUS_OFF:
                 day.opens += 1
+                if at_floor:
+                    day.floor_drops += 1
+                    self.floor_drops_total += 1
             else:
                 day.flips += 1
                 self.flips_total += 1
@@ -267,7 +284,10 @@ class ControlCost:
         extra = max(0.0, loss - REST_DRAW_W)
         wh = extra * seconds / 3600.0
         day.loss_wh += wh
-        day.loss_eur += wh / 1000.0 * price
+        if balancing:
+            day.loss_eur += wh / 1000.0 * price
+        else:
+            day.out_of_reach_eur += wh / 1000.0 * price
 
     # ── Stops, returns and episodes ──────────────────────────────────
 
@@ -330,6 +350,7 @@ class ControlCost:
             "relay_closes_total": self.closes_total,
             "relay_flips_total": self.flips_total,
             "stop_spikes_total": self.stop_spikes_total,
+            "floor_drops_total": self.floor_drops_total,
             "returns_after_stop": self.returns_total(),
             "returns_by_hour": {hour: dict(bins) for hour, bins in sorted(self.returns.items(), key=lambda kv: int(kv[0]))},
             "demand_episodes": {size: dict(bins) for size, bins in self.episodes.items()},
@@ -345,6 +366,7 @@ class ControlCost:
             "closes_total": self.closes_total,
             "flips_total": self.flips_total,
             "stop_spikes_total": self.stop_spikes_total,
+            "floor_drops_total": self.floor_drops_total,
             "returns": self.returns,
             "episodes": self.episodes,
         }
@@ -355,7 +377,7 @@ class ControlCost:
         self.today = CostDay.from_dict(data.get("today"))
         yesterday = data.get("yesterday")
         self.yesterday = yesterday if isinstance(yesterday, dict) else None
-        for key in ("closes_total", "flips_total", "stop_spikes_total"):
+        for key in ("closes_total", "flips_total", "stop_spikes_total", "floor_drops_total"):
             try:
                 setattr(self, key, int(data.get(key) or 0))
             except (TypeError, ValueError):

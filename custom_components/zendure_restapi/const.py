@@ -1,7 +1,7 @@
 """Constants for the Zendure RestAPI integration."""
 
 DOMAIN = "zendure_restapi"
-INTEGRATION_VERSION = "1.9.4"
+INTEGRATION_VERSION = "1.9.5"
 MANUFACTURER = "Zendure"
 
 # ── Config entry keys ────────────────────────────────────────────────────
@@ -225,6 +225,9 @@ OPT_SOFT_START_ABOVE = "soft_start_above"
 # per kWh when Price Control has none.
 OPT_RELAY_COST = "relay_cost"
 OPT_COST_PRICE = "cost_price"
+# Keep converter ready (v1.9.5): a running direction with nothing to do holds
+# RUN_FLOOR_W instead of ending, and turns to the other direction at the floor.
+OPT_KEEP_READY = "keep_ready"
 OPT_DIRECTION_DELAY = "direction_change_delay"
 OPT_MODE_THRESHOLD = "mode_threshold"
 OPT_TRIM_THRESHOLD = "trim_threshold"
@@ -587,6 +590,9 @@ DEFAULTS = {
     # Control cost (v1.9.4): only measured, never steers.
     OPT_RELAY_COST: 0.005,              # per relay close, in the currency
     OPT_COST_PRICE: 0.25,               # per kWh, without a price from Price Control
+    # Keep converter ready (v1.9.5): the relay stays closed while a smart mode
+    # steers; off is the behaviour until v1.9.4 (stop rule, relay opens).
+    OPT_KEEP_READY: True,
     OPT_DIRECTION_DELAY: 10,            # s to pause between directions, 0 = off
     # Smallest adjustment worth writing, per loop. Both keep the values the
     # constants used to hold, so the behaviour is unchanged until they are
@@ -666,7 +672,7 @@ BATTERY_RESET_KEYS = (
     OPT_STOP_CHARGE_BELOW, OPT_STOP_DISCHARGE_BELOW, OPT_STOP_AFTER, OPT_START_AFTER,
     OPT_RAISE_AFTER, OPT_SOFT_START_AFTER, OPT_SOFT_START_ABOVE,
     OPT_MIN_CHARGE_POWER, OPT_MIN_DISCHARGE_POWER, OPT_MODE_THRESHOLD, OPT_TRIM_THRESHOLD,
-    OPT_TRIM_FACTOR, OPT_DIRECTION_DELAY, OPT_RELAY_COST, OPT_COST_PRICE,
+    OPT_TRIM_FACTOR, OPT_DIRECTION_DELAY, OPT_RELAY_COST, OPT_COST_PRICE, OPT_KEEP_READY,
 )
 
 # Defaults of a battery cluster and a Virtual cluster that differ from a
@@ -708,6 +714,11 @@ DEVICE_SELF_CHARGE_W = 50
 # new start. Now the first such cycle leaves this much running; only a second
 # cycle in a row with nothing to do ends it (or the stop rule does).
 RUN_FLOOR_W = 30
+# Keep converter ready (v1.9.5): a direction at the floor turns to the other
+# one once the grid has asked for that one past its start threshold this long.
+# Measured on a 3000 W battery: a turn at the floor keeps the relay closed
+# and lands in 2 to 3 s, against 5 to 6 s for a cold start.
+TURN_AFTER_S = 3
 
 # SOC protection with Price Control (v1.7.6): wait at most this long for
 # the cheapest quarter, and never while the battery sits this many points

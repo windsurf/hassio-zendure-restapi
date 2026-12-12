@@ -959,6 +959,9 @@
       "trace_recording": {
         "name": "Grabación de traza"
       },
+      "keep_ready": {
+        "name": "Mantener el inversor listo"
+      },
       "take_part": {
         "name": "Participar"
       }

@@ -959,6 +959,9 @@
       "trace_recording": {
         "name": "Registrazione traccia"
       },
+      "keep_ready": {
+        "name": "Mantieni l'inverter pronto"
+      },
       "take_part": {
         "name": "Partecipa"
       }

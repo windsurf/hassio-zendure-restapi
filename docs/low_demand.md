@@ -8,6 +8,7 @@ How the integration decides when a battery stops and starts at low demand, why i
 - [Always on](#always-on)
 - [Hysteresis alone](#hysteresis-alone)
 - [A timer on both sides](#a-timer-on-both-sides)
+- [Ready at the floor](#ready-at-the-floor)
 - [The settings and their defaults](#the-settings-and-their-defaults)
 - [Why 50 W both ways](#why-50-w-both-ways)
 - [Two loops instead of one](#two-loops-instead-of-one)
@@ -39,6 +40,14 @@ The battery stops only after the demand has stayed under the limit for `Stop aft
 ![A timer on both sides](../images/control_timers.png)
 
 So of the three: always on drains the battery at its worst efficiency, hysteresis alone switches on every short peak for nothing, and a timer on both sides rests through the night and lets the short peaks come from the grid. A level is needed for how little is too little, a time for how short is too short.
+
+## Ready at the floor
+
+Since v1.9.5 the timers above guard only a cold start. While a smart mode steers, a battery with nothing to do holds 30 W instead of stopping (*Keep converter ready*, on by default). The reason is the relay: with both limits at 0 W the 3000 Mix AC+ opens it, and the next start takes 5 to 6 s after `Start after`; at 30 W it stays closed, also when the battery turns from charging to discharging at those 30 W, and the battery answers in 2 to 3 s. A turn comes once the grid has asked for the other direction past its start threshold for 3 s.
+
+The two directions then behave as the costs ask. A surplus is taken at once: charging goes up from the floor on the next trim step. A peak is left to the grid: discharging goes up only after `Raise after`, so a 10-second tap or the pulse of an oven gets no battery energy and leaves no export behind when it ends. An oven that pulses for half an hour under a cloudy sky no longer starts and stops the battery ten times; it turns at the floor instead, with the relay closed.
+
+The price is the floor itself: some 20 to 45 W of conversion loss while nothing else is asked, which is why the relay still opens when the battery is full or empty and when the Operation mode changes. With *Keep converter ready* off, the stop rule and the timers work as described above.
 
 ## The settings and their defaults
 

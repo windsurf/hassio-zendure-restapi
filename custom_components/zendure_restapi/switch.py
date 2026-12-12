@@ -12,7 +12,7 @@ from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from .api import ZendureApiError
-from .const import CONF_MODEL, DOMAIN, OPT_TAKE_PART
+from .const import CONF_MODEL, DOMAIN, OPT_KEEP_READY, OPT_TAKE_PART
 from .controller import ZendureController
 from .coordinator import ZendureCoordinator
 from .entity import ZendureEntity
@@ -133,7 +133,17 @@ class ZendureSwitch(ZendureEntity, SwitchEntity):
 
 # SOC protection was the only one until v1.7.5; since v1.7.6 it is a select
 # (select.py). Kept for a setting that is on or off.
-SETTING_SWITCHES: tuple[tuple[SwitchEntityDescription, str], ...] = ()
+# Keep converter ready (v1.9.5): on, a direction with nothing to do holds
+# the floor and turns via the floor, so the relay stays closed; off is the
+# behaviour until v1.9.4.
+SETTING_SWITCHES: tuple[tuple[SwitchEntityDescription, str], ...] = (
+    (SwitchEntityDescription(
+        key="keep_ready",
+        name="Keep converter ready",
+        icon="mdi:power-plug-battery-outline",
+        entity_category=EntityCategory.CONFIG,
+    ), OPT_KEEP_READY),
+)
 
 
 # Off takes the battery out of the battery cluster's group for a while,

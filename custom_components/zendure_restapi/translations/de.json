@@ -959,6 +959,9 @@
       "trace_recording": {
         "name": "Trace-Aufzeichnung"
       },
+      "keep_ready": {
+        "name": "Wechselrichter bereithalten"
+      },
       "take_part": {
         "name": "Mitmachen"
       }

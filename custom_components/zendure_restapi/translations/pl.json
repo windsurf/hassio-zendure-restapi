@@ -959,6 +959,9 @@
       "trace_recording": {
         "name": "Zapis śladu"
       },
+      "keep_ready": {
+        "name": "Utrzymuj falownik w gotowości"
+      },
       "take_part": {
         "name": "Uczestniczy"
       }

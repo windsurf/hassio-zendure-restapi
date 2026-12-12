@@ -561,6 +561,17 @@
             },
             {
               "type": "tile",
+              "entity": "switch.zendure_solarflow_3000_mix_ac_keep_converter_ready",
+              "vertical": false,
+              "features_position": "bottom",
+              "features": [
+                {
+                  "type": "toggle"
+                }
+              ]
+            },
+            {
+              "type": "tile",
               "entity": "number.zendure_solarflow_3000_mix_ac_start_after",
               "features_position": "bottom",
               "features": [
