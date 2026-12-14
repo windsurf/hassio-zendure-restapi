@@ -65,6 +65,7 @@ from typing import Any
 from homeassistant.const import EVENT_HOMEASSISTANT_STOP
 from homeassistant.core import callback
 from homeassistant.helpers import issue_registry as ir
+from homeassistant.helpers.event import async_call_later
 from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 
@@ -78,6 +79,8 @@ from .const import (
     AC_MODE_DISCHARGE,
     CONTROL_DEADBAND,
     RUN_FLOOR_W,
+    REPORT_SETTLE_S,
+    CONFIRM_AFTER_S,
     STALE_LIMIT_S,
     OPT_STALE_IGNORED,
     CONTROL_FACTOR_BALANCE,
@@ -330,6 +333,11 @@ class ZendureController(TrimMixin, ProtectionMixin, LowDemandMixin):
         self._trim_direction: str | None = None
         self._trim_busy = False
         self._fast_write_at: datetime | None = None
+        # Own writes per property and when (v1.9.6), the last start or turn,
+        # and the reports in which an own value was kept.
+        self._own_writes: dict[str, tuple[Any, datetime]] = {}
+        self._direction_write_at: datetime | None = None
+        self._confirm_unsub: Any = None
         # Ordered but not yet seen, in grid watts. Signed: negative means the
         # grid is still expected to fall. This is the whole of what makes the
         # loop device-independent — see const.py.
@@ -506,6 +514,9 @@ class ZendureController(TrimMixin, ProtectionMixin, LowDemandMixin):
             self._unsub_external()
             self._unsub_external = None
         self._trim_direction = None
+        if getattr(self, "_confirm_unsub", None) is not None:
+            self._confirm_unsub()
+            self._confirm_unsub = None
         # A repair left behind would outlive the entry; it comes back within a
         # quarter of an hour if the second controller is still there.
         self._issue(create=False)
@@ -1417,8 +1428,15 @@ class ZendureController(TrimMixin, ProtectionMixin, LowDemandMixin):
         # near zero reads as idle, idle permits a direction change, and the
         # reversal is then written into an inverter that is running. Treating
         # the reading as "not idle" costs one cycle of patience.
+        started = self.coordinator.fetch_started_at
+        direction_at = getattr(self, "_direction_write_at", None)
+        if isinstance(started, datetime) and direction_at is not None and (
+            (started - direction_at).total_seconds() < REPORT_SETTLE_S
+        ):
+            self._idle_flag = False
+            _LOGGER.debug("not idle: report fetched within %s s of the own start or turn", REPORT_SETTLE_S)
+            return False
         if self._fast_write_at is not None:
-            started = self.coordinator.fetch_started_at
             if started is not None and self._fast_write_at >= started:
                 self._idle_flag = False
                 _LOGGER.debug(
@@ -2348,8 +2366,12 @@ class ZendureController(TrimMixin, ProtectionMixin, LowDemandMixin):
             now = dt_util.utcnow()
             if not was_running:
                 self.measure.on_relay(now, _today(now), "start")
+                self._direction_write_at = now
+                self._request_confirm()
             elif was_mode is not None and was_mode != ac_mode:
                 self.measure.on_relay(now, _today(now), "reversal")
+                self._direction_write_at = now
+                self._request_confirm()
 
     @staticmethod
     def _holds(data: dict[str, Any], key: str, value: Any) -> bool:
@@ -2403,9 +2425,66 @@ class ZendureController(TrimMixin, ProtectionMixin, LowDemandMixin):
         for key, value in changes.items():
             self._written(key, value, data)
 
+    def _request_confirm(self) -> None:
+        """One extra report CONFIRM_AFTER_S after a start or a turn (v1.9.6).
+
+        The device takes a new limit but reports it only after 2 to 3 s, and
+        the next regular poll can be up to a scan interval away. The extra
+        report confirms the start or the turn as soon as it can show, so a
+        write the device did not keep is seen and written again after
+        CONFIRM_AFTER_S instead of after a whole interval. Not for a trim step:
+        those follow one another every second or two.
+        """
+        hass = getattr(self.coordinator, "hass", None)
+        if hass is None or getattr(self, "_confirm_unsub", None) is not None or getattr(self, "_unloaded", False):
+            return
+
+        @callback
+        def _go(_now: Any) -> None:
+            self._confirm_unsub = None
+            if getattr(self, "_unloaded", False):
+                return
+            hass.async_create_task(self.coordinator.async_refresh())
+
+        try:
+            self._confirm_unsub = async_call_later(hass, CONFIRM_AFTER_S, _go)
+        except Exception:  # noqa: BLE001 - a confirmation must never stop a write
+            _LOGGER.debug("extra report after a start or turn could not be scheduled")
+            self._confirm_unsub = None
+
+    @callback
+    def keep_own_writes(self) -> None:
+        """A report fetched too soon after an own write keeps the own value (v1.9.6).
+
+        A report replaces the controller's memory of the device as a whole. One
+        that was fetched before an own write, or less than REPORT_SETTLE_S
+        after it, can still show the value from before that write: it was
+        already on its way, or the device had not updated its report yet. Taken
+        as is, a start then reads as nothing running and the trim loop stops
+        for a whole poll interval. The own written value stays instead, until
+        a report fetched REPORT_SETTLE_S or later after the write; every other
+        field of the report (state of charge, power, AC state, SOC limit) is
+        taken as reported. Runs after the measured diagnostics, which compare
+        the device's own report with what was written.
+        """
+        data = self.coordinator.data
+        started = self.coordinator.fetch_started_at
+        if not data or not isinstance(started, datetime):
+            return
+        kept = []
+        for key, (value, at) in getattr(self, "_own_writes", {}).items():
+            if (started - at).total_seconds() < REPORT_SETTLE_S and not self._holds(data, key, value):
+                kept.append(f"{key} {data.get(key)} -> {value}")
+                data[key] = value
+        if kept:
+            self.measure.on_stale_report()
+            _LOGGER.debug("report fetched within %s s of an own write; keeping %s", REPORT_SETTLE_S, ", ".join(kept))
+
     def _written(self, key: str, value: Any, data: dict[str, Any]) -> None:
         """Bookkeeping after a write the device accepted."""
         data[key] = value
+        if key in ("inputLimit", "outputLimit", "acMode", "smartMode"):
+            self.__dict__.setdefault("_own_writes", {})[key] = (value, dt_util.utcnow())
         if key == "smartMode" and _as_int(value) == 0:
             self._smart_off_at = dt_util.utcnow()
         if (

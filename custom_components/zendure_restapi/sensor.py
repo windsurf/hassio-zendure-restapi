@@ -1060,7 +1060,10 @@ MEASURE_SENSORS: tuple[ZendureMeasureDescription, ...] = (
             # changed, and a dict changed in place compares equal to itself.
             "by_gap": {gap: dict(counts) for gap, counts in m.writes.items()},
             "recent": list(m.lost_recent),
-            "basis": "a limit write the device's next report does not show, by the time since the command before it",
+            "echo_delay_s": m.echo_delay,
+            "echo_delay_recent": list(m.echo_delays),
+            "stale_reports": m.stale_reports,
+            "basis": "a limit write the device's report does not show once fetched 3 s or more after it, by the time since the command before it; echo_delay_s: median seconds until a report showed the write; stale_reports: reports fetched too soon after an own write, in which the written value was kept",
         },
     ),
     ZendureMeasureDescription(

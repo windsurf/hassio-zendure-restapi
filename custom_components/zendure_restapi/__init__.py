@@ -232,6 +232,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         def _on_update() -> None:
             # Measured before the loop acts, on the same poll (v1.6.3).
             controller.observe()
+            # Then a report fetched too soon after an own write keeps that
+            # write (v1.9.6), before the loop acts on it.
+            controller.keep_own_writes()
             hass.async_create_task(controller.async_run())
 
         entry.async_on_unload(coordinator.async_add_listener(_on_update))

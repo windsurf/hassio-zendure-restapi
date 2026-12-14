@@ -1,7 +1,7 @@
 """Constants for the Zendure RestAPI integration."""
 
 DOMAIN = "zendure_restapi"
-INTEGRATION_VERSION = "1.9.5"
+INTEGRATION_VERSION = "1.9.6"
 MANUFACTURER = "Zendure"
 
 # ── Config entry keys ────────────────────────────────────────────────────
@@ -714,6 +714,11 @@ DEVICE_SELF_CHARGE_W = 50
 # new start. Now the first such cycle leaves this much running; only a second
 # cycle in a row with nothing to do ends it (or the stop rule does).
 RUN_FLOOR_W = 30
+# A report fetched sooner than this after an own write may still show the old
+# value; the own value stays (v1.9.6). A start or a turn is confirmed by one
+# extra report this long after it.
+REPORT_SETTLE_S = 3
+CONFIRM_AFTER_S = 3
 # Keep converter ready (v1.9.5): a direction at the floor turns to the other
 # one once the grid has asked for that one past its start threshold this long.
 # Measured on a 3000 W battery: a turn at the floor keeps the relay closed

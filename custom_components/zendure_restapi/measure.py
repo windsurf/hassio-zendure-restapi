@@ -52,7 +52,7 @@ from datetime import datetime, timedelta, timezone
 from statistics import median
 from typing import Any
 
-from .const import DEVICE_SELF_CHARGE_W
+from .const import DEVICE_SELF_CHARGE_W, REPORT_SETTLE_S
 from .controlcost import ControlCost
 from .profiles import EfficiencyCurve, HouseProfile, UsageProfile
 
@@ -90,7 +90,13 @@ TRACKING_MAX_WEIGHT = 10    # seconds one meter sample may stand for
 # value counts as lost too: it only repeats one when a report showed something
 # else, and that repeat usually comes before the check could. Each is filed by
 # the time since the command before it, of any property.
-ECHO_SETTLE = 2.0
+# The device shows a new limit in its report only after some 2 to 3 s, so a
+# report fetched sooner can show the value from before the write: at 2 s that
+# counted writes as lost that were not (v1.9.6). Equal to REPORT_SETTLE_S, the
+# time in which the controller keeps its own written value.
+ECHO_SETTLE = float(REPORT_SETTLE_S)
+# The time from a limit write to the first report that shows it (v1.9.6).
+ECHO_DELAY_KEEP = 20
 GAP_BINS = ((1.3, "under_1_3_s"), (2.0, "1_3_to_2_s"), (float("inf"), "2_s_or_more"))
 LOST_KEEP = 20
 # A run that stops or turns again within this many seconds of its start counts
@@ -329,6 +335,10 @@ class BatteryMeasure:
         default_factory=lambda: {name: {"checked": 0, "lost": 0} for _, name in GAP_BINS}
     )
     lost_recent: deque = field(default_factory=lambda: deque(maxlen=LOST_KEEP))
+    # Seconds from a limit write to the first report that showed it, and the
+    # reports in which the controller kept its own written value (v1.9.6).
+    echo_delays: deque = field(default_factory=lambda: deque(maxlen=ECHO_DELAY_KEEP))
+    stale_reports: int = 0
     # Skipped peaks and relay switches (v1.7.4): what Start after held back,
     # and what the battery did switch, today and in total.
     switching: dict[str, Any] = field(default_factory=lambda: _new_switching(None))
@@ -734,13 +744,18 @@ class BatteryMeasure:
         if fetched_at is None:
             return
         for key, pending in list(self._echo.items()):
-            if (fetched_at - pending["at"]).total_seconds() < ECHO_SETTLE:
+            elapsed = (fetched_at - pending["at"]).total_seconds()
+            try:
+                got = int(float(reported.get(key)))
+            except (TypeError, ValueError):
+                got = None
+            if got is not None and got == pending["value"] and "shown" not in pending and elapsed >= 0:
+                pending["shown"] = elapsed
+                self.echo_delays.append(round(elapsed, 1))
+            if elapsed < ECHO_SETTLE:
                 continue
             del self._echo[key]
-            got = reported.get(key)
-            try:
-                got = int(float(got))
-            except (TypeError, ValueError):
+            if got is None:
                 continue
             closed = got == 0 and (
                 (key == "inputLimit" and soc_limit == 1) or (key == "outputLimit" and soc_limit == 2)
@@ -751,6 +766,21 @@ class BatteryMeasure:
                     and 0 < got <= DEVICE_SELF_CHARGE_W):
                 continue  # its own SOC protection charging at the lower bound (v1.7.5)
             self._file(key, pending, reported=got, lost=got != pending["value"])
+
+    def on_stale_report(self) -> None:
+        """A report fetched too soon after an own write; the own value was kept (v1.9.6)."""
+        self.stale_reports += 1
+
+    @property
+    def echo_delay(self) -> float | None:
+        """Median seconds from a limit write to the first report that showed it."""
+        if not self.echo_delays:
+            return None
+        values = sorted(self.echo_delays)
+        middle = len(values) // 2
+        if len(values) % 2:
+            return values[middle]
+        return round((values[middle - 1] + values[middle]) / 2, 1)
 
     @property
     def lost_writes(self) -> int:
@@ -922,6 +952,8 @@ class BatteryMeasure:
             "response_timeouts": self.response_timeouts,
             "writes": self.writes,
             "lost_recent": list(self.lost_recent),
+            "echo_delays": list(self.echo_delays),
+            "stale_reports": self.stale_reports,
             "switching": self.switching,
             "margin": self.margin.to_dict() if self.margin else None,
             "margin_yesterday": self.margin_yesterday,
@@ -972,6 +1004,15 @@ class BatteryMeasure:
                         "checked": int(counts.get("checked") or 0), "lost": int(counts.get("lost") or 0)
                     }
         self.lost_recent = deque(_dicts(data.get("lost_recent")), maxlen=LOST_KEEP)
+        delays = data.get("echo_delays")
+        self.echo_delays = deque(
+            [float(v) for v in delays if isinstance(v, (int, float))] if isinstance(delays, list) else [],
+            maxlen=ECHO_DELAY_KEEP,
+        )
+        try:
+            self.stale_reports = int(data.get("stale_reports") or 0)
+        except (TypeError, ValueError):
+            self.stale_reports = 0
         self.switching = _load_switching(data.get("switching"))
         self.margin = MarginDay.from_dict(data.get("margin"))
         yesterday = data.get("margin_yesterday")
@@ -1002,6 +1043,8 @@ class BatteryMeasure:
             "lost_writes": self.lost_writes,
             "writes_by_gap": self.writes,
             "lost_recent": list(self.lost_recent),
+            "echo_delay_s": self.echo_delay,
+            "stale_reports": self.stale_reports,
             "switching": self.switching,
             "realized_margin": self.margin.summary() if self.margin else None,
             "realized_margin_yesterday": self.margin_yesterday,
