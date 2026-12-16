@@ -1,7 +1,7 @@
 """Constants for the Zendure RestAPI integration."""
 
 DOMAIN = "zendure_restapi"
-INTEGRATION_VERSION = "1.9.6"
+INTEGRATION_VERSION = "1.9.7"
 MANUFACTURER = "Zendure"
 
 # ── Config entry keys ────────────────────────────────────────────────────
@@ -719,6 +719,15 @@ RUN_FLOOR_W = 30
 # extra report this long after it.
 REPORT_SETTLE_S = 3
 CONFIRM_AFTER_S = 3
+# The turn rule (v1.9.7). A battery that lowers its discharge limit by this much
+# or more keeps delivering for a few seconds while it ramps down; the export of
+# those seconds is its own, not a demand to charge. No turn to charging starts
+# counting within RAMP_WAIT_S of such a step.
+RAMP_STEP_W = 200
+RAMP_WAIT_S = 6
+# Entering a smart mode is no peak: a first turn within this many seconds of
+# the entry waits TURN_AFTER_S, not Raise after (v1.9.7).
+ENTRY_TURN_S = 30
 # Keep converter ready (v1.9.5): a direction at the floor turns to the other
 # one once the grid has asked for that one past its start threshold this long.
 # Measured on a 3000 W battery: a turn at the floor keeps the relay closed

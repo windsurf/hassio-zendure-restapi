@@ -19,6 +19,8 @@ from .api import ZendureApiError
 from .const import (
     DEFAULTS,
     RUN_FLOOR_W,
+    ENTRY_TURN_S,
+    RAMP_WAIT_S,
     MODE_ADVICE_SHARE,
     MODE_ADVICE_STEP,
     NOISE_FACTOR,
@@ -103,10 +105,24 @@ class TrimMixin:
             self._turn_since = None
             return False
         now = dt_util.utcnow()
+        ramp_at = getattr(self, "_ramp_down_at", None)
+        if other == "charge" and ramp_at is not None and (now - ramp_at).total_seconds() < RAMP_WAIT_S:
+            # The battery is still ramping down from a larger discharge: its
+            # own export, not a surplus to charge from (v1.9.7).
+            self._turn_since = None
+            return False
+        # Discharging goes up only after Raise after anyway, so a turn to it
+        # waits that long too: a shorter demand ends before the battery would
+        # deliver, and the charge it interrupted is back at once (v1.9.7).
+        # Entering a smart mode is no peak: the first turn after it keeps the
+        # short wait.
+        entry_at = getattr(self, "_smart_entry_at", None)
+        entered = entry_at is not None and (now - entry_at).total_seconds() < ENTRY_TURN_S
+        after = TURN_AFTER_S if other == "charge" or entered else max(TURN_AFTER_S, self._raise_after())
         if self._turn_since is None or self._turn_dir != other:
             self._turn_since = now
             self._turn_dir = other
-        if (now - self._turn_since).total_seconds() < TURN_AFTER_S:
+        if (now - self._turn_since).total_seconds() < after:
             return False
         charging = other == "charge"
         await self._write_direction(
@@ -125,9 +141,16 @@ class TrimMixin:
         self._start_since = None
         self._start_dir = None
         self._reset_raise()
+        self._smart_entry_at = None
+        if not charging and after > TURN_AFTER_S:
+            # The demand has already lasted Raise after: discharging follows it
+            # from the floor at once instead of waiting a second time.
+            self._raise_since = now
+            self._raise_ref = RUN_FLOOR_W
+            self._raise_done = True
         self._set_state(
             "balancing",
-            f"{running} turns to {other} at {RUN_FLOOR_W} W: demand {demand:.0f} W for {TURN_AFTER_S} s, relay closed",
+            f"{running} turns to {other} at {RUN_FLOOR_W} W: demand {demand:.0f} W for {after} s, relay closed",
             target=RUN_FLOOR_W,
             direction=other,
         )

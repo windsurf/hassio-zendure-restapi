@@ -80,6 +80,7 @@ from .const import (
     CONTROL_DEADBAND,
     RUN_FLOOR_W,
     REPORT_SETTLE_S,
+    RAMP_STEP_W,
     CONFIRM_AFTER_S,
     STALE_LIMIT_S,
     OPT_STALE_IGNORED,
@@ -1052,6 +1053,8 @@ class ZendureController(TrimMixin, ProtectionMixin, LowDemandMixin):
             # Entering a smart mode (v1.9.1): after a restart or reload, from
             # standby, quick, manual or follow, or from another smart mode.
             self._smart_mode = mode
+            # The first turn after an entry keeps the short wait (v1.9.7).
+            self._smart_entry_at = dt_util.utcnow()
             # Only into a battery at rest: a direction still running ends
             # first, and the other one then waits as any change does.
             # A direction the device itself has closed (empty with a discharge
@@ -2482,7 +2485,11 @@ class ZendureController(TrimMixin, ProtectionMixin, LowDemandMixin):
 
     def _written(self, key: str, value: Any, data: dict[str, Any]) -> None:
         """Bookkeeping after a write the device accepted."""
+        before = _as_int(data.get(key)) or 0
         data[key] = value
+        if key == "outputLimit" and before - (_as_int(value) or 0) >= RAMP_STEP_W:
+            # A step down the battery needs a few seconds for (v1.9.7).
+            self._ramp_down_at = dt_util.utcnow()
         if key in ("inputLimit", "outputLimit", "acMode", "smartMode"):
             self.__dict__.setdefault("_own_writes", {})[key] = (value, dt_util.utcnow())
         if key == "smartMode" and _as_int(value) == 0:
