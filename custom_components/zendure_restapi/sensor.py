@@ -1061,9 +1061,11 @@ MEASURE_SENSORS: tuple[ZendureMeasureDescription, ...] = (
             "by_gap": {gap: dict(counts) for gap, counts in m.writes.items()},
             "recent": list(m.lost_recent),
             "echo_delay_s": m.echo_delay,
-            "echo_delay_recent": list(m.echo_delays),
+            "echo_delay_low_s": m.echo_delay_bounds[0],
+            "echo_delay_high_s": m.echo_delay_bounds[1],
+            "echo_delay_recent": [list(w) for w in m.echo_windows],
             "stale_reports": m.stale_reports,
-            "basis": "a limit write the device's report does not show once fetched 3 s or more after it, by the time since the command before it; echo_delay_s: median seconds until a report showed the write; stale_reports: reports fetched too soon after an own write, in which the written value was kept",
+            "basis": "a limit write the device's report does not show once fetched 3 s or more after it, by the time since the command before it; echo_delay_s: median seconds until a report showed the write, the middle between the last report without it (echo_delay_low_s) and the first with it (echo_delay_high_s); stale_reports: reports fetched too soon after an own write, in which the written value was kept",
         },
     ),
     ZendureMeasureDescription(
@@ -1120,7 +1122,9 @@ MEASURE_SENSORS: tuple[ZendureMeasureDescription, ...] = (
                      "(else Cost price), export at the import price; plus Relay cost per relay close (AC state "
                      "off to on) and the conversion loss above the draw at rest while the converter is on. "
                      "out_of_reach: the rest of the grid exchange (above the battery's power, empty or full, "
-                     "outside the smart modes)",
+                     "outside the smart modes). grid_net_metering and grid_no_net_metering: the grid share per "
+                     "regime, with net metering only the import, without it the import plus the export at the "
+                     "import price less what an export earns",
         },
     ),
     ZendureMeasureDescription(

@@ -605,6 +605,18 @@ class ZendureController(TrimMixin, ProtectionMixin, LowDemandMixin):
                 return item.prices()
         return None
 
+    def _export_price_without_net_metering(self) -> float | None:
+        """What an export earns once net metering ends, from this battery's Price Control (v1.9.8)."""
+        entry = getattr(self.coordinator, "config_entry", None)
+        if entry is None:
+            return None
+        for item in self.coordinator.hass.data.get(DOMAIN, {}).values():
+            if getattr(item, "battery_entry_id", None) == entry.entry_id:
+                value = getattr(item, "export_without_net_metering", None)
+                if isinstance(value, (int, float)):
+                    return float(value)
+        return None
+
     def _cost_price(self) -> tuple[float, bool]:
         """The price for the control cost: Price Control's of this moment, else the fixed one (v1.9.4)."""
         prices = self._prices()
@@ -634,6 +646,7 @@ class ZendureController(TrimMixin, ProtectionMixin, LowDemandMixin):
         self.measure.control.grid_sample(
             now, dt_util.now().date().isoformat(), float(grid), battery,
             room_discharge, room_charge, balancing, price, fixed,
+            export_price=self._export_price_without_net_metering(),
         )
 
     def _measure_sample(self, data: dict[str, Any]) -> Sample:

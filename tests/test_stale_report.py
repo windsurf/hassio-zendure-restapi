@@ -160,7 +160,9 @@ def test_the_time_until_a_report_shows_a_write_is_measured():
     m = BatteryMeasure()
     m.on_request(NOW, {"outputLimit": 300})
     m.check_echo(NOW + 2 * S, {"outputLimit": 300, "inputLimit": 0}, None)
-    assert list(m.echo_delays) == [2.0] and m.echo_delay == 2.0
+    assert list(m.echo_delays) == [2.0]
+    # Two bounds since v1.9.8: no report before it, so between 0 and 2 s.
+    assert list(m.echo_windows) == [(0.0, 2.0)] and m.echo_delay == 1.0
 
 
 def test_a_report_two_and_a_half_seconds_after_a_write_is_no_lost_write():
@@ -187,3 +189,13 @@ def test_echo_delays_and_stale_reports_are_kept_over_a_restart():
     again = BatteryMeasure()
     again.load(m.to_dict())
     assert list(again.echo_delays) == [2.0] and again.stale_reports == 1
+    assert list(again.echo_windows) == [(0.0, 2.0)]
+
+
+def test_the_echo_delay_lies_between_the_last_report_without_and_the_first_with_it():
+    m = BatteryMeasure()
+    m.on_request(NOW, {"outputLimit": 300})
+    m.check_echo(NOW + 1 * S, {"outputLimit": 200, "inputLimit": 0}, None)
+    m.check_echo(NOW + 3 * S, {"outputLimit": 300, "inputLimit": 0}, None)
+    assert list(m.echo_windows) == [(1.0, 3.0)]
+    assert m.echo_delay == 2.0 and m.echo_delay_bounds == (1.0, 3.0)

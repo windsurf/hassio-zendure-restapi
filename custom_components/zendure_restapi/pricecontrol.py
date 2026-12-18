@@ -60,7 +60,9 @@ limits contradict each other, so neither applies.
 
 from __future__ import annotations
 
+import dataclasses
 import logging
+from collections.abc import Mapping
 from typing import Any
 
 from datetime import datetime, timedelta
@@ -79,6 +81,10 @@ from homeassistant.util import dt as dt_util
 from .const import (
     PRICE_MODE_OPTIONS,
     price_presets,
+    RAISE_AFTER_EXPORT_S,
+    RAISE_AFTER_NET_METERING_S,
+    RAISE_AFTER_SET,
+    OPT_RAISE_AFTER,
     DECISION_BANDS,
     DECISION_BANDS_OLD,
     DECISION_PLAN,
@@ -368,6 +374,7 @@ class PriceControl:
         self.target: str | None = None
         self.import_price: float | None = None
         self.export_value: float | None = None
+        self.export_without_net_metering: float | None = None
         # Import price and export value per period of the price list, today
         # and tomorrow (v1.6.6): [(start, import, export)].
         self.price_curve: list[tuple[Any, float, float]] = []
@@ -481,7 +488,11 @@ class PriceControl:
             # update listener, with the same stand, so it does not repeat;
             # it carries on here regardless, so nothing depends on that call.
             self._settings.set_many(price_presets(*stand))
+        if self._stand is not None and stand[1] != self._stand[1]:
+            # Net metering switched: Raise after of the regime (v1.9.8).
+            self._apply_raise_after(stand[1])
         self._stand = stand
+        self._raise_after_first_start()
         enabled = self._settings.get_bool(OPT_PRICE_CONTROL)
         switched_on = enabled and not self._enabled
         switched_off = self._enabled and not enabled
@@ -492,6 +503,53 @@ class PriceControl:
             # Apply the current target now, even if it equals the last one.
             self._last_target = None
         self.evaluate()
+
+    def _raise_after_settings(self) -> Any:
+        """Where Raise after lives for what this Price Control steers (v1.9.8).
+
+        A battery: its own settings. A battery cluster or a Virtual cluster:
+        the cluster's, which its primary reads Raise after from.
+        """
+        if self.group:
+            runtime = self.hass.data.get(DOMAIN, {}).get(self._battery_entry_id)
+            return getattr(runtime, "settings", None)
+        controller = self.battery_controller
+        return getattr(controller, "settings", None)
+
+    def _raise_after_first_start(self) -> None:
+        """Once per entry: Raise after of the current regime (v1.9.8).
+
+        Tried on every update and decision until the battery or cluster is
+        there; marked in the options, then only a switch of Net metering
+        writes it again.
+        """
+        entry = getattr(self, "_entry", None)
+        options = getattr(entry, "options", None)
+        if not isinstance(options, Mapping) or options.get(RAISE_AFTER_SET):
+            return
+        if self._apply_raise_after(self._settings.get_bool(OPT_NET_METERING)):
+            self.hass.config_entries.async_update_entry(
+                entry, options={**options, RAISE_AFTER_SET: True}
+            )
+
+    def _apply_raise_after(self, net_metering: bool) -> bool:
+        """Write Raise after for the regime: 15 s with net metering, 60 s without (v1.9.8).
+
+        True when written (or already right); False while the battery or
+        cluster is not there yet, so the first start tries again later.
+        """
+        settings = self._raise_after_settings()
+        if settings is None or not hasattr(settings, "set"):
+            return False
+        value = RAISE_AFTER_NET_METERING_S if net_metering else RAISE_AFTER_EXPORT_S
+        try:
+            settings.set(OPT_RAISE_AFTER, value)
+        except Exception:  # noqa: BLE001 - a setting must never stop price control
+            _LOGGER.exception("Price Control: could not set Raise after")
+            return False
+        _LOGGER.debug("Raise after set to %s s for %s", value,
+                      "net metering" if net_metering else "no net metering")
+        return True
 
     def _migrate_decision(self) -> bool:
         """Store Price bands in place of "fixed_prices", once (v1.8.2).
@@ -642,6 +700,7 @@ class PriceControl:
         The day plan is worked out in the executor: two days of quarters take
         tens of milliseconds, too long for the event loop on a small machine.
         """
+        self._raise_after_first_start()
         if self._settings.get(OPT_PRICE_DECISION) == DECISION_TARIFF:
             self._evaluate_tariff()
             return
@@ -662,10 +721,16 @@ class PriceControl:
         tariff = self.tariff()
         if self.price is None:
             self.import_price = self.export_value = None
+            self.export_without_net_metering = None
         else:
             spot = tariff.spot(self.price)
             self.import_price = round(tariff.import_price(spot), 5)
             self.export_value = round(tariff.export_value(spot), 5)
+            # What an export earns once net metering ends, for the control
+            # cost per regime (v1.9.8).
+            self.export_without_net_metering = round(
+                dataclasses.replace(tariff, net_metering=False).export_value(spot), 5
+            )
         self.price_curve = [
             (
                 period.start,
@@ -727,6 +792,7 @@ class PriceControl:
             self.import_price if s.get_bool(OPT_NET_METERING)
             else round(s.get_float(OPT_FIXED_EXPORT_PRICE), 7)
         )
+        self.export_without_net_metering = round(s.get_float(OPT_FIXED_EXPORT_PRICE), 7)
         sun = self.hass.states.get("sun.sun")
         above = sun is not None and sun.state == "above_horizon"
         sunrise, sunset = self._sun_times(now)

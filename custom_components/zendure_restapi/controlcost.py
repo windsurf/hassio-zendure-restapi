@@ -76,6 +76,11 @@ class CostDay:
     out_of_reach_import_wh: float = 0.0
     out_of_reach_export_wh: float = 0.0
     grid_eur: float = 0.0
+    # The same grid share per regime (v1.9.8): with net metering an exported
+    # kWh earns the import price, so only import counts; without it the
+    # export earns its own price, and the difference to import counts.
+    grid_eur_net_metering: float = 0.0
+    grid_eur_no_net_metering: float = 0.0
     out_of_reach_eur: float = 0.0
     closes: int = 0
     opens: int = 0
@@ -98,6 +103,8 @@ class CostDay:
             "day": self.day,
             "control_error": round(self.control_error, 3),
             "grid": round(self.grid_eur, 3),
+            "grid_net_metering": round(self.grid_eur_net_metering, 3),
+            "grid_no_net_metering": round(self.grid_eur_no_net_metering, 3),
             "relay": round(self.relay_eur, 3),
             "loss": round(self.loss_eur, 3),
             "out_of_reach": round(self.out_of_reach_eur, 3),
@@ -181,6 +188,7 @@ class ControlCost:
         balancing: bool,
         price: float,
         fixed_price: bool,
+        export_price: float | None = None,
     ) -> None:
         """One meter sample: what went over the grid, and what the battery could have taken.
 
@@ -220,6 +228,13 @@ class ControlCost:
         # Export counts at the import price as well: a mistake of the control,
         # and in money from the end of net metering on.
         day.grid_eur += (avoid_imp + avoid_exp) * hours / 1000.0 * price
+        # Per regime (v1.9.8): `export_price` is what an exported kWh earns
+        # without net metering; unknown, it earns nothing.
+        export_value = export_price if export_price is not None else 0.0
+        day.grid_eur_net_metering += avoid_imp * hours / 1000.0 * price
+        day.grid_eur_no_net_metering += (
+            avoid_imp * price + avoid_exp * max(0.0, price - export_value)
+        ) * hours / 1000.0
         day.out_of_reach_eur += (imp - avoid_imp + exp - avoid_exp) * hours / 1000.0 * price
 
     def tracking_sample(self, seconds: float, error_w: float | None) -> None:

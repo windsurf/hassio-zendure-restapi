@@ -338,6 +338,10 @@ class BatteryMeasure:
     # Seconds from a limit write to the first report that showed it, and the
     # reports in which the controller kept its own written value (v1.9.6).
     echo_delays: deque = field(default_factory=lambda: deque(maxlen=ECHO_DELAY_KEEP))
+    # The same time between two bounds (v1.9.8): the last report that did not
+    # show the write yet, and the first that did. Fetched every 10 s, the
+    # first report alone measures the poll, not the device.
+    echo_windows: deque = field(default_factory=lambda: deque(maxlen=ECHO_DELAY_KEEP))
     stale_reports: int = 0
     # Skipped peaks and relay switches (v1.7.4): what Start after held back,
     # and what the battery did switch, today and in total.
@@ -752,6 +756,9 @@ class BatteryMeasure:
             if got is not None and got == pending["value"] and "shown" not in pending and elapsed >= 0:
                 pending["shown"] = elapsed
                 self.echo_delays.append(round(elapsed, 1))
+                self.echo_windows.append((round(pending.get("before", 0.0), 1), round(elapsed, 1)))
+            elif "shown" not in pending and elapsed >= 0:
+                pending["before"] = max(pending.get("before", 0.0), elapsed)
             if elapsed < ECHO_SETTLE:
                 continue
             del self._echo[key]
@@ -771,16 +778,30 @@ class BatteryMeasure:
         """A report fetched too soon after an own write; the own value was kept (v1.9.6)."""
         self.stale_reports += 1
 
-    @property
-    def echo_delay(self) -> float | None:
-        """Median seconds from a limit write to the first report that showed it."""
-        if not self.echo_delays:
+    @staticmethod
+    def _median(values: list[float]) -> float | None:
+        if not values:
             return None
-        values = sorted(self.echo_delays)
+        values = sorted(values)
         middle = len(values) // 2
         if len(values) % 2:
             return values[middle]
         return round((values[middle - 1] + values[middle]) / 2, 1)
+
+    @property
+    def echo_delay(self) -> float | None:
+        """Median seconds until a report showed a write: the middle of its two bounds (v1.9.8)."""
+        if self.echo_windows:
+            return self._median([round((low + high) / 2, 1) for low, high in self.echo_windows])
+        return self._median(list(self.echo_delays))
+
+    @property
+    def echo_delay_bounds(self) -> tuple[float | None, float | None]:
+        """Median lower and upper bound: the last report without the write, the first with it (v1.9.8)."""
+        if not self.echo_windows:
+            return None, None
+        return (self._median([low for low, _ in self.echo_windows]),
+                self._median([high for _, high in self.echo_windows]))
 
     @property
     def lost_writes(self) -> int:
@@ -953,6 +974,7 @@ class BatteryMeasure:
             "writes": self.writes,
             "lost_recent": list(self.lost_recent),
             "echo_delays": list(self.echo_delays),
+            "echo_windows": [list(w) for w in self.echo_windows],
             "stale_reports": self.stale_reports,
             "switching": self.switching,
             "margin": self.margin.to_dict() if self.margin else None,
@@ -1007,6 +1029,13 @@ class BatteryMeasure:
         delays = data.get("echo_delays")
         self.echo_delays = deque(
             [float(v) for v in delays if isinstance(v, (int, float))] if isinstance(delays, list) else [],
+            maxlen=ECHO_DELAY_KEEP,
+        )
+        windows = data.get("echo_windows")
+        self.echo_windows = deque(
+            [(float(w[0]), float(w[1])) for w in windows
+             if isinstance(w, (list, tuple)) and len(w) == 2
+             and all(isinstance(v, (int, float)) for v in w)] if isinstance(windows, list) else [],
             maxlen=ECHO_DELAY_KEEP,
         )
         try:

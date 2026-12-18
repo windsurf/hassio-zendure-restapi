@@ -1,7 +1,7 @@
 """Constants for the Zendure RestAPI integration."""
 
 DOMAIN = "zendure_restapi"
-INTEGRATION_VERSION = "1.9.7"
+INTEGRATION_VERSION = "1.9.8"
 MANUFACTURER = "Zendure"
 
 # ── Config entry keys ────────────────────────────────────────────────────
@@ -728,6 +728,14 @@ RAMP_WAIT_S = 6
 # Entering a smart mode is no peak: a first turn within this many seconds of
 # the entry waits TURN_AFTER_S, not Raise after (v1.9.7).
 ENTRY_TURN_S = 30
+# Raise after per regime (v1.9.8). With net metering an exported kWh is worth
+# an imported one and following a peak costs nothing; without it, battery
+# energy that reaches the grid after a peak is sold cheap, so a discharge
+# waits longer before it follows a rise. Price Control writes the value into
+# Raise after when Net metering is switched, and once on the first start.
+RAISE_AFTER_NET_METERING_S = 15
+RAISE_AFTER_EXPORT_S = 60
+RAISE_AFTER_SET = "raise_after_regime_set"
 # Keep converter ready (v1.9.5): a direction at the floor turns to the other
 # one once the grid has asked for that one past its start threshold this long.
 # Measured on a 3000 W battery: a turn at the floor keeps the relay closed
