@@ -145,11 +145,13 @@ def test_off_never_turns_at_the_floor(monkeypatch):
     assert data["inputLimit"] == 0
 
 
-def test_a_cluster_member_keeps_the_old_behaviour(monkeypatch):
+def test_in_a_cluster_only_the_primary_holds_the_floor(monkeypatch):
     c, _, _ = battery(monkeypatch, **ON)
     assert c._keep_ready() is True
     c.settings.coordinated = True
-    assert c._keep_ready() is False
+    assert c._keep_ready() is False, "a secondary, or a battery charged to its floor (v1.9.9)"
+    c.settings.role = "primary"
+    assert c._keep_ready() is True
 
 
 def test_an_empty_battery_with_a_discharge_limit_is_rest_at_the_entry(monkeypatch):

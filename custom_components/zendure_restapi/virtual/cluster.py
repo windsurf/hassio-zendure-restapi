@@ -64,6 +64,7 @@ from ..const import (
     OPT_START_CHARGE_AT,
     OPT_START_DISCHARGE_AT,
     OPT_START_AFTER,
+    OPT_KEEP_READY,
     OPT_RAISE_AFTER,
     OPT_SOFT_START_ABOVE,
     OPT_SOFT_START_AFTER,
@@ -131,7 +132,7 @@ VIRTUAL_RESET_KEYS = (
     OPT_OPERATION_MODE, OPT_CHARGE_BUFFER, OPT_DISCHARGE_BUFFER,
     OPT_START_DISCHARGE_AT, OPT_START_CHARGE_AT,
     OPT_STOP_DISCHARGE_BELOW, OPT_STOP_CHARGE_BELOW, OPT_STOP_AFTER, OPT_START_AFTER,
-    OPT_RAISE_AFTER, OPT_SOFT_START_AFTER, OPT_SOFT_START_ABOVE,
+    OPT_RAISE_AFTER, OPT_SOFT_START_AFTER, OPT_SOFT_START_ABOVE, OPT_KEEP_READY,
     OPT_CONCENTRATE_BELOW, OPT_REDISTRIBUTE, OPT_SOC_BALANCE,
     OPT_CLONES, OPT_LOAD_FACTOR,
     OPT_SOC_OFFSET_1, OPT_SOC_OFFSET_2, OPT_SOC_OFFSET_3,
@@ -464,6 +465,9 @@ class VirtualCluster:
 
             def _on_update(c: Clone = clone) -> None:
                 c.controller.observe()
+                # A copy shows a new limit late too: a report fetched too soon
+                # after an own write keeps that write, as on a battery (v1.9.9).
+                c.controller.keep_own_writes()
                 self.hass.async_create_task(c.controller.async_run())
 
             clone.unsub = clone.coordinator.async_add_listener(_on_update)

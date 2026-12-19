@@ -85,9 +85,10 @@ On the device *Virtual cluster*, and per copy on the copy's own device (*Virtual
 | Raise after | 0–120 s (v1.8.3) | 15 s | as on a battery: a running discharge of a copy goes up for a rise of more than the margin only once it has lasted this long; every copy follows this value |
 | Soft start after | 0–30 s (v1.9.3) | 10 s | as on a battery: from standstill a demand without a jump starts after this instead of *Start after*, 0 = off; every copy follows this value |
 | Soft start above | 0–500 W (v1.9.3) | 100 W | as on a battery: the soft start only for a demand that stayed at least this during the wait; every copy follows this value |
+| Keep converter ready | switch (v1.9.9) | on | as on the [cluster](cluster.md#entities): the primary copy holds 30 W with nothing to do and turns at those 30 W; the other copies go to 0 W without an order |
 | Concentrate below, SoC balance, Redistribute every | as on the cluster | 300 W, 15 points (v1.8.5), 30 s | |
 | Rebuild dashboard | button, and since v1.7.3 a tick under *Configure* | | builds *Virtual Cluster* again |
-| Reset settings | tick under *Configure* (v1.7.3), not stored | | every setting above and on the copies back to its default: Copies 3, Load factor 1, the offsets, response times and Max share of the table, Operation mode *Follow source*, buffers, start thresholds, stop limits, *Stop after*, *Start after*, *Raise after*, *Soft start after* and *Soft start above*, *Concentrate below* and *Redistribute every*; your battery and Price Control are not touched; the copies keep running, tick *Reset copies* as well to start them with the new offsets |
+| Reset settings | tick under *Configure* (v1.7.3), not stored | | every setting above and on the copies back to its default: Copies 3, Load factor 1, the offsets, response times and Max share of the table, Operation mode *Follow source*, buffers, start thresholds, stop limits, *Stop after*, *Start after*, *Raise after*, *Soft start after* and *Soft start above*, *Keep converter ready* (v1.9.9), *Concentrate below* and *Redistribute every*; your battery and Price Control are not touched; the copies keep running, tick *Reset copies* as well to start them with the new offsets |
 
 Since v1.7.3 neither is a tile on the dashboard (and *Reset settings*, next to them, is a tick only): *Reset* and *Rebuild dashboard* are ticks under *Configure* on the Virtual cluster's entry, a deliberate step rather than a tap away. The two buttons remain as entities, for an automation of your own.
 
@@ -97,7 +98,7 @@ Since v1.7.3 neither is a tile on the dashboard (and *Reset settings*, next to t
 
 ## Entities
 
-**Virtual cluster:** the settings above, and Status, Battery power, State of charge (*Group power* and *Group state of charge* until v1.7.2; ids `sensor.virtual_cluster_battery_power` and `sensor.virtual_cluster_state_of_charge`), Batteries taking part — as on the [cluster](cluster.md#entities). **Trace recording** (`switch.virtual_cluster_trace_recording`, v1.7.5): one CSV row per decision with each copy's role, limits, power, state of charge and status, plus the house load, the real meter, the virtual P1 and the Load factor; the only trace of the copies. See [The cluster trace](../README2.md#the-cluster-trace).
+**Virtual cluster:** the settings above, and Status, Battery power, State of charge (*Group power* and *Group state of charge* until v1.7.2; ids `sensor.virtual_cluster_battery_power` and `sensor.virtual_cluster_state_of_charge`), Batteries taking part, *Control cost* (v1.9.9) — as on the [cluster](cluster.md#entities). A copy keeps its own write against a report fetched too soon, as a battery does (v1.9.9). **Trace recording** (`switch.virtual_cluster_trace_recording`, v1.7.5): one CSV row per decision with each copy's role, limits, power, state of charge and status, plus the house load, the real meter, the virtual P1 and the Load factor; the only trace of the copies. See [The cluster trace](../README2.md#the-cluster-trace).
 
 **Virtual P1 meter** (model marked *(simulated)*):
 

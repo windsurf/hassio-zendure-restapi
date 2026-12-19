@@ -37,6 +37,7 @@ from homeassistant.helpers.device_registry import DeviceInfo
 from ..const import (
     DOMAIN,
     OPT_CLONES,
+    OPT_KEEP_READY,
     OPT_LOAD_FACTOR,
     OPT_MAX_SHARE_CLONES,
     MAX_SHARE_LIMIT,
@@ -53,6 +54,8 @@ from ..const import (
 )
 from ..cluster_entities import (
     CLUSTER_NUMBERS,
+    CONTROL_COST_DESCRIPTION,
+    KEEP_READY_DESCRIPTION,
     REBUILD_DESCRIPTION,
     RebuildButton,
     MEMBERS_DESCRIPTION,
@@ -64,7 +67,9 @@ from ..cluster_entities import (
     ClusterEntity,
     ClusterNumber,
     ClusterSelect,
+    ClusterControlCost,
     ClusterStatus,
+    ClusterSwitch,
     ClusterTraceSwitch,
     ClusterValue,
 )
@@ -185,10 +190,15 @@ def virtual_entities(platform: Platform, hass: HomeAssistant, entry: ConfigEntry
     elif platform == Platform.BUTTON:
         entities = [ResetButton(entry, vc, RESET_DESCRIPTION), RebuildButton(entry, vc, REBUILD_DESCRIPTION)]
     elif platform == Platform.SWITCH:
-        entities = [ClusterTraceSwitch(entry, vc, TRACE_DESCRIPTION, vc.cluster.trace)]
+        entities = [
+            ClusterTraceSwitch(entry, vc, TRACE_DESCRIPTION, vc.cluster.trace),
+            # v1.9.9: the floor on the primary copy, as on a battery cluster.
+            ClusterSwitch(entry, vc, KEEP_READY_DESCRIPTION, vc.settings, OPT_KEEP_READY),
+        ]
     elif platform == Platform.SENSOR:
         entities = [
             ClusterStatus(entry, vc, STATUS_DESCRIPTION),
+            ClusterControlCost(entry, vc, CONTROL_COST_DESCRIPTION),
             ClusterValue(entry, vc, POWER_DESCRIPTION, lambda f: f.group_power, step=50),
             ClusterValue(entry, vc, SOC_DESCRIPTION, lambda f: f.group_soc, {"spread": lambda f: f.soc_spread}, step=0.5),
             ClusterValue(

@@ -43,6 +43,7 @@ from .const import (
     OPT_CHARGE_BUFFER,
     OPT_CONCENTRATE_BELOW,
     OPT_DISCHARGE_BUFFER,
+    OPT_KEEP_READY,
     OPT_METER_SOURCE,
     OPT_OPERATION_MODE,
     OPT_RAISE_AFTER,
@@ -175,6 +176,23 @@ REBUILD_DESCRIPTION = ButtonEntityDescription(
 # the unique ids, stay; migrate_group_ids() moves the entity ids once.
 GROUP_ID_TAILS = {"_group_power": "_battery_power", "_group_state_of_charge": "_state_of_charge"}
 
+# Keep converter ready of the group (v1.9.9): the same key, and so the same
+# name in every language, as on a battery. The primary holds the floor with it;
+# the secondaries go to 0 W without an order, as before.
+KEEP_READY_DESCRIPTION = SwitchEntityDescription(
+    key="keep_ready",
+    name="Keep converter ready",
+    icon="mdi:power-plug-battery-outline",
+    entity_category=EntityCategory.CONFIG,
+)
+
+# Control cost of the group (v1.9.9): the same key as on a battery; its
+# batteries added up.
+CONTROL_COST_DESCRIPTION = SensorEntityDescription(
+    key="control_cost", name="Control cost", state_class=SensorStateClass.MEASUREMENT,
+    icon="mdi:cash-clock",
+)
+
 MEMBERS_DESCRIPTION = SensorEntityDescription(
     key="members", name="Batteries taking part", state_class=SensorStateClass.MEASUREMENT,
     icon="mdi:battery-sync-outline",
@@ -192,10 +210,14 @@ def cluster_entities(platform: Platform, hass: HomeAssistant, entry: ConfigEntry
     if platform == Platform.BUTTON:
         return [RebuildButton(entry, cluster, REBUILD_DESCRIPTION)]
     if platform == Platform.SWITCH:
-        return [ClusterTraceSwitch(entry, cluster, TRACE_DESCRIPTION, cluster.trace)]
+        return [
+            ClusterTraceSwitch(entry, cluster, TRACE_DESCRIPTION, cluster.trace),
+            ClusterSwitch(entry, cluster, KEEP_READY_DESCRIPTION, settings, OPT_KEEP_READY),
+        ]
     if platform == Platform.SENSOR:
         return [
             ClusterStatus(entry, cluster, STATUS_DESCRIPTION),
+            ClusterControlCost(entry, cluster, CONTROL_COST_DESCRIPTION),
             ClusterValue(entry, cluster, POWER_DESCRIPTION, lambda f: f.group_power, step=50),
             ClusterValue(entry, cluster, SOC_DESCRIPTION, lambda f: f.group_soc, {"spread": lambda f: f.soc_spread}, step=0.5),
             ClusterValue(
@@ -284,6 +306,22 @@ class ClusterNumber(_Setting, NumberEntity):
         self.async_write_ha_state()
 
 
+class ClusterSwitch(_Setting, SwitchEntity):
+    """A setting of the group that is on or off (v1.9.9)."""
+
+    @property
+    def is_on(self) -> bool:
+        return self._settings.get(self._key) is True
+
+    async def async_turn_on(self, **kwargs: Any) -> None:
+        self._settings.set(self._key, True)
+        self.async_write_ha_state()
+
+    async def async_turn_off(self, **kwargs: Any) -> None:
+        self._settings.set(self._key, False)
+        self.async_write_ha_state()
+
+
 class ClusterStatus(ClusterEntity, SensorEntity):
     """What the group does, with the role and limit per battery as attributes.
 
@@ -338,6 +376,104 @@ def peak_totals(cluster: Any) -> dict[str, int]:
         for key in keys:
             totals[key] += int(summary.get(key, 0))
     return totals
+
+
+# The figures of Control cost that add up over the batteries (v1.9.9).
+CONTROL_COST_SUMS = (
+    "control_error", "grid", "grid_net_metering", "grid_no_net_metering", "relay", "loss",
+    "out_of_reach", "total", "avoidable_import_wh", "avoidable_export_wh", "out_of_reach_import_wh",
+    "out_of_reach_export_wh", "relay_closes", "relay_opens", "relay_flips", "converter_on_h", "loss_wh",
+    "stop_spikes", "floor_drops",
+)
+
+
+def _add_up(days: list[dict[str, Any]]) -> dict[str, Any] | None:
+    if not days:
+        return None
+    out: dict[str, Any] = {"day": next((d.get("day") for d in days if d.get("day")), None)}
+    for key in CONTROL_COST_SUMS:
+        values = [d.get(key) for d in days if isinstance(d.get(key), (int, float))]
+        if not values:
+            continue
+        total = sum(values)
+        out[key] = total if all(isinstance(v, int) for v in values) else round(total, 3)
+    return out
+
+
+def control_cost_totals(cluster: Any) -> dict[str, Any]:
+    """Control cost of the group: its batteries added up, today and yesterday (v1.9.9).
+
+    The grid share is sampled by the battery that runs the loop, the primary;
+    a secondary adds its relay closes and conversion loss, which count as
+    control while the cluster steers in a smart mode.
+    """
+    runtime = getattr(cluster, "cluster", cluster)
+    members = getattr(runtime, "members", None) or {}
+    today: list[dict[str, Any]] = []
+    yesterday: list[dict[str, Any]] = []
+    batteries: list[dict[str, Any]] = []
+    for member in members.values():
+        measure = getattr(getattr(member, "controller", None), "measure", None)
+        control = getattr(measure, "control", None)
+        if control is None:
+            continue
+        day = control.today.summary() if control.today is not None else None
+        if day:
+            today.append(day)
+            batteries.append({
+                "name": getattr(member, "name", None),
+                "control_error": day.get("control_error"),
+                "relay_closes": day.get("relay_closes"),
+            })
+        if isinstance(control.yesterday, dict):
+            yesterday.append(control.yesterday)
+    summed = _add_up(today) or {}
+    return {**summed, "batteries": batteries, "yesterday": _add_up(yesterday)}
+
+
+class ClusterControlCost(ClusterEntity, SensorEntity):
+    """Control cost of the group, in the currency of Home Assistant (v1.9.9)."""
+
+    _unrecorded_attributes = frozenset({"batteries", "yesterday"})
+
+    def __init__(self, entry, cluster, description) -> None:
+        super().__init__(entry, cluster, description)
+        self._gate = WriteGate(0.001, WRITE_INTERVAL)
+
+    @property
+    def native_unit_of_measurement(self) -> str | None:
+        return getattr(getattr(self.hass, "config", None), "currency", None)
+
+    def _value(self) -> float | None:
+        totals = control_cost_totals(self._cluster)
+        value = totals.get("control_error")
+        return None if value is None else round(float(value), 3) + 0.0
+
+    def _due(self) -> bool:
+        value = self._value()
+        available = value is not None
+        now = time.monotonic()
+        if self._gate.due(value, available, now):
+            self._gate.mark(value, available, now)
+            return True
+        return False
+
+    @property
+    def available(self) -> bool:
+        return self._value() is not None
+
+    @property
+    def native_value(self) -> Any:
+        return self._value()
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        return {
+            **control_cost_totals(self._cluster),
+            "basis": "the batteries of the cluster added up: the grid share sampled by the primary, which runs "
+                     "the loop; relay closes and conversion loss of every battery, of a secondary too while the "
+                     "cluster steers in a smart mode",
+        }
 
 
 def usage_totals(cluster: Any) -> dict[str, Any]:

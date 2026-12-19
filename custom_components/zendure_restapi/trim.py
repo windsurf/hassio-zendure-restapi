@@ -46,6 +46,7 @@ from .const import (
     TURN_AFTER_S,
 )
 from .control_util import _clamp
+from .settings import ROLE_PRIMARY
 
 # The controller's own logger, so log settings for it keep covering these lines.
 _LOGGER = logging.getLogger(__package__ + ".controller")
@@ -61,11 +62,15 @@ class TrimMixin:
     def _keep_ready(self) -> bool:
         """Whether a direction with nothing to do holds the floor instead of ending (v1.9.5).
 
-        Only a battery that steers on its own: in a battery cluster and a
-        Virtual cluster the group decides, and that stays as it was.
+        In a battery cluster and a Virtual cluster only the primary holds it,
+        with the cluster's own switch (v1.9.9): it runs the same loop as a
+        battery on its own. A secondary holds what the group gives it and goes
+        to 0 W without an order, as before; so does a battery the group
+        charges to its floor.
         """
         if getattr(self.settings, "coordinated", False) is True:
-            return False
+            if getattr(self.settings, "role", None) != ROLE_PRIMARY:
+                return False
         return self.settings.get(OPT_KEEP_READY) is True
 
     async def _turn_at_floor(self, data: dict, running: str, grid: float) -> bool:

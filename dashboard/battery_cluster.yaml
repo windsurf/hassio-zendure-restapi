@@ -1,5 +1,5 @@
 # ============================================================
-# BATTERY CLUSTER DASHBOARD - v1.9.8
+# BATTERY CLUSTER DASHBOARD - v1.9.9
 # ============================================================
 #
 # The dashboard "Cluster" as the integration builds it for a
@@ -125,6 +125,11 @@ views:
       name:
         type: entity
       icon: mdi:record-rec
+    - type: tile
+      entity: sensor.battery_cluster_control_cost
+      name:
+        type: entity
+      icon: mdi:cash-clock
   - type: grid
     column_span: 2
     cards:
@@ -215,6 +220,15 @@ views:
       grid_options:
         columns: 12
         rows: 2
+    - type: tile
+      entity: switch.battery_cluster_keep_converter_ready
+      name:
+        type: entity
+      icon: mdi:power-plug-battery-outline
+      vertical: false
+      features_position: bottom
+      features:
+      - type: toggle
     - type: tile
       entity: number.battery_cluster_charge_buffer
       name:

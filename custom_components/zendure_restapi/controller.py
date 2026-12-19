@@ -122,7 +122,7 @@ from .coordinator import RESTART_KEYS, ZendureCoordinator
 from .measure import BatteryMeasure, Sample
 from .p1meter import ExternalMeter
 from .registry import pack_model
-from .settings import SettingsView, ZendureSettings
+from .settings import ROLE_SECONDARY, SettingsView, ZendureSettings
 from .trace import ZendureTrace
 # Names the controller module has always offered, kept for code and tests
 # that read them from here after the split (v1.8.8).
@@ -569,7 +569,9 @@ class ZendureController(TrimMixin, ProtectionMixin, LowDemandMixin):
             self.measure.battery_sample(sample)
             price, _ = self._cost_price()
             mode = self.settings.get(OPT_OPERATION_MODE)
-            balancing = self._smart_active and mode in (MODE_SMART_MATCHING, MODE_SMART_CHARGE, MODE_SMART_DISCHARGE)
+            balancing = (
+                self._smart_active and mode in (MODE_SMART_MATCHING, MODE_SMART_CHARGE, MODE_SMART_DISCHARGE)
+            ) or self._group_balancing()
             own = max(_as_int(data.get("inputLimit")) or 0, _as_int(data.get("outputLimit")) or 0)
             status = _as_int(data.get("acStatus"))
             self.measure.control.battery_sample(
@@ -594,6 +596,22 @@ class ZendureController(TrimMixin, ProtectionMixin, LowDemandMixin):
         ):
             self._measure_saved_at = now
             self.coordinator.hass.async_create_task(self.async_save_measure())
+
+    def _group_balancing(self) -> bool:
+        """A secondary while its cluster steers in a smart mode (v1.9.9).
+
+        Its relay closes and conversion loss follow from the group's split,
+        so they count as control cost, not as out of reach. Its grid share is
+        the primary's: only the battery that runs the loop samples the meter.
+        """
+        settings = self.settings
+        if not getattr(settings, "coordinated", False) or getattr(settings, "role", None) != ROLE_SECONDARY:
+            return False
+        group = getattr(settings, "group", None)
+        try:
+            return group is not None and group.get(OPT_OPERATION_MODE) in SMART_MODES
+        except Exception:  # noqa: BLE001 - measuring must never stop the poll
+            return False
 
     def _prices(self) -> Any:
         """Prices from the price control entry of this battery, if there is one."""

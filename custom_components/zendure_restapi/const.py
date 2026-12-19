@@ -1,7 +1,7 @@
 """Constants for the Zendure RestAPI integration."""
 
 DOMAIN = "zendure_restapi"
-INTEGRATION_VERSION = "1.9.8"
+INTEGRATION_VERSION = "1.9.9"
 MANUFACTURER = "Zendure"
 
 # ── Config entry keys ────────────────────────────────────────────────────
@@ -432,6 +432,8 @@ COORDINATED_KEYS = frozenset({
     "raise_after",
     # v1.9.3: the soft start, as Start after, from the cluster.
     "soft_start_after", "soft_start_above",
+    # v1.9.9: Keep converter ready, as Raise after, from the cluster.
+    "keep_ready",
     "meter_source", "external_meter",
 })
 

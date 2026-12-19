@@ -19,8 +19,9 @@ from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.event import async_track_time_interval
 from homeassistant.util import dt as dt_util
 
+from ..const import RAMP_STEP_W
 from ..trace import ZendureTrace, cluster_columns
-from .contract import NONE, ROLE_SECONDARY, SMART, GroupSettings, Member, Reading
+from .contract import DISCHARGE, NONE, ROLE_SECONDARY, SMART, GroupSettings, Member, Reading
 from .group import Decision, Distributor
 
 _LOGGER = logging.getLogger(__name__)
@@ -117,6 +118,7 @@ class ClusterCoordinator:
             if decision.status == "idle" and not any(m.taking_part() for m in self.members.values()):
                 decision.reason = "no battery taking part"
             self.readings, self.grid, self.decision = readings, grid, decision
+            self._mark_ramp_down(decision)
             for key, role in decision.roles.items():
                 self.members[key].set_role(role.role, role.direction, role.limit)
             first = True
@@ -139,6 +141,31 @@ class ClusterCoordinator:
             self._busy = False
         await self._record()
         self._on_update()
+
+    def _mark_ramp_down(self, decision: Decision) -> None:
+        """A secondary lowered by RAMP_STEP_W or more: its ramp-down is no surplus (v1.9.9).
+
+        A battery takes 2 to 3 s to follow a lower discharge limit and exports
+        until then. On a battery on its own that export is its own step down,
+        and it does not turn to charging for it; in a cluster the step is a
+        secondary's, and the primary sees the export. The primary gets the same
+        mark, so it does not turn to charging at the floor for it either.
+        """
+        primary = self.members.get(self.distributor.primary or "")
+        if primary is None:
+            return
+        for key, role in decision.roles.items():
+            member = self.members.get(key)
+            if member is None or member is primary:
+                continue
+            controller = getattr(member, "controller", None)
+            if controller is None or getattr(controller, "follow_direction", NONE) != DISCHARGE:
+                continue
+            before = int(getattr(controller, "follow_limit", 0) or 0)
+            after = int(role.limit) if role.direction == DISCHARGE else 0
+            if before - after >= RAMP_STEP_W:
+                primary.controller._ramp_down_at = dt_util.utcnow()
+                return
 
     # ── Trace recording (v1.7.5) ─────────────────────────────────────
 
