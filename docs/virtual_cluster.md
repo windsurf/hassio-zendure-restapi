@@ -24,6 +24,10 @@ battery ───┘   (P1 + battery power)     Virtual cluster
 6. [Using it](#using-it)
 7. [What it does not test](#what-it-does-not-test)
 
+---
+
+<a id="how-a-copy-works"></a>
+
 ## How a copy works
 
 Each copy is this integration's own controller — mode loop, trim loop, hold after a direction change, SOC bounds, measured diagnostics — on a model of the device instead of the network. It starts with your battery's settings: maxima, minimum and maximum SOC, buffers, thresholds, trim strength, everything you tuned.
@@ -55,6 +59,10 @@ Since v1.7.2 the copies follow your battery's state of charge in step. Measured 
 
 It is computed on every sample your battery's own trim loop gets, so it is as fast as your real meter. Your battery's power comes from its last poll: for up to one poll after your battery changes its power, the house load is off by that change. Since v1.8.7 the *House load* sensor counts these phantom peaks: a jump of 300 W or more while your battery's reading stayed the same, taken back by its next reading within 15 s. The attributes `phantom_peaks_today`, `phantom_peaks` and `phantom_wh_today` show how often it happens and how much energy it is; the copies are not corrected for it.
 
+---
+
+<a id="setting-up"></a>
+
 ## Setting up
 
 *Settings → Devices & services → Add integration → Zendure RestAPI → Virtual cluster (simulated).*
@@ -66,6 +74,10 @@ Choose the battery to copy. That is all: the Virtual cluster appears with three 
 One Virtual cluster at a time. It can exist next to a real battery cluster. Delete it like any entry; its devices and entities go with it, and the dashboard *Virtual Cluster* when no cluster is left.
 
 **Your battery steered by something else.** When this integration only monitors your battery — Operation mode `standby`, and your own automation or a HEMS sets the limits — `follow_source` runs the copies in standby too. Choose a mode for the Virtual cluster yourself, `smart_matching` for instance: the copies then regulate on the virtual P1 while your battery carries on as before.
+
+---
+
+<a id="settings"></a>
 
 ## Settings
 
@@ -96,6 +108,10 @@ Since v1.7.3 neither is a tile on the dashboard (and *Reset settings*, next to t
 
 **Names since v1.7.3.** A copy is *Virtual copy n* whatever the model you copy, so its entity ids stay the same when you copy another battery; until v1.7.2 it was *Virtual Mix n*, or *Virtual battery n* for a model without "Mix", and its ids move once from `…virtual_mix_n_…` to `…virtual_copy_n_…`. Copy 1 with its offsets at 0 is the twin of your battery. The three settings of a copy moved from the device *Virtual cluster* to the copy's own device and lost "clone n" from their name; *Response offset* is now *Extra response time*, as the dashboard always called it. On an existing installation the entity ids move once, history included: `number.virtual_cluster_soc_offset_clone_2` → `number.virtual_copy_2_soc_offset`, `number.virtual_cluster_response_offset_clone_2` → `number.virtual_mix_2_extra_response_time`, `number.virtual_cluster_max_share_clone_2` → `number.virtual_mix_2_max_share`, `number.virtual_cluster_clones` → `number.virtual_cluster_copies`. An id you renamed yourself stays. Press *Rebuild dashboard* afterwards. With fewer copies, the settings of a copy that goes are removed with it; their values are kept for when it comes back.
 
+---
+
+<a id="entities"></a>
+
 ## Entities
 
 **Virtual cluster:** the settings above, and Status, Battery power, State of charge (*Group power* and *Group state of charge* until v1.7.2; ids `sensor.virtual_cluster_battery_power` and `sensor.virtual_cluster_state_of_charge`), Batteries taking part, *Control cost* (v1.9.9) — as on the [cluster](cluster.md#entities). A copy keeps its own write against a report fetched too soon, as a battery does (v1.9.9). **Trace recording** (`switch.virtual_cluster_trace_recording`, v1.7.5): one CSV row per decision with each copy's role, limits, power, state of charge and status, plus the house load, the real meter, the virtual P1 and the Load factor; the only trace of the copies. See [The cluster trace](../README2.md#the-cluster-trace).
@@ -111,6 +127,10 @@ Since v1.7.3 neither is a tile on the dashboard (and *Reset settings*, next to t
 Until v1.7.2 these were *Power* and *Real grid*, and *Load factor* was a sensor of its own, a copy of the setting; its entity is removed. The ids move once: `sensor.virtual_p1_meter_power` → `sensor.virtual_p1_meter_grid_power`, `sensor.virtual_p1_meter_real_grid` → `sensor.virtual_p1_meter_real_grid_power`.
 
 **Each copy** (*Virtual copy 1/2/3*, model marked *(simulated)*): State of charge, Battery power, Controller status (with its role and limit, and since v1.7.5 the counters a battery has as entities: `skipped_peaks`, `skipped_peaks_today`, `relay_switches`, `relay_switches_today`, `short_runs_today`), Charge limit, Discharge limit, Response time, and its settings Max share, SoC offset and Extra response time. No energy counters, so the Energy dashboard never sees a battery that does not exist, and no Price Control.
+
+---
+
+<a id="where-the-copies-start"></a>
 
 ## Where the copies start
 
@@ -134,6 +154,10 @@ What happened is on the entities: the cluster status carries `start_soc_real`, `
 
 **Across a restart the copies keep their state (v1.8.2).** In every Operation mode but *Follow source* a restart of Home Assistant or a reload picks up where the copies were: their state of charge (one decimal) and whether a copy had stopped charging or discharging. It is kept in the options of the Virtual cluster, where its settings are kept too: written when a copy changed, checked every 5 minutes and when Home Assistant or the cluster stops; no file of its own, no entity, no history. The time Home Assistant was down is not simulated: the copies go on from where they were. The cluster status then shows `start_soc_real` without `start_centre` and `start_shift`. *Follow source* follows your battery and so starts centred on it, as before. Another number of copies, or a saved state that cannot be read, also starts centred.
 
+---
+
+<a id="dashboard"></a>
+
 ## Dashboard
 
 **Virtual Cluster** (`/virtual-cluster/virtual-cluster`, a dashboard of its own since v1.7.3; until v1.7.2 it shared `/zendure-cluster` with the battery cluster). The tabs: *Cluster* with the house with a battery of its heading (`mdi:home-battery-outline`), *Virtual copy 1*, *2* and *3* with a numbered icon, the name as tooltip. Each copy is called by its device name throughout. A dashboard a Virtual cluster made at `/zendure-cluster` under v1.7.2 is left as it is, edits included; a notification says it can be removed under *Settings → Dashboards*. The first section is headed *Virtual Cluster (simulated)*, like the copies' *Virtual copy n (simulated)*; the sliders of a copy are half a row wide, as elsewhere (v1.7.3). The file `dashboard/virtual_cluster.yaml` is this dashboard for three copies, with the default entity ids and a *Price Control* tab, generated with the integration's own code (since v1.8.0).
@@ -153,6 +177,10 @@ Your own battery gets no tab here: it is no member of the Virtual cluster and ke
 
 Made once. After another number of copies a notification offers *Rebuild dashboard* (the button, or since v1.7.3 a tick under *Configure* on the entry); it replaces this dashboard, edits included, and leaves the battery cluster's alone. It goes when the last Virtual cluster is deleted.
 
+---
+
+<a id="using-it"></a>
+
 ## Using it
 
 1. **Model check first.** Copies 1, Load factor 1, `follow_source`. Copy 1 now does what your battery does: their power should run alongside on the Cluster tab. The difference is how well the model matches your battery — look at it before trusting a cluster result.
@@ -167,6 +195,10 @@ Made once. After another number of copies a notification offers *Rebuild dashboa
 
 The day of a test is not a different day for your battery: its energy, its logger and its daily result are what they would have been.
 
+---
+
+<a id="what-it-does-not-test"></a>
+
 ## What it does not test
 
 - A real inverter holding a fixed limit as a secondary.
@@ -177,4 +209,6 @@ That is for a test with real batteries — see [Testing your setup](cluster.md#t
 
 ---
 
-Part of [Zendure RestAPI for Home Assistant](https://github.com/windsurf/hassio-zendure-restapi), licensed under the [Apache License 2.0](../LICENSE) since v1.7.0 (MIT for v1.6.x and earlier); see [NOTICE](../NOTICE). Zendure and SolarFlow are trademarks of their respective owners; this project is not affiliated with or endorsed by Zendure.
+> **Disclaimer:** Not affiliated with or endorsed by Zendure. Provided as-is, without warranty. Use at your own risk.
+
+Licence: Apache 2.0 since v1.7.0; v1.6.x and earlier under MIT — see [LICENSE](../LICENSE) and [NOTICE](../NOTICE).

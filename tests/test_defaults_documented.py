@@ -22,7 +22,13 @@ from custom_components.zendure_restapi.const import (
 from custom_components.zendure_restapi.number import SETTING_NUMBERS
 from custom_components.zendure_restapi.price_entities import PRICE_NUMBERS
 
-README2 = (Path(__file__).resolve().parent.parent / "README2.md").read_text(encoding="utf-8")
+ROOT = Path(__file__).resolve().parent.parent
+# Since v1.9.11 the two tables are on the pages of Price control and the
+# controller; README2 keeps the rest of the reference.
+README2 = "\n".join(
+    (ROOT / name).read_text(encoding="utf-8")
+    for name in ("README2.md", "docs/price_control.md", "docs/controller.md")
+)
 NUMBER = re.compile(r"[−-]?\d+(?:\.\d+)?")
 
 

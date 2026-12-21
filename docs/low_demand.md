@@ -1,6 +1,6 @@
 # Low demand, short peaks and hunting
 
-How the integration decides when a battery stops and starts at low demand, why it waits on both sides, how it avoids hunting after short peaks, why it runs two control loops instead of one, and where the conversion loss is taken into account. Measured on a SolarFlow 3000 Mix AC+; the reference is [README2](../README2.md#stopping-at-low-demand).
+How the integration decides when a battery stops and starts at low demand, why it waits on both sides, how it avoids hunting after short peaks, why it runs two control loops instead of one, and where the conversion loss is taken into account. Measured on a SolarFlow 3000 Mix AC+; the reference is [README2](controller.md#stopping-at-low-demand).
 
 ## Contents
 
@@ -15,11 +15,19 @@ How the integration decides when a battery stops and starts at low demand, why i
 - [Short peaks and hunting](#short-peaks-and-hunting)
 - [Not flooding the battery](#not-flooding-the-battery)
 
+---
+
+<a id="the-problem-at-low-demand"></a>
+
 ## The problem at low demand
 
 A battery converter has a fixed loss while it runs: about 33 W discharging and about 44 W charging, whatever it delivers, plus a few per cent. At rest, with both limits at 0 and `smartMode` handed back, the 3000 Mix AC+ draws about 5 W. Below a few hundred watts the fixed part dominates: discharging 150 W takes about 187 W from the cells, and charging 50 W brings next to nothing into the pack.
 
 The example house: a night base load between 120 and 150 W, and a boiling-water tap (a Quooker) that reheats on its own at 2.2 kW for about 10 seconds, every 20–30 minutes at night and every 7–25 minutes in the morning. On the 1 Hz P1 reading it is a clean block: +2.2 kW for 9–10 s, then gone. From standstill the battery needs 6 to 15 seconds before it delivers its first watt, so it can never serve such a peak from standstill; every start for one is pure cost.
+
+---
+
+<a id="always-on"></a>
 
 ## Always on
 
@@ -27,11 +35,19 @@ With no stop limit the battery never switches at night. The tap is no problem: t
 
 ![Always on](../images/control_always_on.png)
 
+---
+
+<a id="hysteresis-alone"></a>
+
 ## Hysteresis alone
 
 Stop below a level, start above a higher one, both at once (both timers at 0). Put the band where it matters, just above the base load: stop below 150 W, start at 200 W. Then every reheat of the tap goes above 200 W and starts the battery at once; by the time the battery delivers, the tap is done, the demand is back at 140 W, under 150 W, and it stops again. One useless start-stop cycle per reheat: about 20 a night, and 17 in three morning hours. A band below the base load (say 80/120 W) does not have this problem, but it never stops at night either, so it saves nothing. Inside the band the battery keeps whatever state it has, and a short peak decides that state.
 
 ![Hysteresis alone](../images/control_hysteresis.png)
+
+---
+
+<a id="a-timer-on-both-sides"></a>
 
 ## A timer on both sides
 
@@ -41,6 +57,10 @@ The battery stops only after the demand has stayed under the limit for `Stop aft
 
 So of the three: always on drains the battery at its worst efficiency, hysteresis alone switches on every short peak for nothing, and a timer on both sides rests through the night and lets the short peaks come from the grid. A level is needed for how little is too little, a time for how short is too short.
 
+---
+
+<a id="ready-at-the-floor"></a>
+
 ## Ready at the floor
 
 Since v1.9.5 the timers above guard only a cold start. While a smart mode steers, a battery with nothing to do holds 30 W instead of stopping (*Keep converter ready*, on by default). The reason is the relay: with both limits at 0 W the 3000 Mix AC+ opens it, and the next start takes 5 to 6 s after `Start after`; at 30 W it stays closed, also when the battery turns from charging to discharging at those 30 W, and the battery answers in 2 to 3 s. A turn comes once the grid has asked for the other direction past its start threshold for 3 s.
@@ -48,6 +68,10 @@ Since v1.9.5 the timers above guard only a cold start. While a smart mode steers
 The two directions then behave as the costs ask. A surplus is taken at once: charging goes up from the floor on the next trim step. A peak is left to the grid: discharging goes up only after `Raise after`, so a 10-second tap or the pulse of an oven gets no battery energy and leaves no export behind when it ends. An oven that pulses for half an hour under a cloudy sky no longer starts and stops the battery ten times; it turns at the floor instead, with the relay closed.
 
 The price is the floor itself: some 20 to 45 W of conversion loss while nothing else is asked, which is why the relay still opens when the battery is full or empty and when the Operation mode changes. With *Keep converter ready* off, the stop rule and the timers work as described above.
+
+---
+
+<a id="the-settings-and-their-defaults"></a>
 
 ## The settings and their defaults
 
@@ -63,7 +87,7 @@ The price is the floor itself: some 20 to 45 W of conversion loss while nothing 
 | `Direction change delay` | 10 s | the pause between one direction and the other |
 | `Discharge buffer`, `Charge buffer` | 5 W | the import the loop aims for while it runs |
 
-All buffers, thresholds and waiting times together, with what each holds back: [Buffers and thresholds](../README2.md#buffers-and-thresholds).
+All buffers, thresholds and waiting times together, with what each holds back: [Buffers and thresholds](controller.md#buffers-and-thresholds).
 
 - The threshold for a start is always the larger of the start threshold (`Start discharging at import`, `Start charging at export`) and the stop limit plus a gap: a start below the stop limit would only stop again. The gap (v1.7.6) is a fifth of the stop limit, at least 20 W, so 50 W stops and 70 W starts: a load hovering just above the stop limit no longer starts and stops the battery in turn. That also holds after a restart of Home Assistant, when the controller knows of no stop of its own. With a stop limit of 150 W the battery starts again only above 180 W, so a night base load of 120–150 W stays on the grid until the demand has been above 180 W for `Start after`.
 - A stop writes both limits to 0 in one request; the battery then rests at about 5 W.
@@ -72,7 +96,11 @@ All buffers, thresholds and waiting times together, with what each holds back: [
 - Hysteresis is the same settings with both timers at 0, for example stop below 80 W and start at 120 W. That works in a house without short peaks.
 - All at 0 is how it worked before v1.7.4.
 
+---
+
 <a id="why-50-w-discharging-and-80-w-charging"></a>
+
+<a id="why-50-w-both-ways"></a>
 
 ## Why 50 W both ways
 
@@ -89,6 +117,10 @@ Discharging: cells = 1.027 × AC + 32.9 W, a least-squares fit over 33 still pai
 
 - **Discharging below 50 W** costs in every season: less than two thirds of what leaves the pack reaches the house. 50 W lies under the base load of nearly every house, so a day plan that lets the battery cover the base load is not in the way. Between 50 and 150 W it depends on prices: from 2027 a battery covering a 145 W night load still delivers about 80 % of what it draws, which beats importing at full price while exporting earns little; whether that energy is better kept for the evening peak is a question for a planner, not for a power band. To rest through a quiet night, set the limit just above the base load.
 - **Charging below 50 W** stores next to nothing: at 50 W about 8 % reaches the cells. Between 50 and 80 W it depends on what exporting earns. On a fixed-price contract with feed-in costs an exported kWh earns next to nothing, so even 8 % is worth storing; that is why the default is 50 W. On a dynamic contract from 2027 a kWh charged at 80 W is worth about 0.41 × 0.8 × the import price later, about as much as exporting it now; below that exporting is better, so set *Stop charging below* to 80 W there.
+
+---
+
+<a id="two-loops-instead-of-one"></a>
 
 ## Two loops instead of one
 
@@ -107,6 +139,10 @@ The picture shows one load step, simulated with the measured ramp of a 3000 Mix 
 |---|---|---|---|
 | Two loops (trim every 1 s, poll every 10 s) | 9 | 3.9 Wh | 1.2 Wh |
 | One loop every 5 s | 4 | 5.7 Wh | 3.4 Wh |
+
+---
+
+<a id="short-peaks-and-hunting"></a>
 
 ## Short peaks and hunting
 
@@ -130,11 +166,15 @@ Starting at once bought nothing: the same 24.5 Wh from the grid as not starting 
 
 **By design: cooking comes from the grid.** `Start after` counts continuous demand: every pause starts its time again. A load that pulses with pulses shorter than `Start after` — an induction hob at half power, cycling 10 s on and 10 s off — therefore never starts the battery and comes from the grid as a whole, like the tap. That is deliberate: from standstill the battery is late for every pulse, and each start costs a relay switch and conversion loss that the few watt-hours it could cover do not make up. In smart matching the battery is there to take the solar surplus, and to cover the house where it can do so efficiently; when to discharge for large loads is better left to a day plan or a planner that knows the prices. Set `Start after` lower if you want such a load covered anyway.
 
-**The same choice in the day plan.** Price Control's day plan works the same way: it uses the battery where the invoice gains from it and leaves short peaks, very low demand and large loads outside its blocks to the grid. See [A cherry picker, not a whole-house battery](../README2.md#a-cherry-picker-not-a-whole-house-battery).
+**The same choice in the day plan.** Price Control's day plan works the same way: it uses the battery where the invoice gains from it and leaves short peaks, very low demand and large loads outside its blocks to the grid. See [A cherry picker, not a whole-house battery](price_control.md#a-cherry-picker-not-a-whole-house-battery).
 
 **Seeing it on your own installation.** Three measured diagnostics count what happens: *Skipped peaks*, the starts that `Start after` held back and that never came (per direction, with the energy the grid gave meanwhile and the longest; since v1.8.3 also the rises that `Raise after` held back on a running battery), *Followed peaks*, the peaks of at least 500 W a running battery did follow and came back from within 60 s (v1.8.3), and *Relay switches*, the starts from standstill and changes of direction the battery did make, with the *short* runs that stopped or turned again within 2 minutes. Many short runs mean hunting; with `Start after` they should be rare.
 
 **What a relay switch is here.** The counter follows what this integration writes: a limit above zero after both were at zero, or another `acMode`. The device does not report its relays, so whether each of these is an audible click is not known; a change of direction may well be handled inside the inverter without one. It also differs per model: on one a change of `acMode` is a click, on another it is not. What the device does by itself, such as the small charge it takes at its own lower SOC limit, is not counted, because the integration did not write it. Read the figure as an upper limit and as the number to compare between two settings, not as a count of relay operations. A counter that takes every change of sign in the measured power (as some automations do) counts far more, because the power swings around zero by a few watts while nothing switches.
+
+---
+
+<a id="a-peak-on-a-running-battery"></a>
 
 ## A peak on a running battery
 
@@ -158,6 +198,10 @@ Per peak the battery used to take about 2.7 Wh from the grid and give 2.9 Wh bac
 
 *Followed peaks* shows what is left to chase. With `Raise after` at 0 it counts every peak the battery follows and what it exported after; with 15 s it should stay near zero. Compare the two over a few days on your own installation before you choose.
 
+---
+
+<a id="not-flooding-the-battery"></a>
+
 ## Not flooding the battery
 
 - The trim loop is tied to the meter: it runs once per meter sample, so it can never write faster than the P1 reports.
@@ -169,4 +213,6 @@ Per peak the battery used to take about 2.7 Wh from the grid and give 2.9 Wh bac
 
 ---
 
-Part of [Zendure RestAPI for Home Assistant](https://github.com/windsurf/hassio-zendure-restapi), licensed under the [Apache License 2.0](../LICENSE) since v1.7.0 (MIT for v1.6.x and earlier); see [NOTICE](../NOTICE). Zendure and SolarFlow are trademarks of their respective owners; this project is not affiliated with or endorsed by Zendure.
+> **Disclaimer:** Not affiliated with or endorsed by Zendure. Provided as-is, without warranty. Use at your own risk.
+
+Licence: Apache 2.0 since v1.7.0; v1.6.x and earlier under MIT — see [LICENSE](../LICENSE) and [NOTICE](../NOTICE).

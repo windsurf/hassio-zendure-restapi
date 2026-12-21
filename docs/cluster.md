@@ -22,6 +22,10 @@ Control per phase, limits per phase (fuse protection) and other brands are not i
 8. [Limits of this version](#limits-of-this-version)
 9. [Testing your setup](#testing-your-setup)
 
+---
+
+<a id="what-it-does"></a>
+
 ## What it does
 
 One battery is **primary**: it runs exactly the control loop a single battery runs, on the grid meter and with the buffers and start thresholds of the cluster. The other batteries are **secondary**: each holds a fixed limit in the primary's direction, set by the cluster at most every 30 seconds, and writes nothing else.
@@ -30,12 +34,20 @@ To the primary a secondary's step looks like a step in the house load — a kett
 
 When the house asks little, the primary works alone. Every inverter costs a fixed ~40 W the moment it converts, so two batteries at a few hundred watts each throw that away twice.
 
+---
+
+<a id="before-you-start"></a>
+
 ## Before you start
 
 1. **Every battery as an ordinary battery first.** Add each one with *Zendure battery — start here*, as for a single battery, and check that it reads correctly.
 2. **Zendure's own steering off** on every battery, as described in README2 under *Before you start*.
 3. **A grid meter for the whole connection**: the Zendure P1 meter, an external meter over IP, or a meter from Home Assistant. The cluster steers on one meter for all batteries.
 4. **No second steering.** Not Zendure's own integration, not the HEMS of a Zendure PowerHub, not an automation that sets the Operation mode of the batteries. The cluster sets it.
+
+---
+
+<a id="setting-up"></a>
 
 ## Setting up
 
@@ -72,6 +84,10 @@ The cluster status names the primary and its direction in its reason, for instan
 
 Removing the cluster returns every battery to its own settings, in standby.
 
+---
+
+<a id="how-it-regulates"></a>
+
 ## How it regulates
 
 **Primary.** Runs the single-battery loop: mode loop on every battery poll, trim loop on every meter sample, the hold after a direction change, the SOC bounds and the rest state, all unchanged.
@@ -101,6 +117,10 @@ Removing the cluster returns every battery to its own settings, in standby.
 **A secondary at its SOC bound** stops at once; its share goes to the others at the next split.
 
 **SOC protection in the group.** On a single battery a pack below its own floor (*Minimum SoC*) is charged from the grid until it is above it again. In the group the cluster decides instead: a battery below its floor does not discharge and is not primary in a discharge, but it is not charged from the grid on its own either — that would be one battery charging while the others discharge, on the same connection. It charges with the group when there is surplus. Once every battery taking part is 2 points or more under its floor (v1.8.6; one point under is the device's own drop at rest), none discharges and the cluster charges them all from the grid, each to its floor + 5 points, with its own *SOC protection* select (`direct` by default, v1.7.6; `price_control` since v1.8.1: at the cheapest period within 6 hours of the cluster's own Price Control, directly without one); the cluster status then reads `protecting`. **A primary that cannot serve** the direction needed — full while there is surplus, empty while the house asks — hands over to a battery that can.
+
+---
+
+<a id="entities"></a>
 
 ## Entities
 
@@ -139,7 +159,7 @@ The grid reading itself has no sensor of its own here, as on a battery since v1.
 - Meter source, External meter, buffers and start thresholds of the battery are not used while it takes part; their values are kept.
 - A Price Control entry of a battery in the group writes nothing and shows `paused`. The group can have a Price Control of its own (v1.8.0): see below.
 
-**Price Control for the group** (v1.8.0). Add Price control and choose the cluster instead of a battery. The day plan then plans for the group — the usable and stored energy of the batteries taking part added up, and the power the cluster may ask of each — and Price control writes the cluster's *Operation mode*, which the cluster divides over its batteries. Losses, house load and tariff are the Price Control's own entities, set for the group as a whole. The dashboard gets a *Price Control* tab after *Cluster*, the cluster's plan shows in the chart of the *Cluster* tab and its status in the top row (*Price Control*); a notification offers *Rebuild dashboard* when it is added or removed. See [For a battery cluster or a Virtual cluster](../README2.md#for-a-battery-cluster-or-a-virtual-cluster).
+**Price Control for the group** (v1.8.0). Add Price control and choose the cluster instead of a battery. The day plan then plans for the group — the usable and stored energy of the batteries taking part added up, and the power the cluster may ask of each — and Price control writes the cluster's *Operation mode*, which the cluster divides over its batteries. Losses, house load and tariff are the Price Control's own entities, set for the group as a whole. The dashboard gets a *Price Control* tab after *Cluster*, the cluster's plan shows in the chart of the *Cluster* tab and its status in the top row (*Price Control*); a notification offers *Rebuild dashboard* when it is added or removed. See [For a battery cluster or a Virtual cluster](price_control.md#for-a-battery-cluster-or-a-virtual-cluster).
 
 **History** (v1.8.7). After *Cluster* and *Price Control* the cluster dashboard has a *History* tab: the grid, the group discharging and charging, the group's state of charge and each battery's over 30 minutes, 4 hours, 24 hours and 30 days, in the colours of a battery's own History (grid blue, discharging green, charging red, state of charge purple; each battery's state of charge and its bars in shades of those) and drawn as there: 30 minutes and 4 hours with straight lines through the samples averaged per 10 s and per minute, 24 hours from the statistics per 5 minutes, 30 days as bars of energy charged and discharged per day, one chart per direction with the batteries stacked. A Virtual cluster keeps power per hour over 30 days: its copies have no energy counters. The power axis moves in the same steps as the chart of today and tomorrow, one grid line per 500 W per battery or copy with a label every second line (v1.8.10). Without ApexCharts Card a history graph per span. **PV** (v1.8.0; in *History* since v1.8.7): the chart of today and tomorrow and every span of *History* show the solar power of the batteries as the amber *PV* series of the battery dashboard, from the source each battery uses there: the solar sensor chosen under the battery's **Configure**, otherwise the battery's own PV once it has produced something; with both, the chosen sensor follows as *PV external*, dashed. With more than one source each series carries the battery's name; a sensor chosen for more batteries shows once. Over 30 days a third chart, *PV*, gives the energy per day from the energy sensor of each source. Without any source there is no PV series. Display only: control does not use it. The cluster status carries the group's usage per hour of the day (`charge_share_by_hour`, `discharge_share_by_hour`, `charged_today_kwh`, `discharged_today_kwh`), the batteries' usage profiles added up.
 
@@ -158,6 +178,10 @@ entities:
   - number.battery_cluster_concentrate_below
 ```
 
+---
+
+<a id="reading-the-status"></a>
+
 ## Reading the status
 
 | Status | Meaning |
@@ -169,6 +193,10 @@ entities:
 | `quick` | every battery at its maximum |
 | `meter_stale` | no valid grid reading: secondaries to 0, the primary stops as a single battery would |
 | `idle` | no battery available; the attribute `reason` reads `no battery taking part` when none takes part (all *Take part* off, or no sub-entry). A battery outside the group then steers on its own |
+
+---
+
+<a id="faults-and-what-happens"></a>
 
 ## Faults and what happens
 
@@ -183,6 +211,10 @@ entities:
 | every battery below its own floor | *SOC protection* of the cluster (`direct` by default, v1.7.6): all charge from the grid at full power, each to its floor + 5; status `protecting`. With `price_control` (v1.8.1) at the cheapest period within 6 h of the cluster's own Price Control, directly without one |
 | another controller writes as well | the *Second controller* warning per battery, as in v1.6.2 |
 
+---
+
+<a id="limits-of-this-version"></a>
+
 ## Limits of this version
 
 | In 1.7.x | Later, in a separate product |
@@ -196,6 +228,10 @@ entities:
 | no limits per phase | import/export limit per phase, main fuse, total output cap |
 | Price Control and day plan for the group (v1.8.0); a battery's own Price Control pauses in the group | — |
 
+---
+
+<a id="testing-your-setup"></a>
+
 ## Testing your setup
 
 No second battery yet? A **Virtual cluster** (v1.7.1) runs this cluster on up to three copies of your battery against your real house load, writing nothing real — see [virtual_cluster.md](virtual_cluster.md).
@@ -207,4 +243,6 @@ No second battery yet? A **Virtual cluster** (v1.7.1) runs this cluster on up to
 
 ---
 
-Part of [Zendure RestAPI for Home Assistant](https://github.com/windsurf/hassio-zendure-restapi), licensed under the [Apache License 2.0](../LICENSE) since v1.7.0 (MIT for v1.6.x and earlier); see [NOTICE](../NOTICE). Zendure and SolarFlow are trademarks of their respective owners; this project is not affiliated with or endorsed by Zendure.
+> **Disclaimer:** Not affiliated with or endorsed by Zendure. Provided as-is, without warranty. Use at your own risk.
+
+Licence: Apache 2.0 since v1.7.0; v1.6.x and earlier under MIT — see [LICENSE](../LICENSE) and [NOTICE](../NOTICE).

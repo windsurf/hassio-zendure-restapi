@@ -1,6 +1,6 @@
 # Zendure RestAPI – Home Assistant Integration
 
-[![Zero export](https://img.shields.io/badge/zero-export-2ea44f.svg)](#why-this-integration) [![HACS Default](https://img.shields.io/badge/HACS-Default-41BDF5.svg)](https://hacs.xyz) [![GitHub Release](https://img.shields.io/github/release/windsurf/hassio-zendure-restapi.svg)](https://github.com/windsurf/hassio-zendure-restapi/releases) [![100% local](https://img.shields.io/badge/100%25-local-brightgreen.svg)](#why-this-integration) [![Works with HomeWizard](https://img.shields.io/badge/works%20with-HomeWizard%20P1-1e90ff.svg)](#-supported-meters) [![Dynamic tariffs](https://img.shields.io/badge/dynamic-tariffs-f5a623.svg)](#-price-control) [![Day plan: dynamic programming](https://img.shields.io/badge/day%20plan-dynamic%20programming-8a2be2.svg)](README2.md#why-dynamic-programming)
+[![Zero export](https://img.shields.io/badge/zero-export-2ea44f.svg)](#why-this-integration) [![HACS Default](https://img.shields.io/badge/HACS-Default-41BDF5.svg)](https://hacs.xyz) [![GitHub Release](https://img.shields.io/github/release/windsurf/hassio-zendure-restapi.svg)](https://github.com/windsurf/hassio-zendure-restapi/releases) [![100% local](https://img.shields.io/badge/100%25-local-brightgreen.svg)](#why-this-integration) [![Works with HomeWizard](https://img.shields.io/badge/works%20with-HomeWizard%20P1-1e90ff.svg)](#supported-meters) [![Dynamic tariffs](https://img.shields.io/badge/dynamic-tariffs-f5a623.svg)](#price-control) [![Day plan: dynamic programming](https://img.shields.io/badge/day%20plan-dynamic%20programming-8a2be2.svg)](docs/price_control.md#why-dynamic-programming)
 
 🇳🇱 [Nederlandse versie](README.nl.md) · 🇩🇪 [Deutsche Version](README.de.md)
 
@@ -10,7 +10,7 @@
 
 **⚖️ Zero export? Once a second.** The battery holds your grid connection at zero. A fast loop reads your meter every second and corrects evenly on both sides of zero: what your solar panels would send to the grid goes into the battery, and what the house would take from the grid comes out of it, without swinging from one to the other. Why it pays: a kWh you export earns less than a kWh you import costs — and once net metering ends, exporting can even cost you. Every kWh kept at home is worth the full import price.
 
-**☀️ Fixed-price contract with solar panels? Supported.** No price sensor, no Price Control: `smart_matching` soaks up your solar surplus and gives it back to the house in the evening. When net metering ends (the Netherlands, 2027) and your supplier charges feed-in costs, every kWh you store instead of export is worth almost the full import price. [More](./README2.md#on-a-fixed-price-contract)
+**☀️ Fixed-price contract with solar panels? Supported.** No price sensor, no Price Control: `smart_matching` soaks up your solar surplus and gives it back to the house in the evening. When net metering ends (the Netherlands, 2027) and your supplier charges feed-in costs, every kWh you store instead of export is worth almost the full import price. [More](docs/price_control.md#on-a-fixed-price-contract)
 
 **💶 Dynamic tariff? Built in.** Zonneplan, Tibber, Frank Energie, Vattenfall, Essent or any other supplier: Price Control plans charging and discharging per quarter of an hour over today's and tomorrow's prices, with losses and wear in the sum. Net metering included while it lasts. Switch it on — no automation to write.
 
@@ -20,7 +20,7 @@
 
 *`smart_matching` puts the solar surplus into the battery: it charges at 902 W and the controller keeps the grid within 10 W of zero, steering on the external meter. The integration creates this dashboard for you, with two more views: Price Control and History.*
 
-**Quick start below** · full details in the [Technical reference](#-technical-reference)
+**Quick start below** · full details in the [Technical reference](#technical-reference)
 
 ---
 
@@ -40,6 +40,8 @@
 **🙋 Own a model marked ✅ or 🧪? You are exactly who this project needs.** Install it, and if anything looks off — or if it all just works — open a [New model report](https://github.com/windsurf/hassio-zendure-restapi/issues/new?template=new_model.yml) with the diagnostics download attached. One report is enough to move a model from 🧪 to ✅.
 
 ---
+
+<a id="supported-meters"></a>
 
 ## 🔌 Supported meters
 
@@ -68,14 +70,14 @@ Set it up in one go: **Add integration → Zendure RestAPI → External grid met
 - **100% local.** Talks straight to the battery's own HTTP server on your network. Keeps working when the internet or the Zendure cloud does not.
 - **Zero-export control, once a second.** A fast loop follows your meter every second; a slower one handles direction and safety. Built and tuned on measurements, not guesses.
 - **Seven operation modes** — from hands-off `standby` to `smart_matching`, charge-only, discharge-only, quick charge/discharge and manual. Drive them by hand, from Price Control or from your own automation.
-- **Dynamic tariffs, built in.** Price Control steers the battery on a cheap and an expensive price, on a day plan over the prices of today and tomorrow, or on a fixed tariff by day and night — see [Price control](#-price-control).
+- **Dynamic tariffs, built in.** Price Control steers the battery on a cheap and an expensive price, on a day plan over the prices of today and tomorrow, or on a fixed tariff by day and night — see [Price control](#price-control).
 - **Fixed-price contracts too.** With solar panels and a fixed price, `smart_matching` alone stores the surplus for the evening; no prices needed. Price Control's *Fixed tariff* switches between a day and a night mode by the sun.
 - **Keeps working when the web doesn't.** Control runs locally on your network, without a cloud. Prices can come from EPEX Spot or Nord Pool, which kept working while web services were offline for the PHP2Shell emergency patches, and Price Control holds the last prices it read through an outage (v1.6.9).
 - **Settings are entities.** Every setting survives a restart and can be changed live from the dashboard or an automation. Updates through HACS leave your own configuration alone.
 - **Your own meter.** HomeWizard, YouLess, EcoTracker, Shelly Pro 3EM or Zendure — found on your network or added by IP, read directly once a second, not through a slower Home Assistant sensor. Or any power sensor Home Assistant already has.
 - **Safe by design.** No valid meter reading, no movement: the battery stops. Two batteries never fight over the same meter; each has its own controller, meter choice and price control.
 - **Low standby draw, measured.** Hands the battery back to its low-power state when there is nothing to do: about 5 W instead of 29–36 W (Backup mode `closed`), for every idle hour.
-- **Easy on the hardware.** Frequent adjustments are not written to the battery's permanent memory, so they do not wear it ([how](./README2.md#safety)).
+- **Easy on the hardware.** Frequent adjustments are not written to the battery's permanent memory, so they do not wear it ([how](docs/controller.md#safety)).
 - **Leaves a full battery alone.** At the device's own SOC bounds nothing is ordered into the closed direction: a whole night at 100 % took two limit writes, and the status says why.
 - **Everything visible.** Ready-made dashboard, a controller status that says *why*, charge and discharge efficiency as sensors, and an optional per-second CSV trace for the curious.
 - **Every change measured before release.** Changes to the control loop are replayed against recorded per-second runs first; the measurements and the corrections to Zendure's documentation are public in the technical reference.
@@ -87,7 +89,7 @@ Set it up in one go: **Add integration → Zendure RestAPI → External grid met
 
 **1. Enable the local API and switch Zendure's own control off** — under EN 18031 the API is off by default. In the Zendure app:
 - add **HEMS** — this switches the local API on;
-- on the device page, switch **Add to HEMS** off — so Zendure's own control stays out of the way. Other ways and the app's power settings: [Before you start](./README2.md#-before-you-start).
+- on the device page, switch **Add to HEMS** off — so Zendure's own control stays out of the way. Other ways and the app's power settings: [Before you start](./README2.md#before-you-start).
 
 Then exit the app. Check it from any browser: `http://<battery-ip>/properties/report` should show a result in JSON format: text in braces `{ … }` with `"properties"` in it.
 
@@ -105,13 +107,24 @@ Or by hand: on Home Assistant 2026.11 or later, **Settings → Marketplace**, se
 
 **3. Add your devices** Home Assistant usually finds the battery and the P1 meter by itself under **Settings → Devices & Services**. Otherwise add **Zendure RestAPI**, choose **Zendure battery** (the first option) and enter the IP address. The dashboard **Zendure RestAPI** appears in your sidebar by itself; an existing one is left alone. Set **Operation mode** to `smart_matching` and watch the grid go to zero.
 
-**One controller only.** Switch off whatever else steers the battery: Zendure's own control in the app (ZENKI — *Add to HEMS* off, or *Custom Mode* without rules), another integration, or a Home Assistant automation that sets the battery's mode or limits. Two controllers on one battery undo each other; the integration warns you with the *Second controller* sensor. See [Before you start](./README2.md#-before-you-start).
+**One controller only.** Switch off whatever else steers the battery: Zendure's own control in the app (ZENKI — *Add to HEMS* off, or *Custom Mode* without rules), another integration, or a Home Assistant automation that sets the battery's mode or limits. Two controllers on one battery undo each other; the integration warns you with the *Second controller* sensor. See [Before you start](./README2.md#before-you-start).
 
 **Your meter:** a HomeWizard P1 meter is offered under *Discovered*; click **Add**. Others: **Add integration → Zendure RestAPI → External grid meter over IP**, choose YouLess, EcoTracker, Shelly or Zendure and enter the IP address. A meter that is already in Home Assistant: add it with **Add integration → Zendure RestAPI → External grid meter from Home Assistant**; `auto` then picks it up. A Zendure P1 meter is found as a device of its own and needs nothing more.
 
 ---
 
 <a id="operation-modes"></a>
+
+## 🧭 What you can do
+
+| Your situation | Start with | Read more |
+|---|---|---|
+| Fixed contract, solar panels | *Operation mode* `smart_matching`: the battery stores your surplus and covers the house | [Fixed tariff](./docs/price_control.md#fixed-tariff) |
+| Dynamic contract | *Price Control* with the day plan: charge in the cheapest quarters, discharge in the dearest | [Price control](./docs/price_control.md) |
+| A P1 meter other than Zendure's | an external P1 meter: YouLess, HomeWizard, EcoTracker, Shelly Pro 3EM or a Home Assistant sensor | [An external P1 meter](./README2.md#an-external-p1-meter) |
+| More than one battery | a battery cluster: one primary steers, the others follow | [Battery cluster](./docs/cluster.md) |
+| Your own planner or automation | *Operation mode* from your automation; the integration does the balancing | [Guides](./docs/guides.md) |
+| Something does not look right | the FAQ starts at what you see | [FAQ & Troubleshooting](./docs/faq.md) |
 
 ## 🎛️ Operation modes
 
@@ -126,9 +139,11 @@ The mode names stay the same in every language, so automations and documentation
 | `quick_charge` / `quick_discharge` | Full power, ignoring the meter |
 | `manual` | Follows a fixed setpoint |
 
-**Fixed-price contract with solar panels:** choose `smart_matching` and leave Price Control off; *Stop charging below* and *Stop discharging below* stay at their default of 50 W, so small surpluses and small demand are taken too. Or let Price Control switch by the sun: **Decision** on **Fixed tariff**, `smart_charge_only` by day and `smart_matching` by night ([Fixed tariff](./README2.md#fixed-tariff)). When storing pays: [On a fixed-price contract](./README2.md#on-a-fixed-price-contract).
+**Fixed-price contract with solar panels:** choose `smart_matching` and leave Price Control off; *Stop charging below* and *Stop discharging below* stay at their default of 50 W, so small surpluses and small demand are taken too. Or let Price Control switch by the sun: **Decision** on **Fixed tariff**, `smart_charge_only` by day and `smart_matching` by night ([Fixed tariff](docs/price_control.md#fixed-tariff)). When storing pays: [On a fixed-price contract](docs/price_control.md#on-a-fixed-price-contract).
 
 ---
+
+<a id="price-control"></a>
 
 ## 💶 Price control
 
@@ -144,11 +159,11 @@ Three ways to steer the battery, in a device of its own:
 
 Replayed on 30 days of a real installation, the day plan earned **€ 1.58 a day** — as much as a full home-energy planner on the same days.
 
-**Set it up in four steps:** EPEX Spot (or Nord Pool) and ApexCharts Card from HACS, Price Control with the *Market price* sensor on **Spot price excl. VAT**, **Decision** on **Day plan**, and your own tariff — walk-through in [Setting up spot prices](./README2.md#setting-up-spot-prices-for-the-day-plan). The day-ahead price is one price per country, so every dynamic contract works, whatever the supplier is called. In the Netherlands in 2026: *Import factor* 1.21, *Import surcharge* 0.1108481 (energy tax incl. VAT) + your supplier's purchase cost per kWh ([table](./README2.md#import-surcharge-per-supplier-netherlands)), and **Net metering** on until 1 January 2027; from 2027 the energy tax is 0.10648 incl. VAT, which you enter yourself, and **Net metering** goes off; other countries in [Your tariff](./README2.md#your-tariff). Without ApexCharts Card the day plan runs as usual; the dashboard shows a note instead of the chart.
+**Set it up in four steps:** EPEX Spot (or Nord Pool) and ApexCharts Card from HACS, Price Control with the *Market price* sensor on **Spot price excl. VAT**, **Decision** on **Day plan**, and your own tariff — walk-through in [Setting up spot prices](docs/price_control.md#setting-up-spot-prices-for-the-day-plan). The day-ahead price is one price per country, so every dynamic contract works, whatever the supplier is called. In the Netherlands in 2026: *Import factor* 1.21, *Import surcharge* 0.1108481 (energy tax incl. VAT) + your supplier's purchase cost per kWh ([table](docs/price_control.md#import-surcharge-per-supplier-netherlands)), and **Net metering** on until 1 January 2027; from 2027 the energy tax is 0.10648 incl. VAT, which you enter yourself, and **Net metering** goes off; other countries in [Your tariff](docs/price_control.md#your-tariff). Without ApexCharts Card the day plan runs as usual; the dashboard shows a note instead of the chart.
 
 **Add it:** **Add integration → Zendure RestAPI → Price control**, choose the battery and your price sensor (none for the fixed tariff). The device **Price Control** appears next to your battery; switch it on there. Every setting can be changed live, on that device or in the *Price Control* tab of the dashboard.
 
-Off by default, and it writes the Operation mode only when its decision changes, so a mode set by hand holds. If an automation or planner of your own already steers the Operation mode, leave it off. Details in the [technical reference](./README2.md#-price-control).
+Off by default, and it writes the Operation mode only when its decision changes, so a mode set by hand holds. If an automation or planner of your own already steers the Operation mode, leave it off. Details in the [technical reference](docs/price_control.md).
 
 ---
 
@@ -161,32 +176,48 @@ SolarFlow 3000 Mix AC+, one internal pack. Method and raw figures in the technic
 | [Charge efficiency](./README2.md#conversion-efficiency) at 3 kW, AC → cells | **95.2 %** (three windows, 95.1–95.2 %) |
 | [Discharge losses](./README2.md#conversion-efficiency) | a fixed ~33 W plus 97.4 % conversion — 95 %+ at high power, 81–84 % at 100–200 W |
 | [Usable capacity](./README2.md#usable-capacity) | **8.8 kWh** at the cells; 9.3 kWh at the AC port for 0 → 100 % |
-| [Idle draw](./README2.md#-known-limitations) | 29–36 W while awake; about 5 W once `standby` lets the device sleep (Backup mode `closed`) |
+| [Idle draw](./README2.md#known-limitations) | 29–36 W while awake; about 5 W once `standby` lets the device sleep (Backup mode `closed`) |
 | [Zendure P1 meter delay](./README2.md#the-delay) | 0.4–1.1 s behind a YouLess on the same port; repeats its previous value in 28 % of the seconds |
 
 ---
+
+<a id="technical-reference"></a>
 
 ## 📖 Technical reference
 
 Everything this page leaves out is in **[README2.md – Technical reference](./README2.md)**:
 
-- [Supported products](./README2.md#-supported-products) — confidence per model and what it rests on
+- [FAQ & Troubleshooting](./docs/faq.md) — start from what you see: a status text, a notification, a number
+- [Supported products](./README2.md#supported-products) — confidence per model and what it rests on
 - [Device support](./README2.md#device-support) — what differs between models, and why solar panels on the device are experimental
-- [How the controller works](./README2.md#-how-the-controller-works) — the two loops, the bookkeeping, the safeguards
-- [External meters](./README2.md#-an-external-p1-meter) — HomeWizard, YouLess, EcoTracker, Shelly Pro 3EM, Zendure 3CT
+- [How the controller works](docs/controller.md) — the two loops, the bookkeeping, the safeguards
+- [Price control](./docs/price_control.md) — the day plan, the modes per band, the tariff and the price sources
+- [External meters](./README2.md#an-external-p1-meter) — HomeWizard, YouLess, EcoTracker, Shelly Pro 3EM, Zendure 3CT
 - [Languages](./README2.md#languages) — eleven, corrections welcome
-- [Supported entities](./README2.md#-supported-entities) and [The Energy dashboard](./README2.md#-the-energy-dashboard)
-- [Debug logging and the sample trace](./README2.md#-debug-logging)
-- [zenSDK and this integration](./README2.md#-zensdk-and-this-integration) — what Zendure's SDK lists, and what this integration adds and corrects
+- [Supported entities](./README2.md#supported-entities) and [The Energy dashboard](./README2.md#the-energy-dashboard) — every entity per category, and how the kilowatt-hours are counted
+- [Debug logging and the sample trace](./README2.md#debug-logging) — what the controller logs, and how to record a trace
+- [zenSDK and this integration](./README2.md#zensdk-and-this-integration) — what Zendure's SDK lists, and what this integration adds and corrects
 - [Battery cluster](./docs/cluster.md) — up to six batteries, on any phase, as one system
 - [Guides](./docs/guides.md) — choosing a mode for your contract, steering from an own planner, large loads
-- [Changelog](./README2.md#-changelog)
+- [Changelog](CHANGELOG.md) — every release: what changed and what stayed the same
 
 ---
 
-**The 1.9 series** is about the **control** itself: when the battery starts, stops and turns between charging and discharging — starting on lasting demand, keeping its converter ready instead of switching the relay, turning only when it pays and steering only on fresh readings — with *Control cost* showing each day in money what the control could still have avoided. It builds on the day plan and the peak handling of the 1.8 series and leaves them as they are. Every rule is weighed on two goals: nothing spilled to the grid or drawn from it that the battery could have handled, and fewer relay switches, fewer turns and less conversion loss. Each version changes one rule and is replayed on recorded days before it ships. The [changelog](./README2.md#-changelog) says what changed and what stayed the same, and lists the earlier releases.
+**The 1.9 series** is about **how the battery is controlled**: when the battery starts, stops and changes direction between charging and discharging. The battery starts on lasting demand, keeps its converter ready instead of switching the relay off and on, changes direction only when that pays off, and acts only on fresh readings. *Control cost* shows each day, in money, what the controller could still have avoided. The series builds on the day plan and the peak handling of the 1.8 series and leaves them unchanged. Every rule is weighed against two goals: no energy sent to the grid or drawn from it that the battery could have handled, and fewer relay switches, fewer direction changes and less conversion loss. Each version changes one rule and is replayed on recorded days before release.
 
-**Latest release – v1.9.10:** without a meter, first the floor. When the meter has no valid reading for a moment, such as a Zendure P1 meter that restarts, a running battery holds 30 W with the relay closed for up to 30 s instead of stopping at once, and follows the meter again on its first reading. Only after 30 s, or with *Keep converter ready* off, it stops as before. **v1.9.9:** the floor on a battery cluster and a Virtual cluster. The primary keeps the converter ready as a battery on its own does: with nothing to do it holds 30 W instead of stopping, and turns at those 30 W with the relay closed, to discharging only once a demand has lasted. The other batteries go to 0 W without an order, so the group pays the floor once. A new switch on the cluster, *Keep converter ready*, on by default, turns it off. A copy in a Virtual cluster keeps its own write against a report that comes too soon, and the cluster gets a *Control cost* of its own, its batteries added up. **v1.9.8:** `Raise after` per regime. With Price Control, switching *Net metering* sets how long a running discharge waits before it follows a rise: 15 s with net metering, 60 s without, where the export after a peak would be sold cheap. Replayed on recorded days: about half the turns, the same relay closes and a lower cost. Two ideas for the floor were worked out and left out, with the numbers in the technical reference. **v1.9.7:** a turn at the floor only when it pays. While charging, a short peak no longer turns the battery to discharging: a turn waits *Raise after* (15 s), as long as discharging would wait to go up anyway, and discharging then follows the demand at once. After the battery lowers its discharge limit by 200 W or more, the export of the next 6 s is its own ramp-down, not a surplus, and does not turn it to charging. The first turn after a smart mode begins keeps the short wait of 3 s. Replayed on recorded days: 57 % fewer turns on the earlier recordings and 85 % fewer on the newest, with the same relay closes and the same cost. **v1.9.6:** a report that comes too soon no longer undoes an own write: for 3 s after a limit write the controller keeps what it wrote, and a start or a turn gets one extra report 3 s later, so a starting battery is no longer read as standing still and *Lost writes* counts only real losses. **v1.9.5:** the converter stays ready while a smart mode steers: a battery with nothing to do holds 30 W instead of stopping, and turns between charging and discharging at those 30 W with the relay closed, so the next demand is served in 2 to 3 s instead of after a wait and a cold start. Discharging still waits *Raise after* for a peak; charging follows a surplus at once. The new switch *Keep converter ready* turns it off. **v1.9.4:** a new diagnostic, *Control cost*, shows per day in money what the control could have avoided: grid exchange the battery could have covered, relay switches and conversion loss; the control itself is unchanged. **v1.9.3:** a battery at rest starts after 10 s for a demand without a jump of at least 100 W, such as sunset or a growing base load; a jump of 500 W or more, like a kettle, and a small surplus still wait *Start after*. Both values are settings: *Soft start after* and *Soft start above*. **v1.9.2:** a battery at rest starts after 3 s for a demand without a jump, such as sunset or a growing base load; a jump of 500 W or more, like a kettle, still waits *Start after*. **v1.9.1:** when a smart mode begins, after a restart or a change of Operation mode, a demand that is already there starts the battery at once instead of after *Start after*. **v1.9.0:** a battery that still runs a small limit is balanced until it ends, instead of standing unbalanced while it waits to start the other way; *Start after* counts on every meter reading, so the start time of an earlier peak no longer starts or reverses the battery on a single reading, and a start comes after 30 s instead of 30 to 40 s.
+**Latest release – v1.9.11:** Documentation: a FAQ, two pages of their own, the changelog apart. FAQ & Troubleshooting starts from what you see, Price control and the controller have pages of their own, and the changelog is in [CHANGELOG.md](CHANGELOG.md).
+
+- **v1.9.10:** Without a meter, first the floor. When the meter has no valid reading for a moment, a running battery holds 30 W with the relay closed for up to 30 s instead of stopping at once, and follows the first valid reading.
+- **v1.9.9:** The floor on a battery cluster and a Virtual cluster. With nothing to do, the primary holds the 30 W floor instead of stopping and the other batteries go to 0 W, so the group pays the converter loss of the floor only once.
+- **v1.9.8:** Raise after set by net metering. With Price Control, switching *Net metering* sets how long a running discharge waits before it increases for a rise in demand: 15 s with net metering, 60 s without.
+- **v1.9.7:** A direction change at the floor only when it pays. While the battery charges at the 30 W floor, a short peak no longer changes it to discharging: the direction change waits *Raise after* (15 s).
+- **v1.9.6:** An outdated status report no longer overrides a limit the integration just sent. For 3 s after the integration sends a limit, the controller keeps the value it sent, so a starting battery is no longer read as standing still.
+- **v1.9.5:** Keep converter ready. With nothing to do in a smart mode, the battery holds the 30 W floor instead of stopping and changes direction at the floor with the relay closed. The new switch *Keep converter ready* turns this off.
+- **v1.9.4:** Control cost: what control costs per day. A new diagnostic, *Control cost*, shows per day, in money, what the controller could have avoided: grid import and export the battery could have covered, relay switches and conversion loss.
+- **v1.9.3:** Soft start becomes two settings. A battery at standstill starts after *Soft start after* (10 s) for a demand of at least *Soft start above* (100 W) without a jump; a jump of 500 W or more still waits *Start after*.
+- **v1.9.2:** Only a sudden jump waits for Start after. A battery at standstill starts after 3 s for a demand that stays under 500 W in those seconds; a jump of 500 W or more, like a kettle, still waits *Start after*.
+- **v1.9.1:** No wait when a smart mode starts. Demand that is already there when a smart mode starts, after a restart or a change of Operation mode, starts the battery at once instead of after *Start after*.
+- **v1.9.0:** Start after on every reading, and no small limit left standing. A battery that still runs a small limit is balanced until it stops, and *Start after* counts on every meter reading, so a start comes after 30 s instead of 30 to 40 s.
 
 <a id="more"></a>
 

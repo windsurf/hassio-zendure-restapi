@@ -81,8 +81,9 @@ def test_one_version_everywhere():
 
 
 def test_the_changelog_has_this_version():
-    text = (ROOT / "README2.md").read_text(encoding="utf-8")
-    assert re.search(rf"^### v{re.escape(_version())} ", text, re.MULTILINE)
+    # The changelog has its own file since v1.9.11.
+    text = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
+    assert re.search(rf"^## v{re.escape(_version())} ", text, re.MULTILINE)
 
 
 def _keys(data, prefix=""):
