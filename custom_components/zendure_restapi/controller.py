@@ -88,6 +88,7 @@ from .const import (
     CONTROL_FACTOR_START,
     CONTROL_REST_MIN_SECONDS,
     METER_FALLBACK_AGE,
+    METER_HOLD_S,
     METER_MAX_AGE,
     METER_SANE_LIMIT,
     METER_SOURCE_EXTERNAL,
@@ -254,6 +255,8 @@ class ZendureController(TrimMixin, ProtectionMixin, LowDemandMixin):
     # Followed peaks (v1.8.3): the limit a running direction held before it
     # went up, since when it is up, and the grid energy in and out meanwhile.
     _follow_base: int | None = None
+    # Since when the loops have had no valid meter reading (v1.9.10).
+    _meter_lost_at: datetime | None = None
     _follow_since: datetime | None = None
     _follow_import = 0.0
     _follow_export = 0.0
@@ -858,6 +861,58 @@ class ZendureController(TrimMixin, ProtectionMixin, LowDemandMixin):
         self._set_state("blocked", reason, blocked=True)
         _LOGGER.warning("Battery stopped: %s", reason)
 
+    async def _meter_lost(self, data: dict[str, Any]) -> None:
+        """No valid meter reading: hold the floor for a while, then stop (v1.9.10).
+
+        A meter that is gone for a few seconds, a restart or a lost connection,
+        stopped the battery at once until v1.9.9: both limits 0, the relay open
+        some 10 s later, and a cold start for the next demand while the meter
+        had long been back. With Keep converter ready on, a running direction
+        now goes to the run floor instead and keeps the relay closed, blind for
+        at most RUN_FLOOR_W; after METER_HOLD_S without a reading both limits
+        go to 0 as before. With nothing running there is nothing to hold, and
+        with the switch off the battery stops at once, as before.
+        """
+        now = dt_util.utcnow()
+        if self._meter_lost_at is None:
+            self._meter_lost_at = now
+            self.measure.control.on_meter_lost(dt_util.now().date().isoformat())
+        lost_s = (now - self._meter_lost_at).total_seconds()
+        direction = self._device_direction(data)
+        if self._keep_ready() and lost_s < METER_HOLD_S and direction in ("charge", "discharge"):
+            key = "inputLimit" if direction == "charge" else "outputLimit"
+            try:
+                current = int(data.get(key) or 0)
+            except (TypeError, ValueError):
+                current = 0
+            if current > RUN_FLOOR_W:
+                await self._write(key, RUN_FLOOR_W, data)
+            self._pending = 0.0
+            self._prev_grid = None
+            held = min(current, RUN_FLOOR_W) if current > 0 else RUN_FLOOR_W
+            self._set_state(
+                "holding",
+                f"no valid meter reading for {int(lost_s)} of {METER_HOLD_S} s: {direction} holds {held} W",
+                target=held,
+                direction=direction,
+            )
+            return
+        reason = "no valid meter reading"
+        if lost_s >= 1:
+            reason = f"{reason} for {int(lost_s)} s"
+        await self._fail_safe(data, reason)
+
+    def _meter_back(self) -> bool:
+        """A valid meter reading after a time without one; True when it came back now (v1.9.10)."""
+        since = self._meter_lost_at
+        if since is None:
+            return False
+        self._meter_lost_at = None
+        seconds = (dt_util.utcnow() - since).total_seconds()
+        self.measure.control.on_meter_back(dt_util.now().date().isoformat(), seconds)
+        _LOGGER.info("Meter reading back after %.0f s", seconds)
+        return True
+
     # ── Modes ────────────────────────────────────────────────────────────
 
     async def _apply_standby(self, data: dict[str, Any]) -> None:
@@ -1022,8 +1077,9 @@ class ZendureController(TrimMixin, ProtectionMixin, LowDemandMixin):
 
         grid = self._meter_power()
         if grid is None:
-            await self._fail_safe(data, "no valid meter reading")
+            await self._meter_lost(data)
             return
+        self._meter_back()
 
         own = self._battery_power(data)
 

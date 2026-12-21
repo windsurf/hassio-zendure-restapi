@@ -93,6 +93,9 @@ class CostDay:
     within_seconds: float = 0.0
     stop_spikes: int = 0
     floor_drops: int = 0
+    # Without a valid meter reading (v1.9.10): how often, and for how long.
+    meter_holds: int = 0
+    meter_out_s: float = 0.0
 
     @property
     def control_error(self) -> float:
@@ -127,6 +130,8 @@ class CostDay:
             ),
             "stop_spikes": self.stop_spikes,
             "floor_drops": self.floor_drops,
+            "meter_holds": self.meter_holds,
+            "meter_out_s": round(self.meter_out_s, 1),
         }
 
     def to_dict(self) -> dict[str, Any]:
@@ -303,6 +308,17 @@ class ControlCost:
             day.loss_eur += wh / 1000.0 * price
         else:
             day.out_of_reach_eur += wh / 1000.0 * price
+
+    # ── Without a meter (v1.9.10) ────────────────────────────────────
+
+    def on_meter_lost(self, today: str) -> None:
+        """The meter the loops steer on has no valid reading: one episode."""
+        self._day(today).meter_holds += 1
+
+    def on_meter_back(self, today: str, seconds: float) -> None:
+        """A valid reading again after `seconds` without one."""
+        if seconds > 0:
+            self._day(today).meter_out_s += seconds
 
     # ── Stops, returns and episodes ──────────────────────────────────
 

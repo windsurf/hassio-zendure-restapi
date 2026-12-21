@@ -236,6 +236,13 @@ class TrimMixin:
     async def _trim(self) -> None:
         """Adjust the running limit against the meter, within one direction."""
         self._sample_noise()
+        # The meter is back after a time without a reading (v1.9.10): the mode
+        # loop takes it at once, on this sample, rather than on the next
+        # battery poll up to 10 s later, held at the floor or stopped.
+        if getattr(self, "_meter_lost_at", None) is not None and self._meter_reading()[0] is not None:
+            self._meter_back()
+            await self.async_run()
+            return
         # Every sample, running or not, like the noise (v1.9.0). When Start
         # after is over on this sample with nothing running, the mode loop
         # starts the direction now: it owns starting, with SOC protection and
@@ -256,9 +263,10 @@ class TrimMixin:
         if grid is None:
             # No trustworthy feedback. A closed loop with no feedback is worse
             # than no loop, so the battery is stopped rather than steered on a
-            # guess. Releasing to zero is always safe: it is the direction the
-            # clamp already allows, and it cannot reverse anything.
-            await self._fail_safe(data, "no valid meter reading")
+            # guess. Since v1.9.10 a running direction first holds the floor
+            # for a while (_meter_lost), then both limits go to zero, which is
+            # always safe: the direction the clamp allows, no reversal.
+            await self._meter_lost(data)
             return
 
         charging = direction == "charge"

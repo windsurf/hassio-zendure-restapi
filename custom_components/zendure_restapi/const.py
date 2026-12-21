@@ -1,7 +1,7 @@
 """Constants for the Zendure RestAPI integration."""
 
 DOMAIN = "zendure_restapi"
-INTEGRATION_VERSION = "1.9.9"
+INTEGRATION_VERSION = "1.9.10"
 MANUFACTURER = "Zendure"
 
 # ── Config entry keys ────────────────────────────────────────────────────
@@ -831,6 +831,14 @@ METER_MAX_AGE = 60              # seconds
 # reading five telegrams old. A forced `external` source keeps METER_MAX_AGE,
 # exactly like the Zendure meter always has.
 METER_FALLBACK_AGE = 5          # seconds, five missed telegrams
+
+# Without any valid meter reading a running direction holds the run floor this
+# long before both limits go to 0 (v1.9.10). With both limits at 0 the relay of
+# a 3000 W battery opens some 10 s later and the next demand waits for a cold
+# start; a meter that is back within seconds then costs a relay close for
+# nothing. At the floor the battery is blind for at most 30 W. Only with Keep
+# converter ready on: off, the battery stops at once, as before.
+METER_HOLD_S = 30
 
 # ── Trace recording ──────────────────────────────────────────────────────
 # One CSV row per meter sample, started and stopped by the Trace recording
