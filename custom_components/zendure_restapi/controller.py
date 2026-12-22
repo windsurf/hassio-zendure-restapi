@@ -89,6 +89,9 @@ from .const import (
     CONTROL_REST_MIN_SECONDS,
     METER_FALLBACK_AGE,
     METER_HOLD_S,
+    METER_QUIET_EXTRA_S,
+    METER_QUIET_MARGIN_S,
+    METER_QUIET_POLLS,
     METER_MAX_AGE,
     METER_SANE_LIMIT,
     METER_SOURCE_EXTERNAL,
@@ -257,6 +260,10 @@ class ZendureController(TrimMixin, ProtectionMixin, LowDemandMixin):
     _follow_base: int | None = None
     # Since when the loops have had no valid meter reading (v1.9.10).
     _meter_lost_at: datetime | None = None
+    # Whether this time without a reading reached the floor or the stop, and
+    # when the loops last had a valid reading (v1.9.12).
+    _meter_held: bool = False
+    _last_reading_at: datetime | None = None
     _follow_since: datetime | None = None
     _follow_import = 0.0
     _follow_export = 0.0
@@ -423,6 +430,10 @@ class ZendureController(TrimMixin, ProtectionMixin, LowDemandMixin):
         self._prev_smart: int | None = None
         self._prev_snapshot: dict[str, Any] = {}
         self._smart_off_at: datetime | None = None
+        # The values a report carried before keep_own_writes put the own ones
+        # back, with the time of that report (v1.9.12): the restart watch
+        # reads what the device reported, not what the controller expects.
+        self._reported: tuple[Any, dict[str, Any]] = (None, {})
 
         # ── Measured diagnostics (v1.6.3) ────────────────────────────
         # Fed from every battery poll, every meter sample and every limit
@@ -875,9 +886,22 @@ class ZendureController(TrimMixin, ProtectionMixin, LowDemandMixin):
         """
         now = dt_util.utcnow()
         if self._meter_lost_at is None:
-            self._meter_lost_at = now
-            self.measure.control.on_meter_lost(dt_util.now().date().isoformat())
+            # Counted from the last valid reading, not from the first cycle
+            # without one (v1.9.12): a read that hung for 4 s is 4 s old.
+            since = self._last_reading_at
+            self._meter_lost_at = since if since is not None and since <= now else now
+            self._meter_held = False
         lost_s = (now - self._meter_lost_at).total_seconds()
+        # First nothing (v1.9.12): a gap of a few seconds passes without a
+        # write. The battery keeps its limit, as it does anyway for the 4 to
+        # 5 s it takes to follow one; a write now would land after the meter
+        # is back.
+        if lost_s < self._meter_quiet_s() + METER_QUIET_EXTRA_S:
+            self._set_state("holding", f"meter quiet for {int(lost_s)} s: limits kept")
+            return
+        if not self._meter_held:
+            self._meter_held = True
+            self.measure.control.on_meter_lost(dt_util.now().date().isoformat())
         direction = self._device_direction(data)
         if self._keep_ready() and lost_s < METER_HOLD_S and direction in ("charge", "discharge"):
             key = "inputLimit" if direction == "charge" else "outputLimit"
@@ -909,8 +933,15 @@ class ZendureController(TrimMixin, ProtectionMixin, LowDemandMixin):
             return False
         self._meter_lost_at = None
         seconds = (dt_util.utcnow() - since).total_seconds()
-        self.measure.control.on_meter_back(dt_util.now().date().isoformat(), seconds)
-        _LOGGER.info("Meter reading back after %.0f s", seconds)
+        today = dt_util.now().date().isoformat()
+        if self._meter_held:
+            self.measure.control.on_meter_back(today, seconds)
+            _LOGGER.info("Meter reading back after %.0f s", seconds)
+        else:
+            # Back within the quiet time: nothing was written (v1.9.12).
+            self.measure.control.on_meter_quiet(today)
+            _LOGGER.debug("Meter reading back after %.0f s, quiet, nothing written", seconds)
+        self._meter_held = False
         return True
 
     # ── Modes ────────────────────────────────────────────────────────────
@@ -1638,13 +1669,17 @@ class ZendureController(TrimMixin, ProtectionMixin, LowDemandMixin):
 
         if not starting and not charging and current_val > 0:
             target = self._hold_raise(current_val, target, grid)
+        elif current_val <= 0 and self._raise_since is not None:
+            # Nothing runs: a wait left from a discharge the device closed
+            # itself, with no limit of 0 written, ends here (v1.9.12).
+            self._reset_raise()
 
         # Ending a direction is always written (v1.9.0): with a mode threshold
         # above the run floor, the step from the floor to 0 would count as
         # settled and the small limit would stay.
         ending = target <= 0 < current_val
         if abs(target - current_val) < self._mode_threshold() and not starting and not ending:
-            if self._raise_since is not None and not self._raise_done:
+            if self._raise_since is not None and not self._raise_done and not charging:
                 waited = (dt_util.utcnow() - self._raise_since).total_seconds()
                 self._trim_direction = direction if current_val > 0 else None
                 self._set_state(
@@ -1830,7 +1865,24 @@ class ZendureController(TrimMixin, ProtectionMixin, LowDemandMixin):
         """
         power, source = self._meter_reading()
         self._source_used = source
+        if power is not None:
+            self._last_reading_at = self._reading_time(source)
         return power
+
+    def _reading_time(self, source: str) -> datetime:
+        """When the reading the loops just took was made, not when they took it.
+
+        A reading stays valid until it is older than the quiet limit, so a loop
+        can accept the same value seconds after it arrived. The quiet time, the
+        floor and the stop count from the reading itself: the last poll of that
+        meter that brought it in.
+        """
+        now = dt_util.utcnow()
+        meter = self.external if source == METER_SOURCE_EXTERNAL else self.meter
+        at = getattr(meter, "updated_at", None) if meter is not None else None
+        if not isinstance(at, datetime) or at > now:
+            return now
+        return at
 
     def grid_source(self) -> str:
         """The meter the loops would act on, by the setting: zendure or external.
@@ -1885,8 +1937,22 @@ class ZendureController(TrimMixin, ProtectionMixin, LowDemandMixin):
         return self._checked(
             self.meter.updated_at,
             (self.meter.data or {}).get("total_power"),
-            METER_MAX_AGE,
+            self._meter_quiet_s(),
         )
+
+    def _meter_quiet_s(self) -> float:
+        """How old a Zendure meter reading may be before it counts as none (v1.9.12).
+
+        Two of the meter's own polls plus a second: a read still running, or
+        one that hangs until the request timeout, leaves the last value in
+        place with the poll not yet failed. That value is seconds old by then.
+        """
+        interval = getattr(self.meter, "update_interval", None) if self.meter is not None else None
+        try:
+            seconds = float(interval.total_seconds()) if interval else 1.0
+        except (AttributeError, TypeError, ValueError):
+            seconds = 1.0
+        return min(float(METER_MAX_AGE), METER_QUIET_POLLS * max(seconds, 1.0) + METER_QUIET_MARGIN_S)
 
     def _external_power(self, max_age: float) -> float | None:
         """Grid power from the external P1 reader.
@@ -2171,6 +2237,12 @@ class ZendureController(TrimMixin, ProtectionMixin, LowDemandMixin):
         if updated is None or updated == self._smart_checked_at:
             return
         self._smart_checked_at = updated
+        # As the device reported it (v1.9.12): a report fetched within
+        # REPORT_SETTLE_S of an own start carries the own smartMode 1 again
+        # (keep_own_writes), and a device that takes a write later than that
+        # then shows its real 0 in the next report. Read so, a 1 that the
+        # device never reported fell back to 0 and counted as a restart.
+        data = self._as_reported(data, updated)
         smart = _as_int(data.get("smartMode"))
         own = (
             self._smart_off_at is not None
@@ -2185,6 +2257,13 @@ class ZendureController(TrimMixin, ProtectionMixin, LowDemandMixin):
             self.coordinator.note_restart("smartMode", self._prev_snapshot, data)
         self._prev_smart = smart
         self._prev_snapshot = {key: data.get(key) for key in RESTART_KEYS}
+
+    def _as_reported(self, data: dict[str, Any], updated: Any) -> dict[str, Any]:
+        """The report as the device sent it, before keep_own_writes (v1.9.12)."""
+        at, values = getattr(self, "_reported", (None, {}))
+        if at is None or at != updated or not values:
+            return data
+        return {**data, **values}
 
     def _restart_check(self, data: dict[str, Any], after_restart: bool = False) -> None:
         """One repair while standby holds a limit the device brought back.
@@ -2562,10 +2641,15 @@ class ZendureController(TrimMixin, ProtectionMixin, LowDemandMixin):
         if not data or not isinstance(started, datetime):
             return
         kept = []
+        reported: dict[str, Any] = {}
         for key, (value, at) in getattr(self, "_own_writes", {}).items():
             if (started - at).total_seconds() < REPORT_SETTLE_S and not self._holds(data, key, value):
                 kept.append(f"{key} {data.get(key)} -> {value}")
+                reported[key] = data.get(key)
                 data[key] = value
+        # What this report said before the own values went back in (v1.9.12),
+        # for the restart watch only; the loops keep the own values.
+        self._reported = (self.coordinator.updated_at, reported)
         if kept:
             self.measure.on_stale_report()
             _LOGGER.debug("report fetched within %s s of an own write; keeping %s", REPORT_SETTLE_S, ", ".join(kept))
@@ -2581,6 +2665,13 @@ class ZendureController(TrimMixin, ProtectionMixin, LowDemandMixin):
             self.__dict__.setdefault("_own_writes", {})[key] = (value, dt_util.utcnow())
         if key == "smartMode" and _as_int(value) == 0:
             self._smart_off_at = dt_util.utcnow()
+        if key == "outputLimit" and (_as_int(value) or 0) <= 0 and self._raise_since is not None:
+            # The discharge ended, by any path (v1.9.12): the stop rule, a
+            # forbidden direction at the SOC limit, standby, the fail-safe, a
+            # turn to charging. Its Raise after wait belongs to that run;
+            # kept, it showed a wait of an hour while charging and let the
+            # first rise of the next run go at once.
+            self._reset_raise()
         if (
             key in ("inputLimit", "outputLimit")
             and (_as_int(data.get("inputLimit")) or 0) <= 0

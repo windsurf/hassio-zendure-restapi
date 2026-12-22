@@ -244,7 +244,15 @@ class ZendureCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             return False
         if all(after.get(key) is None for key in CONTROL_KEYS):
             return True
-        if any(before.get(key) != after.get(key) for key in SOFT_RESET_KEYS):
+        keys = SOFT_RESET_KEYS
+        if _same_direction(before, after):
+            # A battery that steers has its running limit moved by the
+            # control every few seconds (v1.9.12): a renumbering between two
+            # such reports changed that limit and nothing else. The limits
+            # count only when the direction changed; a restart still shows
+            # in a gap, another mode, smartMode dropping or both limits at 0.
+            keys = tuple(key for key in SOFT_RESET_KEYS if key not in ("inputLimit", "outputLimit"))
+        if any(before.get(key) != after.get(key) for key in keys):
             return False
         soc_before, soc_after = _as_int(before.get("electricLevel")), _as_int(after.get("electricLevel"))
         if soc_before is None or soc_after is None:
@@ -463,3 +471,19 @@ def _as_int(value: Any) -> int | None:
         return int(value)
     except (TypeError, ValueError):
         return None
+
+
+def _same_direction(before: dict[str, Any], after: dict[str, Any]) -> bool:
+    """Both reports run the same direction: its limit above 0, the other at 0 (v1.9.12)."""
+    def direction(report: dict[str, Any]) -> str | None:
+        limit_in, limit_out = _as_int(report.get("inputLimit")), _as_int(report.get("outputLimit"))
+        if limit_in is None or limit_out is None:
+            return None
+        if limit_in > 0 and limit_out == 0:
+            return "charge"
+        if limit_out > 0 and limit_in == 0:
+            return "discharge"
+        return None
+    running = direction(before)
+    return running is not None and running == direction(after)
+

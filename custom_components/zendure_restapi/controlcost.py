@@ -96,6 +96,8 @@ class CostDay:
     # Without a valid meter reading (v1.9.10): how often, and for how long.
     meter_holds: int = 0
     meter_out_s: float = 0.0
+    # Back within the quiet time, nothing written (v1.9.12).
+    meter_quiet: int = 0
 
     @property
     def control_error(self) -> float:
@@ -132,6 +134,7 @@ class CostDay:
             "floor_drops": self.floor_drops,
             "meter_holds": self.meter_holds,
             "meter_out_s": round(self.meter_out_s, 1),
+            "meter_quiet": self.meter_quiet,
         }
 
     def to_dict(self) -> dict[str, Any]:
@@ -314,6 +317,10 @@ class ControlCost:
     def on_meter_lost(self, today: str) -> None:
         """The meter the loops steer on has no valid reading: one episode."""
         self._day(today).meter_holds += 1
+
+    def on_meter_quiet(self, today: str) -> None:
+        """A valid reading again within the quiet time: nothing was written (v1.9.12)."""
+        self._day(today).meter_quiet += 1
 
     def on_meter_back(self, today: str, seconds: float) -> None:
         """A valid reading again after `seconds` without one."""

@@ -11,6 +11,7 @@ Start from what you see: a status text, a notification, a number on the dashboar
 | The battery holds 30 W with nothing to do | ✅ yes | [The floor](#the-battery-holds-30-w-while-there-is-nothing-to-do) |
 | `discharge waits: demand … W above … W for x of y s` | ✅ yes | [Start after](#discharge-waits-demand--w-above--w-for-x-of-y-s) |
 | A kettle comes from the grid while the battery discharges | ✅ yes | [Raise after](#a-kettle-comes-from-the-grid-while-the-battery-is-discharging) |
+| `Holding: meter quiet for x s: limits kept` | ✅ yes, for a few seconds | [A quiet meter](#holding-meter-quiet-for-x-s-limits-kept) |
 | `Settling: no valid meter reading for x of 30 s` | ✅ yes, for a short gap | [Without a meter](#settling-no-valid-meter-reading-for-x-of-30-s) |
 | `… restarted (messageId)` in the log | ✅ usually | [Lost connection](#the-log-shows-a-lost-connection-or-a-restart) |
 | The relay clicks | ✅ usually | [The relay](#the-relay-clicks) |
@@ -20,6 +21,7 @@ Start from what you see: a status text, a notification, a number on the dashboar
 | A notification in Home Assistant | 🔔 | [Notifications](#notifications) |
 | Price Control does nothing | 💶 | [Its status](#price-control-does-nothing) |
 | Only one battery of the cluster runs | 🔋 yes, at a low demand | [Clusters](#only-one-battery-of-my-cluster-runs) |
+| The other batteries of the cluster start on every short peak | 🔋 only with *Concentrate below* at 0 | [Peaks](#the-other-batteries-start-on-every-short-peak) |
 
 **Sections:** ✅ [This is normal](#this-is-normal) · 🛠️ [Something is wrong](#something-is-wrong) · 🔔 [Notifications](#notifications) · 💶 [Price Control](#price-control) · 🔋 [Clusters](#clusters) · 🐞 [Before you open an issue](#before-you-open-an-issue)
 
@@ -61,15 +63,21 @@ Applies to: the smart modes, from rest. See [Stopping at low demand](controller.
 
 **This is normal.** At the floor a turn from charging to discharging waits *Raise after*, as long as discharging would wait to go up anyway. A shorter peak is over before the battery would deliver, and charging goes on without a turn. A turn to charging comes after 3 s of surplus, except in the 6 s after the battery lowered its own discharge limit by 200 W or more: that export is its own ramp-down, not a surplus.
 
+<a id="holding-meter-quiet-for-x-s-limits-kept"></a>
+
+### Holding: meter quiet for x s: limits kept
+
+**This is normal** for a few seconds. The meter gave no new reading for a moment: a read that is still running, or a short gap. The battery keeps its limit and nothing is written; it needs 4 to 5 s to follow a new limit anyway, so a write now would only land after the meter is back. Once the meter answers, the control follows it at once. A gap that lasts longer goes on to the floor below.
+
 <a id="settling-no-valid-meter-reading-for-x-of-30-s"></a>
 
 ### Settling: no valid meter reading for x of 30 s
 
-**This is normal** for a short gap. The meter the battery steers on had no valid reading for a moment, for example a Zendure P1 meter that restarts. A running battery holds 30 W with the relay closed for up to 30 seconds and follows the meter again on its first reading. After 30 seconds without a reading both limits go to 0, and the status reads *no valid meter reading for … s*.
+**This is normal** for a short gap. The meter the battery steers on had no valid reading for a moment, for example a Zendure P1 meter that restarts. After the quiet time above, a running battery holds 30 W with the relay closed for up to 30 seconds and follows the meter again on its first reading. After 30 seconds without a reading both limits go to 0, and the status reads *no valid meter reading for … s*.
 
 If it happens often, see [The battery stops: `no valid meter reading`](#the-battery-stops-no-valid-meter-reading).
 
-<a id="the-log-shows-a-lost-connection-or-a-restart"></a>
+<a id="the-log-shows-a-lost-connection-or-a-restart"></a><a id="-restarted-messageid-or--restarted-smartmode"></a><a id="restarted-messageid-or-restarted-smartmode"></a>
 
 ### The log shows "Error fetching zendure_restapi_coordinator data: timeout …" or "connection failed …", followed by "Zendure device … restarted (messageId, unreachable for 18 s)". Is something wrong?
 
@@ -235,6 +243,14 @@ See [When the day plan does not plan](price_control.md#when-the-day-plan-does-no
 ### Only one battery of my cluster runs
 
 **This is normal at a low demand.** Below *Concentrate below* the primary works alone; the others come in once the demand has lasted the cluster's *Start after*. See [Battery cluster](cluster.md).
+
+<a id="the-other-batteries-start-on-every-short-peak"></a>
+
+### The other batteries start on every short peak
+
+**Only with *Concentrate below* at 0.** The cluster holds the other batteries back on a short peak until the demand has stayed above *Concentrate below* for the cluster's *Start after*. At 0 every demand is above it all the time, so there is nothing to count from: the others come in on a kettle and deliver when it is already off.
+
+What you do: set *Concentrate below* back to 300 W, the default. See [Battery cluster](cluster.md).
 
 ### The Virtual cluster shows a large demand while the house uses little
 

@@ -383,7 +383,7 @@ CONTROL_COST_SUMS = (
     "control_error", "grid", "grid_net_metering", "grid_no_net_metering", "relay", "loss",
     "out_of_reach", "total", "avoidable_import_wh", "avoidable_export_wh", "out_of_reach_import_wh",
     "out_of_reach_export_wh", "relay_closes", "relay_opens", "relay_flips", "converter_on_h", "loss_wh",
-    "stop_spikes", "floor_drops", "meter_holds", "meter_out_s",
+    "stop_spikes", "floor_drops", "meter_holds", "meter_out_s", "meter_quiet",
 )
 
 

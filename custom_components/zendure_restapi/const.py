@@ -1,7 +1,7 @@
 """Constants for the Zendure RestAPI integration."""
 
 DOMAIN = "zendure_restapi"
-INTEGRATION_VERSION = "1.9.11"
+INTEGRATION_VERSION = "1.9.12"
 MANUFACTURER = "Zendure"
 
 # ── Config entry keys ────────────────────────────────────────────────────
@@ -839,6 +839,19 @@ METER_FALLBACK_AGE = 5          # seconds, five missed telegrams
 # nothing. At the floor the battery is blind for at most 30 W. Only with Keep
 # converter ready on: off, the battery stops at once, as before.
 METER_HOLD_S = 30
+
+# A quiet Zendure meter (v1.9.12). A reading older than two of the meter's own
+# polls plus a second is no reading for the loops: 3 s at one poll a second,
+# 21 s at one every 10 s. Until v1.9.11 any reading up to METER_MAX_AGE counted,
+# so a read that hung up to the request timeout (8 s) let the mode loop steer on
+# a value seconds old. A meter that keeps sending its last value is not caught.
+METER_QUIET_POLLS = 2
+METER_QUIET_MARGIN_S = 1.0
+# Without a valid reading the loops first write nothing for this long past that
+# limit, counted from the last valid reading: a gap of a few seconds, a read
+# that hangs or a meter that restarts passes without a write. Then the floor
+# until METER_HOLD_S, then the stop, all counted from that same reading.
+METER_QUIET_EXTRA_S = 2.0
 
 # ── Trace recording ──────────────────────────────────────────────────────
 # One CSV row per meter sample, started and stopped by the Trace recording
