@@ -35,7 +35,11 @@
         "data": {
           "external_meter_type": "Mätartyp",
           "host": "IP-adress",
-          "external_meter_interval_ms": "Millisekunder mellan avläsningar (100-1000; under 1000 endast för YouLess)"
+          "external_meter_interval_ms": "Millisekunder mellan avläsningar (100-1000; under 1000 endast för YouLess)",
+          "slow_meter": "Långsam (DSMR 4.2)-mätare"
+        },
+        "data_description": {
+          "slow_meter": "Aktivera för en mätare som bara skickar en uppdatering var 10:e sekund (DSMR 4.2). Mätaren förblir aktiv i 15 s i stället för 5 s; aktivering ställer in batteriets avläsningsintervall på 10 s, som kan justeras efteråt."
         }
       },
       "homewizard_confirm": {
@@ -48,7 +52,8 @@
         "data": {
           "source_entity": "Effektsensor (uttag positivt)",
           "export_entity": "Exportsensor (valfri, export positiv)",
-          "export_positive": "Mätaren visar export som positiv (vänd tecknet)"
+          "export_positive": "Mätaren visar export som positiv (vänd tecknet)",
+          "slow_meter": "Långsam (DSMR 4.2)-mätare"
         }
       },
       "price_control": {
@@ -91,7 +96,8 @@
         "title": "Kontrollera mätaren",
         "description": "**{device}** — nettoeffekt från nätet, köp positivt:\n\n{sensors}\n\nNu: **{reading}**. Med sol på panelerna och lite förbrukning i huset bör det vara export. Är köp och export omvända, kryssa i rutan.",
         "data": {
-          "export_positive": "Mätaren visar export som positiv (vänd tecknet)"
+          "export_positive": "Mätaren visar export som positiv (vänd tecknet)",
+          "slow_meter": "Långsam (DSMR 4.2)-mätare"
         }
       },
       "battery_cluster": {
@@ -151,7 +157,11 @@
         "title": "Extern nätmätare via IP",
         "data": {
           "host": "IP-adress",
-          "external_meter_interval_ms": "Millisekunder mellan avläsningar (100-1000; under 1000 endast för YouLess)"
+          "external_meter_interval_ms": "Millisekunder mellan avläsningar (100-1000; under 1000 endast för YouLess)",
+          "slow_meter": "Långsam (DSMR 4.2)-mätare"
+        },
+        "data_description": {
+          "slow_meter": "Aktivera för en mätare som bara skickar en uppdatering var 10:e sekund (DSMR 4.2). Mätaren förblir aktiv i 15 s i stället för 5 s; aktivering ställer in batteriets avläsningsintervall på 10 s, som kan justeras efteråt."
         }
       },
       "sensor": {
@@ -159,7 +169,8 @@
         "data": {
           "source_entity": "Effektsensor (uttag positivt)",
           "export_entity": "Exportsensor (valfri, export positiv)",
-          "export_positive": "Mätaren visar export som positiv (vänd tecknet)"
+          "export_positive": "Mätaren visar export som positiv (vänd tecknet)",
+          "slow_meter": "Långsam (DSMR 4.2)-mätare"
         }
       },
       "price": {
@@ -177,7 +188,8 @@
         "title": "Mätarenhet",
         "description": "**{device}** — nettoeffekt från nätet, köp positivt:\n\n{sensors}\n\nNu: **{reading}**. Med sol på panelerna och lite förbrukning i huset bör det vara export. Är köp och export omvända, kryssa i rutan.",
         "data": {
-          "export_positive": "Mätaren visar export som positiv (vänd tecknet)"
+          "export_positive": "Mätaren visar export som positiv (vänd tecknet)",
+          "slow_meter": "Långsam (DSMR 4.2)-mätare"
         }
       },
       "cluster": {

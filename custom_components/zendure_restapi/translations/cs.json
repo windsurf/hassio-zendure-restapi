@@ -35,7 +35,11 @@
         "data": {
           "external_meter_type": "Typ elektroměru",
           "host": "IP adresa",
-          "external_meter_interval_ms": "Milisekundy mezi dotazy (100-1000; pod 1000 jen pro YouLess)"
+          "external_meter_interval_ms": "Milisekundy mezi dotazy (100-1000; pod 1000 jen pro YouLess)",
+          "slow_meter": "Pomalý (DSMR 4.2) elektroměr"
+        },
+        "data_description": {
+          "slow_meter": "Povolte pro elektroměr, který posílá hodnotu pouze jednou za 10 sekund (DSMR 4.2). Elektroměr zůstane 15 s místo 5 s aktivní; povolením se interval dotazování baterie nastaví na 10 s a lze jej poté upravit."
         }
       },
       "homewizard_confirm": {
@@ -48,7 +52,8 @@
         "data": {
           "source_entity": "Senzor výkonu (odběr kladný)",
           "export_entity": "Senzor dodávky (volitelný, dodávka kladná)",
-          "export_positive": "Elektroměr ukazuje dodávku kladně (obrátit znaménko)"
+          "export_positive": "Elektroměr ukazuje dodávku kladně (obrátit znaménko)",
+          "slow_meter": "Pomalý (DSMR 4.2) elektroměr"
         }
       },
       "price_control": {
@@ -91,7 +96,8 @@
         "title": "Zkontrolujte elektroměr",
         "description": "**{device}** — čistý výkon sítě, odběr kladně:\n\n{sensors}\n\nNyní: **{reading}**. Se sluncem na panelech a malou spotřebou v domě by to měla být dodávka do sítě. Jsou-li odběr a dodávka obráceně, zaškrtněte políčko.",
         "data": {
-          "export_positive": "Elektroměr ukazuje dodávku kladně (obrátit znaménko)"
+          "export_positive": "Elektroměr ukazuje dodávku kladně (obrátit znaménko)",
+          "slow_meter": "Pomalý (DSMR 4.2) elektroměr"
         }
       },
       "battery_cluster": {
@@ -151,7 +157,11 @@
         "title": "Externí síťový elektroměr přes IP",
         "data": {
           "host": "IP adresa",
-          "external_meter_interval_ms": "Milisekundy mezi dotazy (100-1000; pod 1000 jen pro YouLess)"
+          "external_meter_interval_ms": "Milisekundy mezi dotazy (100-1000; pod 1000 jen pro YouLess)",
+          "slow_meter": "Pomalý (DSMR 4.2) elektroměr"
+        },
+        "data_description": {
+          "slow_meter": "Povolte pro elektroměr, který posílá hodnotu pouze jednou za 10 sekund (DSMR 4.2). Elektroměr zůstane 15 s místo 5 s aktivní; povolením se interval dotazování baterie nastaví na 10 s a lze jej poté upravit."
         }
       },
       "sensor": {
@@ -159,7 +169,8 @@
         "data": {
           "source_entity": "Senzor výkonu (odběr kladný)",
           "export_entity": "Senzor dodávky (volitelný, dodávka kladná)",
-          "export_positive": "Elektroměr ukazuje dodávku kladně (obrátit znaménko)"
+          "export_positive": "Elektroměr ukazuje dodávku kladně (obrátit znaménko)",
+          "slow_meter": "Pomalý (DSMR 4.2) elektroměr"
         }
       },
       "price": {
@@ -177,7 +188,8 @@
         "title": "Měřicí zařízení",
         "description": "**{device}** — čistý výkon sítě, odběr kladně:\n\n{sensors}\n\nNyní: **{reading}**. Se sluncem na panelech a malou spotřebou v domě by to měla být dodávka do sítě. Jsou-li odběr a dodávka obráceně, zaškrtněte políčko.",
         "data": {
-          "export_positive": "Elektroměr ukazuje dodávku kladně (obrátit znaménko)"
+          "export_positive": "Elektroměr ukazuje dodávku kladně (obrátit znaménko)",
+          "slow_meter": "Pomalý (DSMR 4.2) elektroměr"
         }
       },
       "cluster": {

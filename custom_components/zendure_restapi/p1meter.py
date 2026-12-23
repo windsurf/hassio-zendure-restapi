@@ -123,6 +123,7 @@ class ExternalMeter:
         self.hass = hass
         self.host = host
         self.interval = max(interval_ms, self.min_interval_ms) / 1000.0
+        self.fallback_age: float = METER_FALLBACK_AGE
         self._session = session
         self._url = f"http://{host}{self.path}"
 
@@ -157,10 +158,10 @@ class ExternalMeter:
 
     @property
     def status(self) -> str:
-        """live, stale or unreachable — the same 5 s rule `auto` applies."""
+        """live, stale or unreachable — the same freshness rule `auto` applies."""
         if self._failures_in_row >= EXTERNAL_BACKOFF_AFTER:
             return EXTERNAL_STATUS_UNREACHABLE
-        if self.recent_power(METER_FALLBACK_AGE) is None:
+        if self.recent_power(self.fallback_age) is None:
             return EXTERNAL_STATUS_STALE
         return EXTERNAL_STATUS_LIVE
 

@@ -10,9 +10,19 @@ from types import SimpleNamespace
 from custom_components.zendure_restapi import config_flow as F
 from custom_components.zendure_restapi.const import (
     CONF_DEVICE_TYPE,
+    CONF_EXTERNAL_INTERVAL,
+    CONF_HOST,
+    CONF_INVERT,
+    CONF_METER_PLAN,
     CONF_MODEL,
+    CONF_SCAN_INTERVAL,
+    CONF_SLOW_METER,
     CONF_SN,
+    CONF_SOURCE_DEVICE,
+    CONF_SOURCE_ENTITY,
+    DEFAULT_SLOW_SCAN_INTERVAL,
     DEVICE_TYPE_BATTERY,
+    DEVICE_TYPE_EXTERNAL,
     DEVICE_TYPE_METER,
     DEVICE_TYPE_PRICE,
     NEW_PRICE_CONTAINS,
@@ -51,6 +61,27 @@ def _flow(monkeypatch, report=None, entries=()):
     return flow
 
 
+def _config_entries(entries):
+    def update(entry, **changes):
+        for key, value in changes.items():
+            setattr(entry, key, value)
+
+    return SimpleNamespace(
+        async_entries=lambda domain: list(entries),
+        async_update_entry=update,
+    )
+
+
+def _options_flow(monkeypatch, entry, entries):
+    flow = F.ZendureOptionsFlow()
+    flow.hass = SimpleNamespace(config_entries=_config_entries(entries))
+    monkeypatch.setattr(
+        F.ZendureOptionsFlow, "config_entry", property(lambda self: entry)
+    )
+    flow.async_create_entry = lambda **kwargs: kwargs
+    return flow
+
+
 def test_a_battery_gets_its_data_and_the_dashboard_request(monkeypatch):
     flow = _flow(monkeypatch, BATTERY)
     entry = asyncio.run(flow.async_step_zendure({"host": "battery.local"}))
@@ -84,3 +115,66 @@ def test_a_price_control_expects_the_spot_price_excl_vat(monkeypatch):
     assert entry["data"][CONF_DEVICE_TYPE] == DEVICE_TYPE_PRICE
     assert entry["options"][OPT_PRICE_CONTAINS] == NEW_PRICE_CONTAINS == "spot"
     assert entry["options"][OPT_PRICE_ENTITY] == ""
+
+
+def test_a_slow_ha_sensor_sets_the_battery_poll_and_stores_the_option(monkeypatch):
+    battery = SimpleNamespace(
+        data={CONF_DEVICE_TYPE: DEVICE_TYPE_BATTERY},
+        options={CONF_SCAN_INTERVAL: 5},
+    )
+    flow = _flow(monkeypatch)
+    flow.hass.config_entries = _config_entries([battery])
+    monkeypatch.setattr(F, "_check_power_entities", lambda *args: {})
+
+    entry = asyncio.run(flow.async_step_ha_sensor({
+        CONF_SOURCE_ENTITY: "sensor.grid",
+        CONF_SLOW_METER: True,
+    }))
+
+    assert entry["options"][CONF_SLOW_METER] is True
+    assert battery.options[CONF_SCAN_INTERVAL] == DEFAULT_SLOW_SCAN_INTERVAL == 10
+
+
+def test_enabling_a_slow_meter_in_options_sets_the_poll_only_once(monkeypatch):
+    battery = SimpleNamespace(
+        data={CONF_DEVICE_TYPE: DEVICE_TYPE_BATTERY},
+        options={CONF_SCAN_INTERVAL: 5},
+    )
+    meter = SimpleNamespace(
+        data={CONF_DEVICE_TYPE: DEVICE_TYPE_EXTERNAL, CONF_HOST: "meter.local"},
+        options={CONF_EXTERNAL_INTERVAL: 250},
+    )
+    flow = _options_flow(monkeypatch, meter, [battery, meter])
+    form = {
+        CONF_HOST: "meter.local",
+        CONF_EXTERNAL_INTERVAL: 250,
+        CONF_SLOW_METER: True,
+    }
+
+    result = asyncio.run(flow.async_step_external(form))
+    assert result["data"][CONF_SLOW_METER] is True
+    assert battery.options[CONF_SCAN_INTERVAL] == 10
+
+    meter.options = result["data"]
+    battery.options[CONF_SCAN_INTERVAL] = 7
+    asyncio.run(flow.async_step_external(form))
+    assert battery.options[CONF_SCAN_INTERVAL] == 7, "the battery setting stays adjustable"
+
+
+def test_a_slow_ha_device_option_is_stored(monkeypatch):
+    plan = F.MeterPlan(terms=[("sensor.grid", 1)], how="net")
+    meter = SimpleNamespace(
+        data={
+            CONF_DEVICE_TYPE: DEVICE_TYPE_EXTERNAL,
+            CONF_SOURCE_DEVICE: "dsmr",
+            CONF_METER_PLAN: plan.as_data(),
+            CONF_INVERT: False,
+        },
+        options={},
+    )
+    monkeypatch.setattr(F, "_device_meter", lambda *args: {"plan": plan})
+    flow = _options_flow(monkeypatch, meter, [meter])
+
+    result = asyncio.run(flow.async_step_device({CONF_SLOW_METER: True}))
+
+    assert result["data"][CONF_SLOW_METER] is True

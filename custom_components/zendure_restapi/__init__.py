@@ -101,7 +101,10 @@ from .const import (
     CONF_INVERT,
     CONF_METER_PLAN,
     CONF_SOURCE_DEVICE,
+    CONF_SLOW_METER,
+    SLOW_METER_FALLBACK_AGE,
     SLOW_METER_SECONDS,
+    SLOW_METER_SLOW_SECONDS,
     DEVICE_TYPE_CLUSTER,
     DEVICE_TYPE_VIRTUAL,
     MODE_STANDBY,
@@ -613,6 +616,8 @@ async def _async_setup_external(hass: HomeAssistant, entry: ConfigEntry) -> bool
             entry.options.get(CONF_EXTERNAL_INTERVAL), DEFAULT_EXTERNAL_INTERVAL
         )
         meter = ADAPTERS[kind](hass, session, entry.data[CONF_HOST], interval)
+    if entry.options.get(CONF_SLOW_METER):
+        meter.fallback_age = SLOW_METER_FALLBACK_AGE
     meter.entry_id = entry.entry_id
     hass.data.setdefault(DOMAIN, {})[entry.entry_id] = meter
     meter.async_start()
@@ -642,14 +647,18 @@ SPEED_CHECK = timedelta(minutes=1)
 def _slow_meter_issue(hass: HomeAssistant, entry: ConfigEntry, meter: Any) -> None:
     """A repair while a meter delivers readings further apart than steering needs.
 
-    The loops accept a reading for METER_FALLBACK_AGE seconds; a meter that
-    reports every ten seconds steers only part of the time. Mostly a Home
-    Assistant sensor whose integration polls slowly, such as the YouLess
-    integration of Home Assistant (every 10 s). Clears by itself.
+    The loops accept a reading for the meter's fallback age; a meter that
+    reports every ten seconds steers only part of the time unless the slow
+    meter option is on. Mostly a Home Assistant sensor whose integration polls
+    slowly, such as the YouLess integration of Home Assistant (every 10 s).
+    Clears by itself.
     """
     issue_id = f"slow_meter_{entry.entry_id}"
     interval = meter.update_interval
-    if interval is not None and interval > SLOW_METER_SECONDS:
+    threshold = (
+        SLOW_METER_SLOW_SECONDS if entry.options.get(CONF_SLOW_METER) else SLOW_METER_SECONDS
+    )
+    if interval is not None and interval > threshold:
         ir.async_create_issue(
             hass,
             DOMAIN,

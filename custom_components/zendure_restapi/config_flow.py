@@ -34,6 +34,7 @@ from .const import (
     CONF_PORT,
     CONF_PRODUCT,
     CONF_SCAN_INTERVAL,
+    CONF_SLOW_METER,
     CONF_SN,
     CONF_SOURCE_ENTITY,
     DEFAULTS,
@@ -41,6 +42,7 @@ from .const import (
     DEFAULT_EXTERNAL_TYPE,
     DEFAULT_PORT,
     DEFAULT_SCAN_INTERVAL,
+    DEFAULT_SLOW_SCAN_INTERVAL,
     DEVICE_TYPE_BATTERY,
     DEVICE_TYPE_EXTERNAL,
     DEVICE_TYPE_METER,
@@ -606,6 +608,7 @@ class ZendureConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
     def _external_entry(
         self, kind: str, host: str | None, interval: int | None,
         extra: dict[str, Any] | None = None, label: str | None = None,
+        slow: bool = False,
     ) -> ConfigFlowResult:
         data = {
             CONF_DEVICE_TYPE: DEVICE_TYPE_EXTERNAL,
@@ -615,10 +618,13 @@ class ZendureConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         }
         if host is not None:
             data[CONF_HOST] = host
+        options = {CONF_SLOW_METER: slow}
+        if interval is not None:
+            options[CONF_EXTERNAL_INTERVAL] = interval
         return self.async_create_entry(
             title=f"{EXTERNAL_DEVICE_NAME} ({label or EXTERNAL_KIND_LABELS.get(kind, kind)})",
             data=data,
-            options={CONF_EXTERNAL_INTERVAL: interval} if interval is not None else {},
+            options=options,
         )
 
     async def async_step_external_meter(
@@ -630,6 +636,7 @@ class ZendureConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             kind = user_input[CONF_EXTERNAL_TYPE]
             host = str(user_input[CONF_HOST]).strip()
             interval = int(user_input[CONF_EXTERNAL_INTERVAL])
+            slow = bool(user_input.get(CONF_SLOW_METER, False))
             self._async_abort_entries_match({CONF_HOST: host})
             error = await self._async_probe_external(kind, host)
             if error:
@@ -637,7 +644,9 @@ class ZendureConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             else:
                 await self.async_set_unique_id(f"{kind}_{host}")
                 self._abort_if_unique_id_configured()
-                return self._external_entry(kind, host, interval)
+                if slow:
+                    _set_battery_scan_interval(self.hass, DEFAULT_SLOW_SCAN_INTERVAL)
+                return self._external_entry(kind, host, interval, slow=slow)
 
         current = user_input or {}
         schema = vol.Schema(
@@ -654,6 +663,9 @@ class ZendureConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                     vol.Coerce(int),
                     vol.Range(min=MIN_EXTERNAL_INTERVAL, max=MAX_EXTERNAL_INTERVAL),
                 ),
+                vol.Optional(
+                    CONF_SLOW_METER, default=current.get(CONF_SLOW_METER, False)
+                ): bool,
             }
         )
         return self.async_show_form(
@@ -669,6 +681,7 @@ class ZendureConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         if user_input is not None:
             source = user_input[CONF_SOURCE_ENTITY]
             export = user_input.get(CONF_EXPORT_ENTITY) or None
+            slow = bool(user_input.get(CONF_SLOW_METER, False))
             errors = _check_power_entities(self.hass, source, export)
             if not errors:
                 await self.async_set_unique_id(f"{EXTERNAL_TYPE_HA_SENSOR}_{source}")
@@ -679,7 +692,11 @@ class ZendureConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 }
                 if export:
                     extra[CONF_EXPORT_ENTITY] = export
-                return self._external_entry(EXTERNAL_TYPE_HA_SENSOR, None, None, extra)
+                if slow:
+                    _set_battery_scan_interval(self.hass, DEFAULT_SLOW_SCAN_INTERVAL)
+                return self._external_entry(
+                    EXTERNAL_TYPE_HA_SENSOR, None, None, extra, slow=slow
+                )
         return self.async_show_form(
             step_id="ha_sensor",
             data_schema=_ha_sensor_schema(current),
@@ -754,6 +771,9 @@ class ZendureConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         plan: MeterPlan = found["plan"]
         if user_input is not None:
             plan.invert = bool(user_input.get(CONF_INVERT, plan.invert))
+            slow = bool(user_input.get(CONF_SLOW_METER, False))
+            if slow:
+                _set_battery_scan_interval(self.hass, DEFAULT_SLOW_SCAN_INTERVAL)
             return self._external_entry(
                 EXTERNAL_TYPE_HA_SENSOR,
                 None,
@@ -764,9 +784,13 @@ class ZendureConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                     CONF_INVERT: plan.invert,
                 },
                 label=found["name"],
+                slow=slow,
             )
         reading = await _reading(self.hass, plan)
-        schema = vol.Schema({vol.Optional(CONF_INVERT, default=plan.invert): bool})
+        schema = vol.Schema({
+            vol.Optional(CONF_INVERT, default=plan.invert): bool,
+            vol.Optional(CONF_SLOW_METER, default=False): bool,
+        })
         return self.async_show_form(
             step_id="ha_device_confirm",
             data_schema=schema,
@@ -1103,14 +1127,18 @@ class ZendureOptionsFlow(config_entries.OptionsFlow):
         entry = self.config_entry
         if user_input is not None:
             host = str(user_input[CONF_HOST]).strip()
+            slow = bool(user_input.get(CONF_SLOW_METER, False))
             if host and host != entry.data.get(CONF_HOST):
                 self.hass.config_entries.async_update_entry(
                     entry, data={**entry.data, CONF_HOST: host}
                 )
+            if slow and not entry.options.get(CONF_SLOW_METER, False):
+                _set_battery_scan_interval(self.hass, DEFAULT_SLOW_SCAN_INTERVAL)
             return self.async_create_entry(
                 title="",
                 data={**entry.options,
-                      CONF_EXTERNAL_INTERVAL: int(user_input[CONF_EXTERNAL_INTERVAL])},
+                      CONF_EXTERNAL_INTERVAL: int(user_input[CONF_EXTERNAL_INTERVAL]),
+                      CONF_SLOW_METER: slow},
             )
 
         schema = vol.Schema(
@@ -1123,6 +1151,9 @@ class ZendureOptionsFlow(config_entries.OptionsFlow):
                     vol.Coerce(int),
                     vol.Range(min=MIN_EXTERNAL_INTERVAL, max=MAX_EXTERNAL_INTERVAL),
                 ),
+                vol.Optional(
+                    CONF_SLOW_METER, default=entry.options.get(CONF_SLOW_METER, False)
+                ): bool,
             }
         )
         return self.async_show_form(step_id="external", data_schema=schema)
@@ -1136,6 +1167,7 @@ class ZendureOptionsFlow(config_entries.OptionsFlow):
         if user_input is not None:
             source = user_input[CONF_SOURCE_ENTITY]
             export = user_input.get(CONF_EXPORT_ENTITY) or None
+            slow = bool(user_input.get(CONF_SLOW_METER, False))
             errors = _check_power_entities(self.hass, source, export)
             if not errors:
                 data = {
@@ -1147,11 +1179,16 @@ class ZendureOptionsFlow(config_entries.OptionsFlow):
                 if export:
                     data[CONF_EXPORT_ENTITY] = export
                 self.hass.config_entries.async_update_entry(entry, data=data)
-                return self.async_create_entry(title="", data=dict(entry.options))
+                if slow and not entry.options.get(CONF_SLOW_METER, False):
+                    _set_battery_scan_interval(self.hass, DEFAULT_SLOW_SCAN_INTERVAL)
+                return self.async_create_entry(
+                    title="", data={**entry.options, CONF_SLOW_METER: slow}
+                )
         current = user_input or {
             CONF_SOURCE_ENTITY: entry.data.get(CONF_SOURCE_ENTITY),
             CONF_EXPORT_ENTITY: entry.data.get(CONF_EXPORT_ENTITY),
             CONF_INVERT: entry.data.get(CONF_INVERT, False),
+            CONF_SLOW_METER: entry.options.get(CONF_SLOW_METER, False),
         }
         return self.async_show_form(
             step_id="sensor", data_schema=_ha_sensor_schema(current), errors=errors
@@ -1170,10 +1207,20 @@ class ZendureOptionsFlow(config_entries.OptionsFlow):
         plan.invert = bool(entry.data.get(CONF_INVERT, plan.invert))
         if user_input is not None:
             plan.invert = bool(user_input.get(CONF_INVERT, plan.invert))
+            slow = bool(user_input.get(CONF_SLOW_METER, False))
             data = {**entry.data, CONF_METER_PLAN: plan.as_data(), CONF_INVERT: plan.invert}
             self.hass.config_entries.async_update_entry(entry, data=data)
-            return self.async_create_entry(title="", data=dict(entry.options))
-        schema = vol.Schema({vol.Optional(CONF_INVERT, default=plan.invert): bool})
+            if slow and not entry.options.get(CONF_SLOW_METER, False):
+                _set_battery_scan_interval(self.hass, DEFAULT_SLOW_SCAN_INTERVAL)
+            return self.async_create_entry(
+                title="", data={**entry.options, CONF_SLOW_METER: slow}
+            )
+        schema = vol.Schema({
+            vol.Optional(CONF_INVERT, default=plan.invert): bool,
+            vol.Optional(
+                CONF_SLOW_METER, default=entry.options.get(CONF_SLOW_METER, False)
+            ): bool,
+        })
         return self.async_show_form(
             step_id="device",
             data_schema=schema,
@@ -1183,6 +1230,18 @@ class ZendureOptionsFlow(config_entries.OptionsFlow):
                 "reading": await _reading(self.hass, plan),
             },
         )
+
+
+def _set_battery_scan_interval(hass: Any, seconds: int) -> None:
+    """Set the battery poll rate when a slow meter is enabled."""
+    for entry in hass.config_entries.async_entries(DOMAIN):
+        if entry.data.get(CONF_DEVICE_TYPE, DEVICE_TYPE_BATTERY) != DEVICE_TYPE_BATTERY:
+            continue
+        current = entry.options.get(CONF_SCAN_INTERVAL, DEFAULT_SCAN_INTERVAL)
+        if current != seconds:
+            hass.config_entries.async_update_entry(
+                entry, options={**entry.options, CONF_SCAN_INTERVAL: seconds}
+            )
 
 
 def _ha_sensor_schema(current: dict[str, Any]) -> vol.Schema:
@@ -1207,6 +1266,9 @@ def _ha_sensor_schema(current: dict[str, Any]) -> vol.Schema:
             source_key: power,
             export_key: power,
             vol.Optional(CONF_INVERT, default=bool(current.get(CONF_INVERT, False))): bool,
+            vol.Optional(
+                CONF_SLOW_METER, default=bool(current.get(CONF_SLOW_METER, False))
+            ): bool,
         }
     )
 

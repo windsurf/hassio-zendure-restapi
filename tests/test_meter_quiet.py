@@ -10,10 +10,16 @@ then hold the floor, then stop; every time counts from the last valid reading.
 """
 
 from datetime import timedelta
+from types import SimpleNamespace
 from unittest.mock import MagicMock
 
+from custom_components import zendure_restapi as I
 from custom_components.zendure_restapi.const import (
+    CONF_SLOW_METER,
+    METER_FALLBACK_AGE,
     METER_HOLD_S,
+    METER_SOURCE_AUTO,
+    METER_SOURCE_EXTERNAL,
     OPT_KEEP_READY,
     METER_QUIET_EXTRA_S,
     METER_QUIET_MARGIN_S,
@@ -21,6 +27,7 @@ from custom_components.zendure_restapi.const import (
     METER_SOURCE_ZENDURE,
     OPT_METER_SOURCE,
     RUN_FLOOR_W,
+    SLOW_METER_FALLBACK_AGE,
 )
 
 from .test_stop_below_deadband import battery, cycle, discharging
@@ -118,3 +125,50 @@ def test_the_counters_load_from_an_older_store():
 
     assert CostDay.from_dict({"day": "2026-11-09"}).meter_quiet == 0
     assert "meter_quiet" in CostDay("2026-11-09").summary()
+
+
+def external(clock, age_s, fallback_age):
+    return SimpleNamespace(
+        updated_at=clock.now - age_s * S,
+        data={"power": 120.0},
+        fallback_age=fallback_age,
+    )
+
+
+def test_a_slow_external_meter_stays_on_auto_for_15_seconds(monkeypatch):
+    c, clock, _ = battery(monkeypatch)
+    del c._meter_power, c._meter_reading
+    c.settings.values[OPT_METER_SOURCE] = METER_SOURCE_AUTO
+    c.meter = meter(clock, 0, power=999.0)
+    c.external = external(clock, 10, SLOW_METER_FALLBACK_AGE)
+
+    assert c._meter_reading() == (120.0, METER_SOURCE_EXTERNAL)
+
+    clock.advance(6)
+    c.meter = meter(clock, 0, power=999.0)
+    assert c._meter_reading() == (999.0, METER_SOURCE_ZENDURE)
+
+
+def test_a_regular_external_meter_keeps_the_5_second_fallback(monkeypatch):
+    c, clock, _ = battery(monkeypatch)
+    del c._meter_power, c._meter_reading
+    c.settings.values[OPT_METER_SOURCE] = METER_SOURCE_AUTO
+    c.meter = meter(clock, 0, power=999.0)
+    c.external = external(clock, 10, METER_FALLBACK_AGE)
+
+    assert c._meter_reading() == (999.0, METER_SOURCE_ZENDURE)
+
+
+def test_the_speed_warning_allows_a_configured_slow_meter(monkeypatch):
+    created = []
+    monkeypatch.setattr(I.ir, "async_create_issue", lambda *args, **kwargs: created.append(kwargs))
+    monkeypatch.setattr(I.ir, "async_delete_issue", lambda *args: None)
+    entry = SimpleNamespace(entry_id="meter", options={CONF_SLOW_METER: True})
+    meter_reading = SimpleNamespace(update_interval=10.0, label="DSMR")
+
+    I._slow_meter_issue(SimpleNamespace(), entry, meter_reading)
+    assert created == []
+
+    entry.options = {}
+    I._slow_meter_issue(SimpleNamespace(), entry, meter_reading)
+    assert len(created) == 1

@@ -35,7 +35,11 @@
         "data": {
           "external_meter_type": "Tipo di contatore",
           "host": "Indirizzo IP",
-          "external_meter_interval_ms": "Millisecondi tra le interrogazioni (100-1000; sotto 1000 solo per YouLess)"
+          "external_meter_interval_ms": "Millisecondi tra le interrogazioni (100-1000; sotto 1000 solo per YouLess)",
+          "slow_meter": "Contatore lento (DSMR 4.2)"
+        },
+        "data_description": {
+          "slow_meter": "Attiva per un contatore che invia un aggiornamento solo ogni 10 secondi (DSMR 4.2). Il contatore rimane attivo per 15 s invece di 5 s; all’attivazione l’intervallo di polling della batteria viene impostato su 10 s e può essere modificato in seguito."
         }
       },
       "homewizard_confirm": {
@@ -48,7 +52,8 @@
         "data": {
           "source_entity": "Sensore di potenza (prelievo positivo)",
           "export_entity": "Sensore di immissione (facoltativo, immissione positiva)",
-          "export_positive": "Il contatore indica l'immissione come positiva (inverti il segno)"
+          "export_positive": "Il contatore indica l'immissione come positiva (inverti il segno)",
+          "slow_meter": "Contatore lento (DSMR 4.2)"
         }
       },
       "price_control": {
@@ -91,7 +96,8 @@
         "title": "Controlla il contatore",
         "description": "**{device}** — potenza di rete netta, prelievo positivo:\n\n{sensors}\n\nOra: **{reading}**. Con il sole sui pannelli e pochi consumi in casa dovrebbe indicare immissione. Se prelievo e immissione sono invertiti, spunta la casella.",
         "data": {
-          "export_positive": "Il contatore indica l'immissione come positiva (inverti il segno)"
+          "export_positive": "Il contatore indica l'immissione come positiva (inverti il segno)",
+          "slow_meter": "Contatore lento (DSMR 4.2)"
         }
       },
       "battery_cluster": {
@@ -151,7 +157,11 @@
         "title": "Contatore di rete esterno via IP",
         "data": {
           "host": "Indirizzo IP",
-          "external_meter_interval_ms": "Millisecondi tra le interrogazioni (100-1000; sotto 1000 solo per YouLess)"
+          "external_meter_interval_ms": "Millisecondi tra le interrogazioni (100-1000; sotto 1000 solo per YouLess)",
+          "slow_meter": "Contatore lento (DSMR 4.2)"
+        },
+        "data_description": {
+          "slow_meter": "Attiva per un contatore che invia un aggiornamento solo ogni 10 secondi (DSMR 4.2). Il contatore rimane attivo per 15 s invece di 5 s; all’attivazione l’intervallo di polling della batteria viene impostato su 10 s e può essere modificato in seguito."
         }
       },
       "sensor": {
@@ -159,7 +169,8 @@
         "data": {
           "source_entity": "Sensore di potenza (prelievo positivo)",
           "export_entity": "Sensore di immissione (facoltativo, immissione positiva)",
-          "export_positive": "Il contatore indica l'immissione come positiva (inverti il segno)"
+          "export_positive": "Il contatore indica l'immissione come positiva (inverti il segno)",
+          "slow_meter": "Contatore lento (DSMR 4.2)"
         }
       },
       "price": {
@@ -177,7 +188,8 @@
         "title": "Dispositivo di misura",
         "description": "**{device}** — potenza di rete netta, prelievo positivo:\n\n{sensors}\n\nOra: **{reading}**. Con il sole sui pannelli e pochi consumi in casa dovrebbe indicare immissione. Se prelievo e immissione sono invertiti, spunta la casella.",
         "data": {
-          "export_positive": "Il contatore indica l'immissione come positiva (inverti il segno)"
+          "export_positive": "Il contatore indica l'immissione come positiva (inverti il segno)",
+          "slow_meter": "Contatore lento (DSMR 4.2)"
         }
       },
       "cluster": {

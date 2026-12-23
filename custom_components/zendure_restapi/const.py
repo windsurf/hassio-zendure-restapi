@@ -19,6 +19,7 @@ CONF_SCAN_INTERVAL = "scan_interval"
 CONF_EXTERNAL_TYPE = "external_meter_type"
 CONF_EXTERNAL_HOST = "external_meter_host"
 CONF_EXTERNAL_INTERVAL = "external_meter_interval_ms"
+CONF_SLOW_METER = "slow_meter"
 # A Home Assistant sensor as external meter (v1.5.3): the power entity, and
 # optionally a second entity with export as a positive number, for
 # integrations such as DSMR that report import and export separately.
@@ -30,6 +31,11 @@ CONF_EXPORT_ENTITY = "export_entity"
 CONF_SOURCE_DEVICE = "source_device"
 CONF_METER_PLAN = "meter_plan"
 CONF_INVERT = "export_positive"
+# Values used while CONF_SLOW_METER is on: a DSMR 4.2 meter sends one update
+# every 10 s and must stay "live" (and not be reported as too slow to steer).
+SLOW_METER_FALLBACK_AGE = 15   # seconds, instead of METER_FALLBACK_AGE
+SLOW_METER_SLOW_SECONDS = 15   # instead of SLOW_METER_SECONDS
+DEFAULT_SLOW_SCAN_INTERVAL = 10  # s, battery poll interval while a slow meter is on
 # A Home Assistant sensor slower than this is reported: too slow to steer.
 SLOW_METER_SECONDS = 2.0
 # The device name chosen when the entry was created. Fixed per entry, so the

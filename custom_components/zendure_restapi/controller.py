@@ -1906,9 +1906,10 @@ class ZendureController(TrimMixin, ProtectionMixin, LowDemandMixin):
         """The reading the setting asks for, with the meter it came from.
 
         `auto` takes the external reading while it has a telegram younger than
-        METER_FALLBACK_AGE and the Zendure one otherwise. A forced source never
-        falls back; when its meter goes quiet the result is None, which stops
-        the battery exactly as a silent Zendure meter always has.
+        that meter's fallback age (5 s, or 15 s for a slow meter) and the
+        Zendure one otherwise. A forced source never falls back; when its meter
+        goes quiet the result is None, which stops the battery exactly as a
+        silent Zendure meter always has.
         """
         wanted = self.settings.get(OPT_METER_SOURCE)
         if wanted == METER_SOURCE_ZENDURE:
@@ -1916,7 +1917,9 @@ class ZendureController(TrimMixin, ProtectionMixin, LowDemandMixin):
         if wanted == METER_SOURCE_EXTERNAL:
             return self._external_power(METER_MAX_AGE), METER_SOURCE_EXTERNAL
 
-        external = self._external_power(METER_FALLBACK_AGE)
+        external = self._external_power(
+            getattr(self.external, "fallback_age", METER_FALLBACK_AGE)
+        )
         if external is not None:
             return external, METER_SOURCE_EXTERNAL
         zendure = self._zendure_power()
@@ -2115,11 +2118,12 @@ class ZendureController(TrimMixin, ProtectionMixin, LowDemandMixin):
             "foreign_writes": self._foreign_writes,
             "meter_source": self._source_used,
             # Empty while the external meter has no current telegram, by the
-            # same 5 s rule `auto` uses to stop trusting it. A raw value kept
-            # regardless showed -7 W from a reader that had been silent for
-            # 52 days.
+            # same freshness rule `auto` uses to stop trusting it. A raw value
+            # kept regardless showed -7 W from a reader silent for 52 days.
             "external_w": _as_int(
-                self.external.recent_power(METER_FALLBACK_AGE)
+                self.external.recent_power(
+                    getattr(self.external, "fallback_age", METER_FALLBACK_AGE)
+                )
                 if self.external is not None else None
             ),
             # In a cluster only (v1.7.5): the role and the limit it gave.

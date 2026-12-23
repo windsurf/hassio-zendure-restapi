@@ -4,6 +4,13 @@
 
 Recent releases are listed in full. Earlier ones are grouped by minor version, keeping the findings and the fixes that changed behaviour and dropping the housekeeping.
 
+## Unreleased — Support for meters that update every 10 seconds
+
+- **Slow (DSMR 4.2) meter:** a new option for an external meter connected over IP or through a serial connection to a P1 meter, or read through a Home Assistant sensor or meter device. A meter that updates only every 10 s stays `live` for 15 s instead of 5 s, `auto` keeps using its readings and the *too slow to steer* warning allows that pace. Enabling the option sets the battery poll interval to 10 s; it remains adjustable afterwards. Existing meters keep the previous behaviour unless the option is enabled.
+- **Documented:** the option and its effect in the English and Dutch READMEs and in every configuration-flow translation.
+
+---
+
 ## v1.9.13 — A device that does not answer: first nothing, then hold, then give up
 
 - **Entities keep their last values through a missed poll.** A battery or meter that did not answer once made all its entities unavailable until the next poll, which showed as gaps in the history and could trigger automations. Now they keep their last values for two polls plus a second, at least 60 s; only a device that stays silent longer becomes unavailable, once. The controller status counts the failed polls as `missed_polls` (today) and `missed_polls_total`; the diagnostics include both.

@@ -55,9 +55,11 @@ De batterij moet weten wat je huis van het net haalt of terug levert. Gebruik de
 | **Zendure Smart Meter 3CT** | 🧪 Zelfde API als de Zendure P1-meter |
 | **EcoTracker** (everHome) | 🧪 Gedocumenteerde lokale API, één meting per seconde |
 | **Shelly Pro 3EM** (klemmen op de netaansluiting) | ✅ Getest door een gebruiker als netmeter voor de regeling, één meting per seconde |
-| **Elke meter in Home Assistant** (Shelly, DSMR, SMA, Huawei, Zonneplan, …) | 🧪 Kies het apparaat, de sensoren worden herkend (v1.6.5); regelt alleen als hij elke seconde of twee ververst |
+| **Elke meter in Home Assistant** (Shelly, DSMR, SMA, Huawei, Zonneplan, …) | 🧪 Kies het apparaat, de sensoren worden herkend (v1.6.5); regelt alleen als hij elke seconde of twee ververst — of vink **Trage (DSMR 4.2) meter** aan voor een meter die 1x per 10 s ververst |
 
 In één keer ingesteld: **Integratie toevoegen → Zendure RestAPI → Externe netmeter via IP**, kies je meter en vul het IP-adres in. Een HomeWizard P1-meter verschijnt vanzelf onder *Ontdekt*. Hij wordt een eigen apparaat met sensoren voor vermogen, status en energie, en omdat de select **Meter source** op `auto` staat, gebruikt de batterij hem meteen. HomeWizard: zet eerst *Lokale API* aan in de HomeWizard Energy-app.
+
+Een meter die maar **1x per 10 seconden een update stuurt**, zoals een **DSMR 4.2**-lezer, geldt normaal als te traag: na 5 s zonder nieuwe waarde staat hij op `stale`. Vink **Trage (DSMR 4.2) meter** aan in de configuratie van de externe meter (ook bij *Opties* van een bestaande meter) en de integratie accepteert dat tempo: de meter blijft 15 s `live` in plaats van 5 s, er komt geen melding "too slow to steer", en **Seconden tussen bevragingen (1-60)** van de batterij wordt op 10 s gezet — daarna gewoon weer aanpasbaar zoals elke andere optie.
 
 *Niet gelieerd aan HomeWizard, YouLess, everHome of Shelly; dit zijn compatibiliteitsnotities.*
 

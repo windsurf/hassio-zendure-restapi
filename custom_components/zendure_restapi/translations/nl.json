@@ -35,7 +35,11 @@
         "data": {
           "external_meter_type": "Metertype",
           "host": "IP-adres",
-          "external_meter_interval_ms": "Milliseconden tussen bevragingen (100-1000; onder 1000 alleen voor YouLess)"
+          "external_meter_interval_ms": "Milliseconden tussen bevragingen (100-1000; onder 1000 alleen voor YouLess)",
+          "slow_meter": "Trage (DSMR 4.2) meter"
+        },
+        "data_description": {
+          "slow_meter": "Zet aan voor een meter die maar 1x per 10 seconden een update stuurt (DSMR 4.2). De meter blijft dan 15 s live (i.p.v. 5 s) en de batterij wordt om de 10 s bevraagd (blijft aanpasbaar onder Opties)."
         }
       },
       "homewizard_confirm": {
@@ -48,7 +52,8 @@
         "data": {
           "source_entity": "Vermogenssensor (afname positief)",
           "export_entity": "Terugleversensor (optioneel, teruglevering positief)",
-          "export_positive": "De meter geeft teruglevering positief (teken omdraaien)"
+          "export_positive": "De meter geeft teruglevering positief (teken omdraaien)",
+          "slow_meter": "Trage (DSMR 4.2) meter"
         }
       },
       "price_control": {
@@ -91,7 +96,8 @@
         "title": "Meter controleren",
         "description": "**{device}** — netto netvermogen, afname positief:\n\n{sensors}\n\nNu: **{reading}**. Met zon op de panelen en weinig verbruik in huis hoort dit teruglevering te zijn. Staan afname en teruglevering omgekeerd, vink dan het vakje aan.",
         "data": {
-          "export_positive": "De meter geeft teruglevering positief (teken omdraaien)"
+          "export_positive": "De meter geeft teruglevering positief (teken omdraaien)",
+          "slow_meter": "Trage (DSMR 4.2) meter"
         }
       },
       "battery_cluster": {
@@ -151,7 +157,11 @@
         "title": "Externe netmeter via IP",
         "data": {
           "host": "IP-adres",
-          "external_meter_interval_ms": "Milliseconden tussen bevragingen (100-1000; onder 1000 alleen voor YouLess)"
+          "external_meter_interval_ms": "Milliseconden tussen bevragingen (100-1000; onder 1000 alleen voor YouLess)",
+          "slow_meter": "Trage (DSMR 4.2) meter"
+        },
+        "data_description": {
+          "slow_meter": "Zet aan voor een meter die maar 1x per 10 seconden een update stuurt (DSMR 4.2). De meter blijft dan 15 s live (i.p.v. 5 s)."
         }
       },
       "sensor": {
@@ -159,7 +169,8 @@
         "data": {
           "source_entity": "Vermogenssensor (afname positief)",
           "export_entity": "Terugleversensor (optioneel, teruglevering positief)",
-          "export_positive": "De meter geeft teruglevering positief (teken omdraaien)"
+          "export_positive": "De meter geeft teruglevering positief (teken omdraaien)",
+          "slow_meter": "Trage (DSMR 4.2) meter"
         }
       },
       "price": {
@@ -177,7 +188,8 @@
         "title": "Meterapparaat",
         "description": "**{device}** — netto netvermogen, afname positief:\n\n{sensors}\n\nNu: **{reading}**. Met zon op de panelen en weinig verbruik in huis hoort dit teruglevering te zijn. Staan afname en teruglevering omgekeerd, vink dan het vakje aan.",
         "data": {
-          "export_positive": "De meter geeft teruglevering positief (teken omdraaien)"
+          "export_positive": "De meter geeft teruglevering positief (teken omdraaien)",
+          "slow_meter": "Trage (DSMR 4.2) meter"
         }
       },
       "cluster": {

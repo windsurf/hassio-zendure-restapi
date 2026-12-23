@@ -35,7 +35,11 @@
         "data": {
           "external_meter_type": "Tipo de contador",
           "host": "Dirección IP",
-          "external_meter_interval_ms": "Milisegundos entre consultas (100-1000; por debajo de 1000 solo para YouLess)"
+          "external_meter_interval_ms": "Milisegundos entre consultas (100-1000; por debajo de 1000 solo para YouLess)",
+          "slow_meter": "Contador lento (DSMR 4.2)"
+        },
+        "data_description": {
+          "slow_meter": "Actívalo para un contador que solo envía una actualización cada 10 segundos (DSMR 4.2). El contador permanece activo durante 15 s en lugar de 5 s; al activarlo, el intervalo de sondeo de la batería se establece en 10 s y puedes ajustarlo después."
         }
       },
       "homewizard_confirm": {
@@ -48,7 +52,8 @@
         "data": {
           "source_entity": "Sensor de potencia (consumo positivo)",
           "export_entity": "Sensor de vertido (opcional, vertido positivo)",
-          "export_positive": "El contador indica la exportación como positiva (invertir el signo)"
+          "export_positive": "El contador indica la exportación como positiva (invertir el signo)",
+          "slow_meter": "Contador lento (DSMR 4.2)"
         }
       },
       "price_control": {
@@ -91,7 +96,8 @@
         "title": "Comprobar el contador",
         "description": "**{device}** — potencia neta de red, consumo positivo:\n\n{sensors}\n\nAhora: **{reading}**. Con sol en los paneles y poco consumo en casa debería indicar exportación. Si consumo y exportación están invertidos, marca la casilla.",
         "data": {
-          "export_positive": "El contador indica la exportación como positiva (invertir el signo)"
+          "export_positive": "El contador indica la exportación como positiva (invertir el signo)",
+          "slow_meter": "Contador lento (DSMR 4.2)"
         }
       },
       "battery_cluster": {
@@ -151,7 +157,11 @@
         "title": "Contador de red externo por IP",
         "data": {
           "host": "Dirección IP",
-          "external_meter_interval_ms": "Milisegundos entre consultas (100-1000; por debajo de 1000 solo para YouLess)"
+          "external_meter_interval_ms": "Milisegundos entre consultas (100-1000; por debajo de 1000 solo para YouLess)",
+          "slow_meter": "Contador lento (DSMR 4.2)"
+        },
+        "data_description": {
+          "slow_meter": "Actívalo para un contador que solo envía una actualización cada 10 segundos (DSMR 4.2). El contador permanece activo durante 15 s en lugar de 5 s; al activarlo, el intervalo de sondeo de la batería se establece en 10 s y puedes ajustarlo después."
         }
       },
       "sensor": {
@@ -159,7 +169,8 @@
         "data": {
           "source_entity": "Sensor de potencia (consumo positivo)",
           "export_entity": "Sensor de vertido (opcional, vertido positivo)",
-          "export_positive": "El contador indica la exportación como positiva (invertir el signo)"
+          "export_positive": "El contador indica la exportación como positiva (invertir el signo)",
+          "slow_meter": "Contador lento (DSMR 4.2)"
         }
       },
       "price": {
@@ -177,7 +188,8 @@
         "title": "Dispositivo de medida",
         "description": "**{device}** — potencia neta de red, consumo positivo:\n\n{sensors}\n\nAhora: **{reading}**. Con sol en los paneles y poco consumo en casa debería indicar exportación. Si consumo y exportación están invertidos, marca la casilla.",
         "data": {
-          "export_positive": "El contador indica la exportación como positiva (invertir el signo)"
+          "export_positive": "El contador indica la exportación como positiva (invertir el signo)",
+          "slow_meter": "Contador lento (DSMR 4.2)"
         }
       },
       "cluster": {

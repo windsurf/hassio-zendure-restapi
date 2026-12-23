@@ -35,7 +35,11 @@
         "data": {
           "external_meter_type": "Typ licznika",
           "host": "Adres IP",
-          "external_meter_interval_ms": "Milisekundy między odpytaniami (100-1000; poniżej 1000 tylko dla YouLess)"
+          "external_meter_interval_ms": "Milisekundy między odpytaniami (100-1000; poniżej 1000 tylko dla YouLess)",
+          "slow_meter": "Wolny licznik (DSMR 4.2)"
+        },
+        "data_description": {
+          "slow_meter": "Włącz dla licznika, który wysyła aktualizację tylko co 10 sekund (DSMR 4.2). Licznik pozostaje aktywny przez 15 s zamiast 5 s; włączenie ustawia interwał odpytywania baterii na 10 s, który można później zmienić."
         }
       },
       "homewizard_confirm": {
@@ -48,7 +52,8 @@
         "data": {
           "source_entity": "Czujnik mocy (pobór dodatni)",
           "export_entity": "Czujnik oddawania (opcjonalny, oddawanie dodatnie)",
-          "export_positive": "Licznik pokazuje oddawanie jako dodatnie (odwróć znak)"
+          "export_positive": "Licznik pokazuje oddawanie jako dodatnie (odwróć znak)",
+          "slow_meter": "Wolny licznik (DSMR 4.2)"
         }
       },
       "price_control": {
@@ -91,7 +96,8 @@
         "title": "Sprawdź licznik",
         "description": "**{device}** — moc sieci netto, pobór dodatni:\n\n{sensors}\n\nTeraz: **{reading}**. Przy słońcu na panelach i małym zużyciu w domu powinien to być oddawanie do sieci. Jeśli pobór i oddawanie są zamienione, zaznacz pole.",
         "data": {
-          "export_positive": "Licznik pokazuje oddawanie jako dodatnie (odwróć znak)"
+          "export_positive": "Licznik pokazuje oddawanie jako dodatnie (odwróć znak)",
+          "slow_meter": "Wolny licznik (DSMR 4.2)"
         }
       },
       "battery_cluster": {
@@ -151,7 +157,11 @@
         "title": "Zewnętrzny licznik sieciowy przez IP",
         "data": {
           "host": "Adres IP",
-          "external_meter_interval_ms": "Milisekundy między odpytaniami (100-1000; poniżej 1000 tylko dla YouLess)"
+          "external_meter_interval_ms": "Milisekundy między odpytaniami (100-1000; poniżej 1000 tylko dla YouLess)",
+          "slow_meter": "Wolny licznik (DSMR 4.2)"
+        },
+        "data_description": {
+          "slow_meter": "Włącz dla licznika, który wysyła aktualizację tylko co 10 sekund (DSMR 4.2). Licznik pozostaje aktywny przez 15 s zamiast 5 s; włączenie ustawia interwał odpytywania baterii na 10 s, który można później zmienić."
         }
       },
       "sensor": {
@@ -159,7 +169,8 @@
         "data": {
           "source_entity": "Czujnik mocy (pobór dodatni)",
           "export_entity": "Czujnik oddawania (opcjonalny, oddawanie dodatnie)",
-          "export_positive": "Licznik pokazuje oddawanie jako dodatnie (odwróć znak)"
+          "export_positive": "Licznik pokazuje oddawanie jako dodatnie (odwróć znak)",
+          "slow_meter": "Wolny licznik (DSMR 4.2)"
         }
       },
       "price": {
@@ -177,7 +188,8 @@
         "title": "Urządzenie pomiarowe",
         "description": "**{device}** — moc sieci netto, pobór dodatni:\n\n{sensors}\n\nTeraz: **{reading}**. Przy słońcu na panelach i małym zużyciu w domu powinien to być oddawanie do sieci. Jeśli pobór i oddawanie są zamienione, zaznacz pole.",
         "data": {
-          "export_positive": "Licznik pokazuje oddawanie jako dodatnie (odwróć znak)"
+          "export_positive": "Licznik pokazuje oddawanie jako dodatnie (odwróć znak)",
+          "slow_meter": "Wolny licznik (DSMR 4.2)"
         }
       },
       "cluster": {

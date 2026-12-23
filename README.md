@@ -55,9 +55,11 @@ The battery needs to know what your home draws from or returns to the grid. Use 
 | **Zendure Smart Meter 3CT** | 🧪 Same API as the Zendure P1 meter |
 | **EcoTracker** (everHome) | 🧪 Documented local API, one reading per second |
 | **Shelly Pro 3EM** (clamps on the grid connection) | ✅ Tested by a user as grid meter for the control loop, one reading per second |
-| **Any meter in Home Assistant** (Shelly, DSMR, SMA, Huawei, Zonneplan, …) | 🧪 Choose the device, its sensors are recognised (v1.6.5); steers only if it updates every second or two |
+| **Any meter in Home Assistant** (Shelly, DSMR, SMA, Huawei, Zonneplan, …) | 🧪 Choose the device, its sensors are recognised (v1.6.5); steers only if it updates every second or two — or tick **Slow (DSMR 4.2) meter** for a meter that updates once every 10 s |
 
 Set it up in one go: **Add integration → Zendure RestAPI → External grid meter over IP**, choose your meter, enter its IP address. A HomeWizard P1 meter shows up under *Discovered* by itself. It becomes a device of its own with power, status and energy sensors, and since the **Meter source** select is on `auto`, the battery uses it straight away. HomeWizard: switch on *Local API* in the HomeWizard Energy app first.
+
+A meter that only sends an update once every 10 seconds, such as a **DSMR 4.2** reader, is normally seen as too slow: after 5 s without a new reading it goes `stale`. Tick **Slow (DSMR 4.2) meter** in the external meter configuration (also under *Options* of an existing meter) and the integration accepts that pace: the meter stays `live` for 15 s instead of 5 s, no "too slow to steer" warning is raised, and the battery's **Seconds between polls (1-60)** is set to 10 s — still adjustable afterwards like any other option.
 
 *Not affiliated with HomeWizard, YouLess, everHome or Shelly; these are compatibility notes.*
 

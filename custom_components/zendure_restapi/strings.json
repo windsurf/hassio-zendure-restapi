@@ -35,7 +35,11 @@
         "data": {
           "external_meter_type": "Meter type",
           "host": "IP address",
-          "external_meter_interval_ms": "Milliseconds between polls (100-1000; below 1000 only for YouLess)"
+          "external_meter_interval_ms": "Milliseconds between polls (100-1000; below 1000 only for YouLess)",
+          "slow_meter": "Slow (DSMR 4.2) meter"
+        },
+        "data_description": {
+          "slow_meter": "Enable for a meter that only sends an update once every 10 seconds (DSMR 4.2). The meter then stays live for 15 s instead of 5 s, and the battery is polled every 10 s (still adjustable under Options)."
         }
       },
       "homewizard_confirm": {
@@ -48,7 +52,8 @@
         "data": {
           "source_entity": "Power sensor (import positive)",
           "export_entity": "Export sensor (optional, export positive)",
-          "export_positive": "The meter reads export as positive (invert the sign)"
+          "export_positive": "The meter reads export as positive (invert the sign)",
+          "slow_meter": "Slow (DSMR 4.2) meter"
         }
       },
       "price_control": {
@@ -91,7 +96,8 @@
         "title": "Check the meter",
         "description": "**{device}** — net grid power, import positive:\n\n{sensors}\n\nNow: **{reading}**. With sun on the panels and little use in the house this should read export. If import and export are the wrong way round, tick the box.",
         "data": {
-          "export_positive": "The meter reads export as positive (invert the sign)"
+          "export_positive": "The meter reads export as positive (invert the sign)",
+          "slow_meter": "Slow (DSMR 4.2) meter"
         }
       },
       "battery_cluster": {
@@ -151,7 +157,11 @@
         "title": "External grid meter over IP",
         "data": {
           "host": "IP address",
-          "external_meter_interval_ms": "Milliseconds between polls (100-1000; below 1000 only for YouLess)"
+          "external_meter_interval_ms": "Milliseconds between polls (100-1000; below 1000 only for YouLess)",
+          "slow_meter": "Slow (DSMR 4.2) meter"
+        },
+        "data_description": {
+          "slow_meter": "Enable for a meter that only sends an update once every 10 seconds (DSMR 4.2). The meter then stays live for 15 s instead of 5 s."
         }
       },
       "sensor": {
@@ -159,7 +169,8 @@
         "data": {
           "source_entity": "Power sensor (import positive)",
           "export_entity": "Export sensor (optional, export positive)",
-          "export_positive": "The meter reads export as positive (invert the sign)"
+          "export_positive": "The meter reads export as positive (invert the sign)",
+          "slow_meter": "Slow (DSMR 4.2) meter"
         }
       },
       "price": {
@@ -177,7 +188,8 @@
         "title": "Meter device",
         "description": "**{device}** — net grid power, import positive:\n\n{sensors}\n\nNow: **{reading}**. With sun on the panels and little use in the house this should read export. If import and export are the wrong way round, tick the box.",
         "data": {
-          "export_positive": "The meter reads export as positive (invert the sign)"
+          "export_positive": "The meter reads export as positive (invert the sign)",
+          "slow_meter": "Slow (DSMR 4.2) meter"
         }
       },
       "cluster": {

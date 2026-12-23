@@ -35,7 +35,11 @@
         "data": {
           "external_meter_type": "Tipo de contador",
           "host": "Endereço IP",
-          "external_meter_interval_ms": "Milissegundos entre consultas (100-1000; abaixo de 1000 apenas para YouLess)"
+          "external_meter_interval_ms": "Milissegundos entre consultas (100-1000; abaixo de 1000 apenas para YouLess)",
+          "slow_meter": "Contador lento (DSMR 4.2)"
+        },
+        "data_description": {
+          "slow_meter": "Ativa para um contador que só envia uma atualização a cada 10 segundos (DSMR 4.2). O contador permanece ativo durante 15 s em vez de 5 s; ao ativar, o intervalo de interrogação da bateria é definido para 10 s e pode ser ajustado depois."
         }
       },
       "homewizard_confirm": {
@@ -48,7 +52,8 @@
         "data": {
           "source_entity": "Sensor de potência (consumo positivo)",
           "export_entity": "Sensor de injeção (opcional, injeção positiva)",
-          "export_positive": "O contador indica a injeção como positiva (inverter o sinal)"
+          "export_positive": "O contador indica a injeção como positiva (inverter o sinal)",
+          "slow_meter": "Contador lento (DSMR 4.2)"
         }
       },
       "price_control": {
@@ -91,7 +96,8 @@
         "title": "Verificar o contador",
         "description": "**{device}** — potência líquida da rede, consumo positivo:\n\n{sensors}\n\nAgora: **{reading}**. Com sol nos painéis e pouco consumo em casa deve indicar injeção. Se consumo e injeção estiverem trocados, marque a caixa.",
         "data": {
-          "export_positive": "O contador indica a injeção como positiva (inverter o sinal)"
+          "export_positive": "O contador indica a injeção como positiva (inverter o sinal)",
+          "slow_meter": "Contador lento (DSMR 4.2)"
         }
       },
       "battery_cluster": {
@@ -151,7 +157,11 @@
         "title": "Contador de rede externo por IP",
         "data": {
           "host": "Endereço IP",
-          "external_meter_interval_ms": "Milissegundos entre consultas (100-1000; abaixo de 1000 apenas para YouLess)"
+          "external_meter_interval_ms": "Milissegundos entre consultas (100-1000; abaixo de 1000 apenas para YouLess)",
+          "slow_meter": "Contador lento (DSMR 4.2)"
+        },
+        "data_description": {
+          "slow_meter": "Ativa para um contador que só envia uma atualização a cada 10 segundos (DSMR 4.2). O contador permanece ativo durante 15 s em vez de 5 s; ao ativar, o intervalo de interrogação da bateria é definido para 10 s e pode ser ajustado depois."
         }
       },
       "sensor": {
@@ -159,7 +169,8 @@
         "data": {
           "source_entity": "Sensor de potência (consumo positivo)",
           "export_entity": "Sensor de injeção (opcional, injeção positiva)",
-          "export_positive": "O contador indica a injeção como positiva (inverter o sinal)"
+          "export_positive": "O contador indica a injeção como positiva (inverter o sinal)",
+          "slow_meter": "Contador lento (DSMR 4.2)"
         }
       },
       "price": {
@@ -177,7 +188,8 @@
         "title": "Dispositivo de medição",
         "description": "**{device}** — potência líquida da rede, consumo positivo:\n\n{sensors}\n\nAgora: **{reading}**. Com sol nos painéis e pouco consumo em casa deve indicar injeção. Se consumo e injeção estiverem trocados, marque a caixa.",
         "data": {
-          "export_positive": "O contador indica a injeção como positiva (inverter o sinal)"
+          "export_positive": "O contador indica a injeção como positiva (inverter o sinal)",
+          "slow_meter": "Contador lento (DSMR 4.2)"
         }
       },
       "cluster": {

@@ -35,7 +35,11 @@
         "data": {
           "external_meter_type": "Zählertyp",
           "host": "IP-Adresse",
-          "external_meter_interval_ms": "Millisekunden zwischen Abfragen (100-1000; unter 1000 nur für YouLess)"
+          "external_meter_interval_ms": "Millisekunden zwischen Abfragen (100-1000; unter 1000 nur für YouLess)",
+          "slow_meter": "Langsamer Zähler (DSMR 4.2)"
+        },
+        "data_description": {
+          "slow_meter": "Für einen Zähler aktivieren, der nur alle 10 Sekunden einen Wert sendet (DSMR 4.2). Der Zähler bleibt dann 15 s statt 5 s live; beim Aktivieren wird das Abfrageintervall der Batterie auf 10 s gesetzt und kann danach angepasst werden."
         }
       },
       "homewizard_confirm": {
@@ -48,7 +52,8 @@
         "data": {
           "source_entity": "Leistungssensor (Bezug positiv)",
           "export_entity": "Einspeisesensor (optional, Einspeisung positiv)",
-          "export_positive": "Der Zähler zeigt Einspeisung positiv (Vorzeichen umkehren)"
+          "export_positive": "Der Zähler zeigt Einspeisung positiv (Vorzeichen umkehren)",
+          "slow_meter": "Langsamer Zähler (DSMR 4.2)"
         }
       },
       "price_control": {
@@ -91,7 +96,8 @@
         "title": "Zähler prüfen",
         "description": "**{device}** — Netto-Netzleistung, Bezug positiv:\n\n{sensors}\n\nJetzt: **{reading}**. Mit Sonne auf den Modulen und wenig Verbrauch im Haus sollte das Einspeisung sein. Sind Bezug und Einspeisung vertauscht, das Kästchen ankreuzen.",
         "data": {
-          "export_positive": "Der Zähler zeigt Einspeisung positiv (Vorzeichen umkehren)"
+          "export_positive": "Der Zähler zeigt Einspeisung positiv (Vorzeichen umkehren)",
+          "slow_meter": "Langsamer Zähler (DSMR 4.2)"
         }
       },
       "battery_cluster": {
@@ -151,7 +157,11 @@
         "title": "Externer Netzzähler über IP",
         "data": {
           "host": "IP-Adresse",
-          "external_meter_interval_ms": "Millisekunden zwischen Abfragen (100-1000; unter 1000 nur für YouLess)"
+          "external_meter_interval_ms": "Millisekunden zwischen Abfragen (100-1000; unter 1000 nur für YouLess)",
+          "slow_meter": "Langsamer Zähler (DSMR 4.2)"
+        },
+        "data_description": {
+          "slow_meter": "Für einen Zähler aktivieren, der nur alle 10 Sekunden einen Wert sendet (DSMR 4.2). Der Zähler bleibt dann 15 s statt 5 s live; beim Aktivieren wird das Abfrageintervall der Batterie auf 10 s gesetzt und kann danach angepasst werden."
         }
       },
       "sensor": {
@@ -159,7 +169,8 @@
         "data": {
           "source_entity": "Leistungssensor (Bezug positiv)",
           "export_entity": "Einspeisesensor (optional, Einspeisung positiv)",
-          "export_positive": "Der Zähler zeigt Einspeisung positiv (Vorzeichen umkehren)"
+          "export_positive": "Der Zähler zeigt Einspeisung positiv (Vorzeichen umkehren)",
+          "slow_meter": "Langsamer Zähler (DSMR 4.2)"
         }
       },
       "price": {
@@ -177,7 +188,8 @@
         "title": "Zählergerät",
         "description": "**{device}** — Netto-Netzleistung, Bezug positiv:\n\n{sensors}\n\nJetzt: **{reading}**. Mit Sonne auf den Modulen und wenig Verbrauch im Haus sollte das Einspeisung sein. Sind Bezug und Einspeisung vertauscht, das Kästchen ankreuzen.",
         "data": {
-          "export_positive": "Der Zähler zeigt Einspeisung positiv (Vorzeichen umkehren)"
+          "export_positive": "Der Zähler zeigt Einspeisung positiv (Vorzeichen umkehren)",
+          "slow_meter": "Langsamer Zähler (DSMR 4.2)"
         }
       },
       "cluster": {
