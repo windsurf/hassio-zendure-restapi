@@ -353,7 +353,7 @@ The **Meter source** select decides which meter feeds both loops:
 
 The controller status carries `meter_source` (the setting) and `meter_active` (the meter in use at this moment). The dashboard's grid gauge, the grid tile under Price Control and the Grid line of the charts read the meter that *Meter source* picks — the Zendure P1 meter's *Grid power total*, or the external meter's *Power* (with `auto`, the external one) — so what you see is what steers, with that meter's own history. After switching *Meter source* or *External meter*, tick *Rebuild dashboard* under **Configure** to follow. The sections *Zendure P1 Meter* and *External P1 Meter* keep showing each meter on its own, for comparison. Both meters stay subscribed whatever the setting, and the choice is made per sample, so a fallback takes effect on the next Zendure sample rather than after a resubscription. On every change of meter the trim loop's previous reading is dropped: the step between two meters is their offset and their lag, not movement of the grid.
 
-All the existing safeguards apply to either meter unchanged: a reading older than 60 s, missing, non-numeric or beyond the connection's 17.25 kW counts as no reading. For the Zendure P1 meter the age limit is two of its polls plus a second since v1.9.12: 3 s at one poll a second, so a read that hangs does not steer on a value seconds old. **Without any reading** the control first writes nothing for 2 s more (v1.9.12, status *meter quiet for x s: limits kept*); then (v1.9.10) a running direction holds 30 W with the relay closed, for up to 30 s, with the status *no valid meter reading for x of 30 s*; a meter back within that time is followed on its first reading, and the relay never opened. After 30 s, with nothing running, or with *Keep converter ready* off, both limits go to 0, as before v1.9.10. A Zendure P1 meter that restarts can be gone for a few seconds; until v1.9.9 that stopped the battery at once, the relay opened some 10 s later and the next demand waited for a cold start. *Control cost* counts these times (`meter_holds`, `meter_out_s`).
+All the existing safeguards apply to either meter unchanged: a reading older than 60 s, missing, non-numeric, not a number or infinite (since v1.9.13) or beyond the connection's 17.25 kW counts as no reading. For the Zendure P1 meter the age limit is two of its polls plus a second since v1.9.12: 3 s at one poll a second, so a read that hangs does not steer on a value seconds old. **Without any reading** the control first writes nothing for 2 s more (v1.9.12, status *meter quiet for x s: limits kept*); then (v1.9.10) a running direction holds 30 W with the relay closed, for up to 30 s, with the status *no valid meter reading for x of 30 s*; a meter back within that time is followed on its first reading, and the relay never opened. After 30 s, with nothing running, or with *Keep converter ready* off, both limits go to 0, as before v1.9.10. A Zendure P1 meter that restarts can be gone for a few seconds; until v1.9.9 that stopped the battery at once, the relay opened some 10 s later and the next demand waited for a cold start. *Control cost* counts these times (`meter_holds`, `meter_out_s`).
 
 ### Failure behaviour
 
@@ -373,7 +373,7 @@ When the Zendure app installs new firmware, the battery is gone for a few minute
 
 | | What the battery does |
 |---|---|
-| Unreachable | about 4½ minutes without a report; Home Assistant shows the entities as unavailable |
+| Unreachable | about 4½ minutes without a report; Home Assistant shows the entities as unavailable after the first minute (since v1.9.13 the entities keep their last values for at least a minute, see [When a device does not answer](docs/controller.md#when-a-device-does-not-answer)) |
 | Back | `messageId` starts again from a low number after the time unreachable, `smartMode` is 0 |
 | Limits | the ones it last stored in flash, not the ones it had a minute before: `acMode` 1, `inputLimit` 3000 W, while standby had set both limits to 0 |
 | First report | `socLimit` 2 (lower limit) at 94 %, 10 s later 0 again |
@@ -764,7 +764,7 @@ Over three days the sensor produced eight transitions — four to each limit, ea
 
 The smart modes act on it themselves; see [Safety](docs/controller.md#safety).
 
-**Treat `unavailable` separately from `none`.** The sensor spent ten seconds unavailable once in those three days. Anything keying off this entity should distinguish "no limit active" from "no value", or a brief gap will read as the limit having cleared.
+**Treat `unavailable` separately from `none`.** The sensor spent ten seconds unavailable once in those three days. Anything keying off this entity should distinguish "no limit active" from "no value", or a brief gap will read as the limit having cleared. Since v1.9.13 a single missed poll no longer makes it unavailable: the entities keep their last values for at least a minute.
 
 ---
 

@@ -1,7 +1,7 @@
 """Constants for the Zendure RestAPI integration."""
 
 DOMAIN = "zendure_restapi"
-INTEGRATION_VERSION = "1.9.12"
+INTEGRATION_VERSION = "1.9.13"
 MANUFACTURER = "Zendure"
 
 # ── Config entry keys ────────────────────────────────────────────────────
@@ -419,7 +419,7 @@ MODE_FOLLOW = "follow"
 MODE_COORDINATED = "coordinated"
 CLUSTER_STATUSES = (
     "standby", "idle", "regulating", "concentrated", "reversing", "quick", "meter_stale",
-    "protecting",
+    "protecting", "holding",
 )
 SIGNAL_CLUSTER = f"{DOMAIN}_cluster_update"
 # Where the cluster entry sits in hass.data[DOMAIN] while it is set up.
@@ -852,6 +852,26 @@ METER_QUIET_MARGIN_S = 1.0
 # that hangs or a meter that restarts passes without a write. Then the floor
 # until METER_HOLD_S, then the stop, all counted from that same reading.
 METER_QUIET_EXTRA_S = 2.0
+
+# ── A device that does not answer (v1.9.13) ──────────────────────────────
+# Three stages for every source: quiet (nothing is written, the last values
+# stand), hold (the meter holds the floor, see METER_HOLD_S above; the
+# entities keep showing their last values; a cluster member keeps its role),
+# and give up (the stop, unavailable, out of the distribution).
+#
+# The entities of a battery and of a Zendure meter show their last values
+# after a failed poll until this long after the last successful one, and
+# only then unavailable: one minute, or two polls and a second when the
+# poll is slower than that, so a single missed poll never shows.
+HOLD_LAST_VALUES_S = 60
+HOLD_LAST_VALUES_POLLS = 2
+HOLD_LAST_VALUES_MARGIN_S = 1.0
+# A battery cluster keeps a member that missed a poll in the distribution,
+# with its role and limit and without a new write, until this many of its
+# own polls plus the margin after its last answer; then it leaves the
+# distribution as before.
+MEMBER_QUIET_POLLS = 2
+MEMBER_QUIET_MARGIN_S = 3.0
 
 # ── Trace recording ──────────────────────────────────────────────────────
 # One CSV row per meter sample, started and stopped by the Trace recording

@@ -737,7 +737,8 @@
           "reversing": "Skifter retning",
           "quick": "Fuld effekt",
           "meter_stale": "Ingen målerværdi",
-          "protecting": "Beskytter"
+          "protecting": "Beskytter",
+          "holding": "Stabiliserer"
         }
       },
       "control_cost": {

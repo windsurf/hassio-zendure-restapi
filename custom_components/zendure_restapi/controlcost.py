@@ -98,6 +98,8 @@ class CostDay:
     meter_out_s: float = 0.0
     # Back within the quiet time, nothing written (v1.9.12).
     meter_quiet: int = 0
+    # In a battery cluster: missed a poll and kept its role (v1.9.13).
+    member_quiet: int = 0
 
     @property
     def control_error(self) -> float:
@@ -135,6 +137,7 @@ class CostDay:
             "meter_holds": self.meter_holds,
             "meter_out_s": round(self.meter_out_s, 1),
             "meter_quiet": self.meter_quiet,
+            "member_quiet": self.member_quiet,
         }
 
     def to_dict(self) -> dict[str, Any]:
@@ -321,6 +324,10 @@ class ControlCost:
     def on_meter_quiet(self, today: str) -> None:
         """A valid reading again within the quiet time: nothing was written (v1.9.12)."""
         self._day(today).meter_quiet += 1
+
+    def on_member_quiet(self, today: str) -> None:
+        """In a battery cluster, a missed poll that kept the role: nothing written (v1.9.13)."""
+        self._day(today).member_quiet += 1
 
     def on_meter_back(self, today: str, seconds: float) -> None:
         """A valid reading again after `seconds` without one."""

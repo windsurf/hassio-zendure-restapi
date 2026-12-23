@@ -124,6 +124,8 @@ async def async_get_config_entry_diagnostics(
         "unknown_keys_first_seen": dict(sorted(coordinator.first_seen.items())),
         "restarts": list(coordinator.restarts),
         "message_id_resets": list(coordinator.message_id_resets),
+        "missed_polls_today": getattr(coordinator, "missed_polls_today", 0),
+        "missed_polls_total": getattr(coordinator, "missed_polls_total", 0),
         "flat_data": _redact_flat(coordinator.data or {}),
         "raw_report": async_redact_data(dict(coordinator.raw or {}), REDACT),
         "mqtt_status": _summarise_mqtt(mqtt_status),

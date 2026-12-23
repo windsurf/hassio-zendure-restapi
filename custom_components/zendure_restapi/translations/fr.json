@@ -737,7 +737,8 @@
           "reversing": "Inversion",
           "quick": "Pleine puissance",
           "meter_stale": "Pas de mesure du compteur",
-          "protecting": "Protection"
+          "protecting": "Protection",
+          "holding": "Stabilisation"
         }
       },
       "control_cost": {

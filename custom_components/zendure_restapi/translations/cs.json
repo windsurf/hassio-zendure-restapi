@@ -737,7 +737,8 @@
           "reversing": "Změna směru",
           "quick": "Plný výkon",
           "meter_stale": "Žádný údaj měřiče",
-          "protecting": "Ochrana"
+          "protecting": "Ochrana",
+          "holding": "Ustalování"
         }
       },
       "control_cost": {

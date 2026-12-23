@@ -105,6 +105,34 @@ This integration steers the battery over your local network. If the Wi-Fi to the
 
 ---
 
+<a id="when-a-device-does-not-answer"></a>
+
+## When a device does not answer
+
+A battery or a meter on the local network sometimes misses an answer: a request that times out, a device that is busy for a moment, a Wi-Fi hiccup. Most gaps last one poll. Since v1.9.13 every source goes through the same three stages, so a gap of one poll changes nothing you can see, and a device that is really gone is still given up in time.
+
+| Stage | What happens | Battery | Zendure P1 meter | Cluster member |
+|---|---|---|---|---|
+| **Quiet** | nothing is written, the last values hold | entities keep their last values | the control writes nothing, status *meter quiet for x s: limits kept* | keeps its role, primary or secondary |
+| **Hold** | the safe value is kept | entities keep their last values | a running direction holds 30 W with the relay closed | — |
+| **Give up** | stop, unavailable, out of the distribution | entities become unavailable | both limits 0, status *no valid meter reading* | gets standby; another battery can become primary |
+
+**The limits**, for a battery or meter polled every *p* seconds:
+
+- **Entities** keep their last values for two polls plus a second, at least 60 s: 60 s at a poll of 1 to 10 s, 61 s at 30 s, 121 s at 60 s. Within that time a failed poll is not shown at all; at the limit the entities become unavailable, once, and a successful poll brings them back. The first poll after a start must succeed: without any value there is nothing to keep.
+- **A cluster member** counts as quiet for two polls plus 3 s after its last good report: 23 s at the default poll of 10 s. A quiet member keeps the role it had and is written nothing new; it is not made primary while it is quiet. Past that time it is unavailable to the cluster and gets standby, as before. A group standby still reaches it.
+- **The meter** counts its quiet time from its last valid reading: two of its polls plus a second (3 s at one poll a second), then 2 s more without writes, then the floor until 30 s, then the stop. On a cluster the same holds: while the primary's meter is quiet the cluster keeps every battery's limit, instead of stopping the secondaries at once.
+
+**What you see.** The status texts above, and three counters. The controller status carries `missed_polls` (today) and `missed_polls_total`: polls of this device that failed. *Control cost* carries `meter_quiet` (spells without a meter reading that ended within the quiet time) and, on a cluster, `member_quiet` (spells in which a member was quiet and kept its role). A few a day is normal on Wi-Fi; a figure that keeps rising points to the network or the device.
+
+**A reading that is not a number** (`NaN` or infinite) counts as no reading, like a missing value. It takes the quiet way above and is never clamped into a limit.
+
+**The external meter.** With *Meter source* at `auto` the control falls back to the Zendure P1 meter after 5 s without a telegram, so the stages above apply to the Zendure meter. With *Meter source* fixed at `external` a telegram counts for up to 60 s, without a quiet time and without the floor: the reader carries its own telegram time, so a reader that went silent is recognised, but the control keeps the last telegram's limit for that time. A short gap of the reader changes nothing; a reader that stays silent stops the battery after 60 s. Use `auto` for everyday use.
+
+**Left as it is.** A meter that restarts and reports 0 W for a few seconds is a valid reading and is followed. A write the device does not take is counted as *Lost writes*.
+
+---
+
 <a id="standby-stops-the-battery-once"></a>
 
 ## Standby stops the battery, once

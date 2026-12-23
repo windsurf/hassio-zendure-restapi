@@ -737,7 +737,8 @@
           "reversing": "Byter riktning",
           "quick": "Full effekt",
           "meter_stale": "Inget mätarvärde",
-          "protecting": "Skyddar"
+          "protecting": "Skyddar",
+          "holding": "Stabiliserar"
         }
       },
       "control_cost": {

@@ -263,6 +263,10 @@ class Distributor:
     def _choose_primary(self, active: list[Reading], wanted: str, balance: int = 0) -> str | None:
         if not active:
             return None
+        # A battery that missed its last poll is not made primary now (v1.9.13);
+        # it stays primary when it already is.
+        answering = [r for r in active if not r.quiet or r.key == self.primary]
+        active = answering or active
         if balance > 0:
             return self._choose_by_soc(active, wanted, balance)
         current = next((r for r in active if r.key == self.primary), None)
@@ -401,7 +405,14 @@ class Distributor:
         s: GroupSettings,
         grid: float | None,
         now: float,
+        grid_quiet_s: float | None = None,
     ) -> Decision:
+        """The roles for this round.
+
+        `grid_quiet_s` (v1.9.13): while the primary's meter has no valid reading
+        but is still within its quiet time, the seconds since its last valid
+        reading; None otherwise.
+        """
         active = [r for r in readings if r.available]
         roles: dict[str, Role] = {r.key: Role(ROLE_STANDBY) for r in readings}
 
@@ -480,6 +491,11 @@ class Distributor:
             reason = "primary alone" if not secondaries else "no direction running"
             return stop_all("concentrated", reason)
 
+        if grid is None and grid_quiet_s is not None and allowed(s.mode, direction):
+            # A quiet meter (v1.9.13): the secondaries keep what they run, as the
+            # primary does, and get no write until a valid reading comes back or
+            # the quiet time is over. Until v1.9.12 they stopped at once.
+            return self._finish(roles, "holding", f"meter quiet for {int(grid_quiet_s)} s: limits kept", readings, grid)
         if not allowed(s.mode, direction) or grid is None:
             why = "no valid grid reading" if grid is None else f"{direction} not allowed in {s.mode}"
             return stop_all("regulating" if grid is not None else "meter_stale", why)
@@ -607,6 +623,11 @@ class Distributor:
     def _finish(
         self, roles: dict[str, Role], status: str, reason: str, readings: list[Reading], grid: float | None,
     ) -> Decision:
+        # A battery that missed its last poll keeps its role and limit, and gets
+        # no write until it answers or its quiet time is over (v1.9.13).
+        for r in readings:
+            if status != "standby" and r.quiet and r.key in roles and r.key in self.roles:
+                roles[r.key] = self.roles[r.key]
         changed = [
             key for key, role in roles.items()
             if self.roles.get(key) != role

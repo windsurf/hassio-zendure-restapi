@@ -7,7 +7,7 @@ from collections import deque
 from datetime import datetime, timedelta
 from typing import Any
 
-from homeassistant.core import HomeAssistant
+from homeassistant.core import CALLBACK_TYPE, HomeAssistant, callback
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.storage import Store
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
@@ -19,6 +19,9 @@ from .const import (
     IDENTITY_KEYS,
     DEVICE_TYPE_METER,
     DOMAIN,
+    HOLD_LAST_VALUES_MARGIN_S,
+    HOLD_LAST_VALUES_POLLS,
+    HOLD_LAST_VALUES_S,
     PACK_PREFIX,
 )
 from .properties import PACK_KEYS
@@ -113,6 +116,16 @@ class ZendureCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         # reading predate a write made a moment ago" needs the second.
         self.updated_at: datetime | None = None
         self.fetch_started_at: datetime | None = None
+        # A failed poll keeps the entities on their last values for a while
+        # (v1.9.13). Only the entities are told when that time is over: the
+        # control loops listen on this coordinator too, and must not run
+        # another round on data that old.
+        self._hold_listeners: set[CALLBACK_TYPE] = set()
+        self._hold_over = False
+        # Polls that failed, today and since Home Assistant started.
+        self.missed_polls_day: str | None = None
+        self.missed_polls_today = 0
+        self.missed_polls_total = 0
         self.raw: dict[str, Any] = {}
         self.pack_count = 0
         self.device_id: str | None = None
@@ -166,6 +179,49 @@ class ZendureCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self._seen_loaded = isinstance(recorded, dict)
         self.first_seen = dict(recorded) if self._seen_loaded else {}
 
+    # ── A short gap keeps the last values (v1.9.13) ─────────────────────────
+
+    def hold_s(self) -> float:
+        """How long after the last successful poll the entities keep their values."""
+        interval = self.update_interval
+        try:
+            seconds = float(interval.total_seconds()) if interval else 0.0
+        except (AttributeError, TypeError, ValueError):
+            seconds = 0.0
+        return max(float(HOLD_LAST_VALUES_S), HOLD_LAST_VALUES_POLLS * seconds + HOLD_LAST_VALUES_MARGIN_S)
+
+    @property
+    def shows_values(self) -> bool:
+        """True while the entities show values: the last poll worked, or failed only shortly ago."""
+        if self.last_update_success:
+            return True
+        at = self.updated_at
+        return at is not None and (dt_util.utcnow() - at).total_seconds() < self.hold_s()
+
+    @callback
+    def async_add_hold_listener(self, listener: CALLBACK_TYPE) -> CALLBACK_TYPE:
+        """Call `listener` once when a gap passes the hold time; entities only."""
+        self._hold_listeners.add(listener)
+        return lambda: self._hold_listeners.discard(listener)
+
+    def _tell_hold_over(self) -> None:
+        """Tell the entities once per gap that the last values are now too old."""
+        at = self.updated_at
+        if self._hold_over or at is None:
+            return
+        if (dt_util.utcnow() - at).total_seconds() < self.hold_s():
+            return
+        self._hold_over = True
+        for listener in list(self._hold_listeners):
+            self.hass.loop.call_soon(listener)
+
+    def _count_missed_poll(self) -> None:
+        day = dt_util.now().date().isoformat()
+        if day != self.missed_polls_day:
+            self.missed_polls_day, self.missed_polls_today = day, 0
+        self.missed_polls_today += 1
+        self.missed_polls_total += 1
+
     def set_scan_interval(self, seconds: int) -> None:
         """Apply a new polling interval without reloading the entry."""
         self.update_interval = timedelta(seconds=seconds)
@@ -177,10 +233,13 @@ class ZendureCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         except ZendureApiError as err:
             if self._failing_since is None:
                 self._failing_since = self.fetch_started_at
+            self._count_missed_poll()
+            self._tell_hold_over()
             raise UpdateFailed(str(err)) from err
 
         now = dt_util.utcnow()
         self.updated_at = now
+        self._hold_over = False
         self.raw = payload
         flat = self._flatten(payload)
         self._learn_identity(payload, flat)

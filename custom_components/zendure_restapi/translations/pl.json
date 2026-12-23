@@ -737,7 +737,8 @@
           "reversing": "Zmiana kierunku",
           "quick": "Pełna moc",
           "meter_stale": "Brak odczytu licznika",
-          "protecting": "Ochrona"
+          "protecting": "Ochrona",
+          "holding": "Stabilizacja"
         }
       },
       "control_cost": {

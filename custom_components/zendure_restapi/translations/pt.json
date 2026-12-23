@@ -737,7 +737,8 @@
           "reversing": "A inverter",
           "quick": "Potência máxima",
           "meter_stale": "Sem leitura do contador",
-          "protecting": "A proteger"
+          "protecting": "A proteger",
+          "holding": "A estabilizar"
         }
       },
       "control_cost": {

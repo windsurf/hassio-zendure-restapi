@@ -41,6 +41,11 @@ def make_coordinator() -> CO.ZendureCoordinator:
     co.api = MagicMock()
     co.pack_count = 0
     co.device_type = "battery"
+    co._hold_listeners = set()
+    co._hold_over = False
+    co.missed_polls_day = None
+    co.missed_polls_today = 0
+    co.missed_polls_total = 0
     return co
 
 

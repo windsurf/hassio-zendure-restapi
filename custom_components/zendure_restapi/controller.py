@@ -58,6 +58,7 @@ from __future__ import annotations
 from datetime import datetime, timedelta
 
 import logging
+import math
 from collections import deque
 from dataclasses import dataclass, field
 from typing import Any
@@ -1993,6 +1994,11 @@ class ZendureController(TrimMixin, ProtectionMixin, LowDemandMixin):
         # Beyond this it is not a measurement but a fault, and a fault must
         # stop the battery rather than steer it. A 3x25 A connection cannot
         # carry anything near this.
+        # NaN and infinity are no measurement (v1.9.13): NaN passed float() and
+        # every comparison with it is false, so it counted as a reading.
+        if not math.isfinite(power):
+            _LOGGER.debug("Meter reading %s is not a number, ignored", value)
+            return None
         if abs(power) > METER_SANE_LIMIT:
             _LOGGER.warning("Implausible meter reading %.0fW, ignored", power)
             return None
@@ -2751,6 +2757,9 @@ class ZendureController(TrimMixin, ProtectionMixin, LowDemandMixin):
             "trace_file": self.trace.path,
             # SOC protection with Price Control waits for a cheaper quarter (v1.7.6).
             "soc_protection_waits": self.protect_note,
+            # Polls of this battery that failed (v1.9.13): today and since start.
+            "missed_polls": getattr(self.coordinator, "missed_polls_today", 0),
+            "missed_polls_total": getattr(self.coordinator, "missed_polls_total", 0),
         }
         # A copy of a Virtual cluster has no entities for Skipped peaks and
         # Relay switches; its status carries them instead (v1.7.5).

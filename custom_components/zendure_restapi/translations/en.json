@@ -737,7 +737,8 @@
           "reversing": "Reversing",
           "quick": "Full power",
           "meter_stale": "No meter reading",
-          "protecting": "Protecting"
+          "protecting": "Protecting",
+          "holding": "Settling"
         }
       },
       "control_cost": {

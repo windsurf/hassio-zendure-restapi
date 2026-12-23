@@ -29,7 +29,7 @@ from .const import (
 )
 from homeassistant.exceptions import HomeAssistantError
 from .coordinator import ZendureCoordinator
-from .entity import ZendureEntity
+from .entity import ZendureEntity, entity_shows_values
 from .settings import ZendureSettings
 from .properties import (
     AC_MODE_MAP,
@@ -225,7 +225,7 @@ class ZendureOperationMode(ZendureEntity, SelectEntity):
     @property
     def available(self) -> bool:
         # Not backed by a coordinator key, so the base check does not apply.
-        return self.coordinator.last_update_success
+        return entity_shows_values(self.coordinator)
 
     @property
     def options(self) -> list[str]:

@@ -51,7 +51,7 @@ from .p1meter import ExternalMeter
 from .registry import pack_model
 from .energy import EnergyAccumulator, WriteGate, split_signed
 from .coordinator import ZendureCoordinator
-from .entity import align_entity_ids, device_prefix, TranslatedName, ZendureEntity
+from .entity import align_entity_ids, device_prefix, TranslatedName, ZendureEntity, entity_shows_values
 from .properties import (
     AC_STATUS_MAP,
     DC_STATUS_MAP,
@@ -619,7 +619,7 @@ class ZendureControllerSensor(ZendureSensor):
 
     @property
     def available(self) -> bool:
-        return self.coordinator.last_update_success
+        return entity_shows_values(self.coordinator)
 
     @property
     def native_value(self):
@@ -674,7 +674,7 @@ class ZendureBatteryPowerSensor(ZendureEntity, SensorEntity):
         # is computed from packInputPower and outputPackPower. The entity was
         # therefore created and then reported unavailable for its whole life,
         # which hides it from the entity pickers rather than showing an error.
-        return self.coordinator.last_update_success
+        return entity_shows_values(self.coordinator)
 
     @property
     def native_value(self) -> float | None:
@@ -777,7 +777,7 @@ class ZendureEnergySensor(ZendureEntity, SensorEntity, RestoreEntity):
     @property
     def available(self) -> bool:
         # Not backed by a single coordinator key, so the base check does not apply.
-        return self.coordinator.last_update_success
+        return entity_shows_values(self.coordinator)
 
     @property
     def native_value(self) -> float:
@@ -889,7 +889,7 @@ class ZendureEfficiencySensor(ZendureEntity, SensorEntity):
 
     @property
     def available(self) -> bool:
-        return self.coordinator.last_update_success
+        return entity_shows_values(self.coordinator)
 
     @property
     def native_value(self) -> float | None:
@@ -1205,7 +1205,7 @@ class ZendureMeasureSensor(ZendureEntity, SensorEntity):
 
     @property
     def available(self) -> bool:
-        return self.coordinator.last_update_success
+        return entity_shows_values(self.coordinator)
 
     @property
     def native_value(self) -> Any:

@@ -115,7 +115,7 @@ from .const import (
     POWER_CEILING,
 )
 from .coordinator import ZendureCoordinator
-from .entity import ZendureEntity
+from .entity import ZendureEntity, entity_shows_values
 from .settings import ZendureSettings
 
 from homeassistant.const import Platform
@@ -681,7 +681,7 @@ class ZendureSettingNumber(ZendureEntity, NumberEntity):
 
     @property
     def available(self) -> bool:
-        return self.coordinator.last_update_success
+        return entity_shows_values(self.coordinator)
 
     @property
     def native_max_value(self) -> float:

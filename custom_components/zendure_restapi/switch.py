@@ -15,7 +15,7 @@ from .api import ZendureApiError
 from .const import CONF_MODEL, DOMAIN, OPT_KEEP_READY, OPT_TAKE_PART
 from .controller import ZendureController
 from .coordinator import ZendureCoordinator
-from .entity import ZendureEntity
+from .entity import ZendureEntity, entity_shows_values
 from .settings import ZendureSettings
 
 from homeassistant.const import Platform
@@ -239,7 +239,7 @@ class ZendureSettingSwitch(ZendureEntity, SwitchEntity):
 
     @property
     def available(self) -> bool:
-        return self.coordinator.last_update_success
+        return entity_shows_values(self.coordinator)
 
     @property
     def is_on(self) -> bool | None:

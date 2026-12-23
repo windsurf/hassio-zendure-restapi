@@ -191,6 +191,7 @@ entities:
 | `regulating` | the primary steers, the secondaries hold their share |
 | `reversing` | the secondaries stop because the primary is about to turn |
 | `quick` | every battery at its maximum |
+| `holding` | shown as *Settling*: the meter is quiet for a few seconds, every battery keeps its limit (v1.9.13) |
 | `meter_stale` | no valid grid reading: secondaries to 0, the primary stops as a single battery would |
 | `idle` | no battery available; the attribute `reason` reads `no battery taking part` when none takes part (all *Take part* off, or no sub-entry). A battery outside the group then steers on its own |
 
@@ -202,9 +203,11 @@ entities:
 
 | Situation | Behaviour |
 |---|---|
-| a battery does not report | it drops out of the split and goes to standby; its share goes to the others |
+| a battery misses a poll | it keeps its role and its limit for two polls plus 3 s (23 s at a poll of 10 s) and is not made primary meanwhile (v1.9.13) |
+| a battery does not report | after that time it drops out of the split and goes to standby; its share goes to the others |
 | the primary drops out | the next battery becomes primary at the next decision (every 2 s); the secondaries stop first |
-| no valid grid reading | secondaries to 0, the primary stops |
+| the meter is quiet for a few seconds | every battery keeps its limit, status `holding`, reason *meter quiet for x s: limits kept* (v1.9.13) |
+| no valid grid reading | after the quiet time secondaries to 0, the primary stops |
 | *Take part* off | the battery goes to standby and is left out, also when it had just started |
 | no battery takes part | the cluster steers nothing; a battery outside the group in a smart mode steers on its own |
 | a battery below its own floor | no discharge, no grid charging against the group; charges with the group's surplus |

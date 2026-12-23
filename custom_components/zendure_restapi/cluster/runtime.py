@@ -114,7 +114,10 @@ class ClusterCoordinator:
             grid = primary.grid() if primary is not None else None
             if grid is None:
                 grid = next((g for g in (m.grid() for m in self.members.values()) if g is not None), None)
-            decision = self.distributor.decide(readings, settings, grid, dt_util.utcnow().timestamp())
+            quiet = primary.meter_quiet_for() if grid is None and primary is not None else None
+            decision = self.distributor.decide(
+                readings, settings, grid, dt_util.utcnow().timestamp(), grid_quiet_s=quiet,
+            )
             if decision.status == "idle" and not any(m.taking_part() for m in self.members.values()):
                 decision.reason = "no battery taking part"
             self.readings, self.grid, self.decision = readings, grid, decision

@@ -737,7 +737,8 @@
           "reversing": "Omkeren",
           "quick": "Vol vermogen",
           "meter_stale": "Geen meterwaarde",
-          "protecting": "Beschermen"
+          "protecting": "Beschermen",
+          "holding": "Stabiliseren"
         }
       },
       "control_cost": {

@@ -11,8 +11,10 @@ Start from what you see: a status text, a notification, a number on the dashboar
 | The battery holds 30 W with nothing to do | ✅ yes | [The floor](#the-battery-holds-30-w-while-there-is-nothing-to-do) |
 | `discharge waits: demand … W above … W for x of y s` | ✅ yes | [Start after](#discharge-waits-demand--w-above--w-for-x-of-y-s) |
 | A kettle comes from the grid while the battery discharges | ✅ yes | [Raise after](#a-kettle-comes-from-the-grid-while-the-battery-is-discharging) |
-| `Holding: meter quiet for x s: limits kept` | ✅ yes, for a few seconds | [A quiet meter](#holding-meter-quiet-for-x-s-limits-kept) |
+| `Settling: meter quiet for x s: limits kept` | ✅ yes, for a few seconds | [A quiet meter](#settling-meter-quiet-for-x-s-limits-kept) |
 | `Settling: no valid meter reading for x of 30 s` | ✅ yes, for a short gap | [Without a meter](#settling-no-valid-meter-reading-for-x-of-30-s) |
+| An entity goes unavailable for a moment | ✅ yes, after a minute without an answer | [No answer](#an-entity-goes-unavailable-for-a-moment) |
+| The cluster changes primary after a timeout | ✅ only after two polls without an answer | [No answer](#an-entity-goes-unavailable-for-a-moment) |
 | `… restarted (messageId)` in the log | ✅ usually | [Lost connection](#the-log-shows-a-lost-connection-or-a-restart) |
 | The relay clicks | ✅ usually | [The relay](#the-relay-clicks) |
 | `Blocked: no valid meter reading` | ⚠️ no | [The meter](#the-battery-stops-no-valid-meter-reading) |
@@ -63,11 +65,11 @@ Applies to: the smart modes, from rest. See [Stopping at low demand](controller.
 
 **This is normal.** At the floor a turn from charging to discharging waits *Raise after*, as long as discharging would wait to go up anyway. A shorter peak is over before the battery would deliver, and charging goes on without a turn. A turn to charging comes after 3 s of surplus, except in the 6 s after the battery lowered its own discharge limit by 200 W or more: that export is its own ramp-down, not a surplus.
 
-<a id="holding-meter-quiet-for-x-s-limits-kept"></a>
+<a id="settling-meter-quiet-for-x-s-limits-kept"></a><a id="holding-meter-quiet-for-x-s-limits-kept"></a>
 
-### Holding: meter quiet for x s: limits kept
+### Settling: meter quiet for x s: limits kept
 
-**This is normal** for a few seconds. The meter gave no new reading for a moment: a read that is still running, or a short gap. The battery keeps its limit and nothing is written; it needs 4 to 5 s to follow a new limit anyway, so a write now would only land after the meter is back. Once the meter answers, the control follows it at once. A gap that lasts longer goes on to the floor below.
+**This is normal** for a few seconds. The meter gave no new reading for a moment: a read that is still running, or a short gap. The battery keeps its limit and nothing is written; it needs 4 to 5 s to follow a new limit anyway, so a write now would only land after the meter is back. Once the meter answers, the control follows it at once. On a cluster every battery keeps its limit meanwhile (v1.9.13). A gap that lasts longer goes on to the floor below.
 
 <a id="settling-no-valid-meter-reading-for-x-of-30-s"></a>
 
@@ -76,6 +78,14 @@ Applies to: the smart modes, from rest. See [Stopping at low demand](controller.
 **This is normal** for a short gap. The meter the battery steers on had no valid reading for a moment, for example a Zendure P1 meter that restarts. After the quiet time above, a running battery holds 30 W with the relay closed for up to 30 seconds and follows the meter again on its first reading. After 30 seconds without a reading both limits go to 0, and the status reads *no valid meter reading for … s*.
 
 If it happens often, see [The battery stops: `no valid meter reading`](#the-battery-stops-no-valid-meter-reading).
+
+<a id="an-entity-goes-unavailable-for-a-moment"></a><a id="the-cluster-changes-primary-after-a-timeout"></a>
+
+### An entity goes unavailable for a moment, or the cluster changes primary after a timeout
+
+**This is normal** when a device has not answered for a while. A battery or meter that misses one poll changes nothing you can see: its entities keep their last values for two polls plus a second, at least a minute, and a battery in a cluster keeps its role, primary or secondary, for two polls plus 3 s (23 s at a poll of 10 s). Only a device that stays silent longer becomes unavailable, and in a cluster gets standby, so another battery can take over as primary. On its first answer it comes back.
+
+The controller status counts the failed polls of each device as `missed_polls` (today) and `missed_polls_total`. A few a day is normal on Wi-Fi. If the figure keeps rising, look at the Wi-Fi signal of the device and at its place in the network. The stages per device are in [When a device does not answer](controller.md#when-a-device-does-not-answer).
 
 <a id="the-log-shows-a-lost-connection-or-a-restart"></a><a id="-restarted-messageid-or--restarted-smartmode"></a><a id="restarted-messageid-or-restarted-smartmode"></a>
 

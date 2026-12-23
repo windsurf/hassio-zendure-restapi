@@ -737,7 +737,8 @@
           "reversing": "Invirtiendo",
           "quick": "Potencia máxima",
           "meter_stale": "Sin lectura del medidor",
-          "protecting": "Protegiendo"
+          "protecting": "Protegiendo",
+          "holding": "Estabilizando"
         }
       },
       "control_cost": {

@@ -69,6 +69,10 @@ class Reading:
     below_floor: bool = False
     # The lower SOC limit in %, None when unknown (v1.7.6).
     floor: float | None = None
+    # Missed its last poll but answered shortly before (v1.9.13): it stays in
+    # the distribution with its last readings, and keeps its role and limit
+    # without a new write.
+    quiet: bool = False
 
     def cap(self, direction: str) -> int:
         return self.charge_cap if direction == CHARGE else self.discharge_cap
@@ -148,6 +152,9 @@ class Member(Protocol):
 
     def grid(self) -> float | None:
         """The grid power the battery's loops act on, positive while importing."""
+
+    def meter_quiet_for(self) -> float | None:
+        """Seconds since the last valid meter reading while its quiet time runs, else None (v1.9.13)."""
 
     def set_role(self, role: str, direction: str = NONE, limit: int = 0) -> None:
         """Primary, secondary with a limit, quick, or standby. Takes effect on the

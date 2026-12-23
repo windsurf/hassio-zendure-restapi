@@ -737,7 +737,8 @@
           "reversing": "Richtungswechsel",
           "quick": "Volle Leistung",
           "meter_stale": "Kein Zählerwert",
-          "protecting": "Schützen"
+          "protecting": "Schützen",
+          "holding": "Einschwingen"
         }
       },
       "control_cost": {

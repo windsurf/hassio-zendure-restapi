@@ -14,7 +14,7 @@ from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from .const import CONF_MODEL, DOMAIN, PACK_PREFIX
 from .coordinator import ZendureCoordinator
-from .entity import align_entity_ids, device_prefix, ZendureEntity
+from .entity import align_entity_ids, device_prefix, ZendureEntity, entity_shows_values
 
 DEVICE_BINARY_SENSORS: tuple[BinarySensorEntityDescription, ...] = (
     BinarySensorEntityDescription(
@@ -160,7 +160,7 @@ class ZendureSecondControllerSensor(ZendureEntity, BinarySensorEntity):
 
     @property
     def available(self) -> bool:
-        return self.coordinator.last_update_success
+        return entity_shows_values(self.coordinator)
 
     @property
     def is_on(self) -> bool:

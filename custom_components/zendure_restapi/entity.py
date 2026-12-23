@@ -112,10 +112,28 @@ class ZendureEntity(TranslatedName, CoordinatorEntity[ZendureCoordinator]):
         """Unconverted value straight from the last poll."""
         return (self.coordinator.data or {}).get(self._data_key)
 
+    async def async_added_to_hass(self) -> None:
+        await super().async_added_to_hass()
+        hold = getattr(self.coordinator, "async_add_hold_listener", None)
+        if hold is not None:
+            self.async_on_remove(hold(self.async_write_ha_state))
+
     @property
     def available(self) -> bool:
-        """Available only while the key is actually being reported."""
-        return super().available and self._data_key in (self.coordinator.data or {})
+        """Available while the key is reported and the last poll is recent enough (v1.9.13).
+
+        A failed poll keeps the last values for a while (the coordinator's hold
+        time) instead of showing unavailable at once.
+        """
+        return entity_shows_values(self.coordinator) and self._data_key in (self.coordinator.data or {})
+
+
+def entity_shows_values(coordinator) -> bool:
+    """The coordinator's hold rule, or plain success for one without it."""
+    shows = getattr(type(coordinator), "shows_values", None)
+    if isinstance(shows, property):
+        return bool(coordinator.shows_values)
+    return bool(coordinator.last_update_success)
 
 
 # ── Entity ids that follow the device (v1.6.3) ───────────────────────────
