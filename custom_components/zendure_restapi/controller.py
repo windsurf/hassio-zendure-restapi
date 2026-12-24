@@ -79,7 +79,17 @@ from .const import (
     AC_MODE_CHARGE,
     AC_MODE_DISCHARGE,
     CONTROL_DEADBAND,
+    PV_PASS_BAND_MARGIN_W,
+    PV_PASS_DRAIN_FOR_S,
+    PV_PASS_DRAIN_HOLD_S,
+    PV_PASS_DRAIN_W,
+    PV_PASS_GAP_S,
+    PV_PASS_MIN_W,
+    PV_PASS_SEEN_S,
+    PV_PASS_SETTLE_S,
+    PV_PASS_STOP_W,
     RUN_FLOOR_W,
+    SOC_REARM_POINTS,
     REPORT_SETTLE_S,
     RAMP_STEP_W,
     CONFIRM_AFTER_S,
@@ -145,6 +155,7 @@ from .const import (  # noqa: F401
 from .control_util import _as_int, _clamp, _today  # noqa: F401 - _as_int for member.py
 from .lowdemand import LowDemandMixin
 from .protection import (  # noqa: F401 - the SOC reads for member.py
+    SOC_LIMIT_LOWER,
     ProtectionMixin,
     _below_floor,
     _refused,
@@ -270,6 +281,21 @@ class ZendureController(TrimMixin, ProtectionMixin, LowDemandMixin):
     _follow_export = 0.0
     _follow_last: datetime | None = None
     protect_note: str | None = None
+    # Solar at the lower SOC bound: which bound is being passed, since when,
+    # how many reports in a row showed the pack discharging and since when, and
+    # until when the pass-through stands down. Class defaults, so a controller
+    # built without __init__ (tests) has them too.
+    _passing: str | None = None
+    _pass_since: datetime | None = None
+    _pass_drain = 0
+    _pass_drain_since: datetime | None = None
+    _pass_hold_until: datetime | None = None
+    # Since when the solar of a running pass-through is under the stop value.
+    _pass_low_since: datetime | None = None
+    # Last ceiling above the bound, kept through a short gap in the solar.
+    _pass_band_cap: int | None = None
+    # Upper bound: when this device last reported solar of its own.
+    _solar_seen_at: datetime | None = None
     # One mode cycle of "nothing to do" seen for a running direction.
     _zero_once = False
 
@@ -382,6 +408,15 @@ class ZendureController(TrimMixin, ProtectionMixin, LowDemandMixin):
         self.follow_limit = 0
         self.waiting_for = "none"
         self.start_check: Any = None
+
+        # ── Solar at the lower SOC bound ─────────────────────────────
+        self._passing: str | None = None
+        self._pass_since: datetime | None = None
+        self._pass_drain = 0
+        self._pass_drain_since = None
+        self._pass_hold_until: datetime | None = None
+        self._pass_low_since: datetime | None = None
+        self._solar_seen_at: datetime | None = None
 
         # ── Rest state ───────────────────────────────────────────────
         # When this controller has both of its own limits at zero across two
@@ -798,6 +833,13 @@ class ZendureController(TrimMixin, ProtectionMixin, LowDemandMixin):
             self._set_state("waiting", "no device data")
             return
 
+        # Remember that this device has solar of its own. Read in every mode,
+        # because the reading is only trustworthy while something lets the
+        # harvest out, and at the upper bound that is exactly what is in
+        # question.
+        if _solar_w(data) >= PV_PASS_MIN_W:
+            self._solar_seen_at = dt_util.utcnow()
+
         # Set again below on every cycle in which the primary still waits.
         self.waiting_for = "none"
         mode = self.settings.get(OPT_OPERATION_MODE)
@@ -1155,6 +1197,20 @@ class ZendureController(TrimMixin, ProtectionMixin, LowDemandMixin):
         allow_charge = mode_charge and not full
         allow_discharge = mode_discharge and not empty
 
+        # Solar at the lower bound: the output is kept open at what the house
+        # asks for, within reach of the solar the device reports. Everything
+        # else about discharging stays as it is - the start thresholds, Start
+        # after, the stop rule, the absolute formula - so this is one ceiling
+        # and one status, not a second way of steering. Without reported solar
+        # nothing changes, on any device.
+        pass_cap = self._pass_cap(data, empty, mode_discharge)
+        top_pass = self._top_pass(data, full, mode_discharge)
+        if pass_cap is not None:
+            allow_discharge = True
+            self._passing = "lower"
+        else:
+            self._passing = None
+
         # Both thresholds are a distance from zero, expressed as a positive
         # number of watts. Which side of zero is in the name, not in the sign:
         # one counts import, the other export. Keeping both positive makes the
@@ -1270,6 +1326,7 @@ class ZendureController(TrimMixin, ProtectionMixin, LowDemandMixin):
         if self._last_direction == "discharge" and (not idle or quiet_discharge):
             await self._smart_step(
                 data, charging=False, grid=grid, own=own, idle=idle,
+                pass_cap=pass_cap,
             )
             return
         if self._last_direction == "charge" and (not idle or quiet_charge):
@@ -1293,7 +1350,7 @@ class ZendureController(TrimMixin, ProtectionMixin, LowDemandMixin):
         # (v1.7.4). Without that, every short peak starts the battery: a
         # boiling-water tap reheating at 2.2 kW for 9-10 s, every 7 to 30
         # minutes, is over before the battery delivers from stand-still (6-15 s).
-        if await self._hold_start(
+        if not top_pass and await self._hold_start(
             grid, mode, start_discharge, start_charge, allow_discharge, allow_charge
         ):
             return
@@ -1301,6 +1358,7 @@ class ZendureController(TrimMixin, ProtectionMixin, LowDemandMixin):
         if grid > start_discharge and allow_discharge:
             await self._smart_step(
                 data, charging=False, grid=grid, own=own, idle=idle,
+                pass_cap=pass_cap,
             )
         elif grid < start_charge and allow_charge:
             await self._smart_step(
@@ -1335,6 +1393,196 @@ class ZendureController(TrimMixin, ProtectionMixin, LowDemandMixin):
             )
 
     # ── One battery steers on the grid ───────────────────────────────────
+
+    def _pass_cap(self, data: dict[str, Any], empty: bool, allowed: bool) -> int | None:
+        """Ceiling for the output while solar is passed at the lower bound, or None.
+
+        A battery with its own PV inputs can send that solar to the house only
+        through its output. Closing the output at the lower bound therefore
+        closes the only path the solar has: it charges the pack instead, while
+        the house takes the same watts from the grid, and the pack gives them
+        back later minus the conversion losses. Keeping the output open at what
+        the house asks for sends the solar straight to the house, and whatever
+        the house does not use charges the pack - which is how the battery gets
+        off its floor again.
+
+        While the device itself reports its lower limit (socLimit 2) its
+        firmware keeps the pack out: asked for more than the solar, it delivers
+        the solar and refuses the rest. The ceiling returned there is therefore no
+        ceiling at all - the house demand decides, as in normal discharging. A
+        ceiling taken from the reported solar does not work there: at the bound
+        the device reports as solar what it passes, so a limit under that
+        reading pushes the next reading down.
+
+        One point above its floor the firmware serves a demand from the pack.
+        Between the floor and the point where discharging opens again the
+        output is therefore held PV_PASS_BAND_MARGIN_W under the reported
+        solar: the house gets the solar, and the margin covers the conversion
+        loss the device would otherwise take from the pack.
+        There the reading is the real harvest, because the pack takes what the
+        output leaves - except while the device passes its PV straight to the
+        output (pass 2), when it reports as solar what it passes, as on the
+        bound. Such a report leaves the ceiling where it was. The pack is
+        watched (below) in both places.
+
+        Once running, the pass-through lets go only under PV_PASS_STOP_W, lower
+        than the PV_PASS_MIN_W it starts at, so solar that hovers around the
+        start value does not switch the output on every cloud.
+
+        None means no pass-through: no bound, no solar, under the device's own
+        floor, or standing down after the pack answered.
+        """
+        if getattr(self.settings, "coordinated", False):
+            # A cluster distributes on _bounds: a battery held empty gets no
+            # discharging share. A battery passing solar would have to come off
+            # the group's demand as a fixed delivery, which the distribution
+            # does not know about, so a battery in a group does not pass solar.
+            # A secondary never reaches this method anyway - it holds the limit
+            # the group gives it - but the primary runs this loop.
+            return None
+        if not empty or not allowed:
+            # Outside an episode the next one starts clean.
+            self._passing = None
+            self._pass_since = None
+            self._pass_low_since = None
+            self._pass_drain = 0
+            self._pass_drain_since = None
+            self._pass_hold_until = None
+            self._pass_band_cap = None
+            return None
+        now = dt_util.utcnow()
+        if self._pass_hold_until is not None and now < self._pass_hold_until:
+            return None
+
+        # Above the bound the solar counts minus the margin the output keeps
+        # under it, so the same start and stop values apply to what is passed.
+        at_floor = _as_int(data.get("socLimit")) == SOC_LIMIT_LOWER
+        if at_floor:
+            self._pass_band_cap = None
+        solar = _solar_w(data) if at_floor else _solar_w(data) - PV_PASS_BAND_MARGIN_W
+        passing_through = _as_int(data.get("pass")) == PASS_THROUGH
+        if not at_floor and passing_through and self._pass_band_cap:
+            # The device passes its PV straight to the output and reports as
+            # solar what it passes: no new reading of the harvest. Taken as
+            # one, the ceiling followed the output down and up again every
+            # report.
+            solar = max(solar, self._pass_band_cap)
+        # Starts at PV_PASS_MIN_W, lets go only under PV_PASS_STOP_W. A single
+        # value switched the output off and on again each time the reported
+        # solar dipped under it, which in a morning with the solar around that
+        # value meant the output - and the device's relay - every few minutes.
+        # A running pass-through also rides out a short gap: the device reports
+        # no solar and closes its output by itself for a few seconds at a time,
+        # and resumes on its own. The limit stays where it is meanwhile.
+        threshold = PV_PASS_STOP_W if self._passing == "lower" else PV_PASS_MIN_W
+        gap = False
+        if solar < threshold:
+            if self._passing == "lower":
+                if self._pass_low_since is None:
+                    self._pass_low_since = now
+                gap = (now - self._pass_low_since).total_seconds() < PV_PASS_GAP_S
+            if not gap:
+                self._passing = None
+                self._pass_since = None
+                self._pass_low_since = None
+                self._pass_drain = 0
+                self._pass_drain_since = None
+                return None
+        else:
+            self._pass_low_since = None
+
+        soc = _soc_percent(data, "electricLevel", 1.0)
+        floor = _soc_percent(data, "minSoc", 0.1)
+        if soc is None or floor is None:
+            return None
+        if not at_floor and soc < floor:
+            # Under its floor without reporting it: nothing to pass from.
+            return None
+        # On the bound the two are normally equal, which is precisely the
+        # situation this exists for, so the test is strictly below. Stopping
+        # one point lower than it starts keeps a state of charge that sits on
+        # the edge from switching the pass-through every poll.
+        if at_floor and self._passing is None and soc < floor:
+            return None
+        if at_floor and self._passing is not None and soc < floor - 1:
+            self._passing = None
+            self._pass_since = None
+            self._pass_low_since = None
+            self._pass_drain = 0
+            self._pass_drain_since = None
+            return None
+
+        # The settle window runs from the moment the output is actually open,
+        # which _smart_step records: between the gate opening and the first
+        # watt passed sit the start gate and a direction change, the transient
+        # the window exists to skip.
+        if self._pass_since is not None and (now - self._pass_since).total_seconds() >= PV_PASS_SETTLE_S:
+            pack, _state = self._pack_power(data)
+            draining = isinstance(pack, (int, float)) and pack > PV_PASS_DRAIN_W
+            if draining:
+                if self._pass_drain_since is None:
+                    self._pass_drain_since = now
+                self._pass_drain += 1
+            else:
+                self._pass_drain = 0
+                self._pass_drain_since = None
+            # Judged on time, not on a number of reports: on a fast poll the
+            # pack shows a short draw after each change of the limit.
+            if self._pass_drain >= 2 and (now - self._pass_drain_since).total_seconds() >= PV_PASS_DRAIN_FOR_S:
+                # The pack kept answering: this device serves the limit from
+                # the pack after all. The output goes to zero and the
+                # pass-through stands down for a while before it tries again.
+                self._passing = None
+                self._pass_since = None
+                self._pass_low_since = None
+                self._pass_drain = 0
+                self._pass_drain_since = None
+                self._pass_hold_until = now + timedelta(seconds=PV_PASS_DRAIN_HOLD_S)
+                return None
+
+        # No ceiling from the solar: at its own floor the device delivers no
+        # more than the solar, whatever the output asks, so the house demand
+        # decides, as in normal discharging. A ceiling taken from the reported
+        # solar dragged itself down: the device reports as solar what it
+        # passes, and a limit under that reading lowered the next one.
+        if at_floor:
+            return self._cap(data, charging=False)
+        # Above it the margin under the solar is the ceiling; through a gap
+        # the last one stays, as the limit does on the bound.
+        if not gap and not passing_through:
+            self._pass_band_cap = max(0, int(solar))
+        if not self._pass_band_cap:
+            # Leaving the floor in a gap: no ceiling under the solar yet.
+            return None
+        return min(self._cap(data, charging=False), self._pass_band_cap)
+
+    def _top_pass(self, data: dict[str, Any], full: bool, allowed: bool) -> bool:
+        """Whether solar may be passed at the upper bound.
+
+        At the upper bound the device closes charging and leaves discharging
+        open, so the house is served as usual - but the moment the bound arrives
+        while charging, both limits go to zero, and a device whose PV can only
+        leave through that output then harvests nothing at all. So the output
+        opens without waiting for Start after.
+
+        What it opens at is the house demand, as in normal discharging, and no
+        more: what the device does with the surplus of a full battery - pass it
+        to the grid where PV export is allowed, clip it where it is not - is
+        decided by the device itself.
+        """
+        if getattr(self.settings, "coordinated", False):
+            return False
+        if not full or not allowed:
+            return False
+        if _solar_w(data) >= PV_PASS_MIN_W:
+            return True
+        # Nothing reported, which at a closed output says nothing at all: the
+        # device clips its harvest to the output, so the reading this gate would
+        # wait for is the one the closed output removed. What counts here is
+        # whether this device had solar a moment ago; if the sun really is gone,
+        # the memory runs out.
+        seen = self._solar_seen_at
+        return seen is not None and (dt_util.utcnow() - seen).total_seconds() < PV_PASS_SEEN_S
 
     def _claim_grid(self) -> "ZendureController | None":
         """Take the grid for this controller, or name the one that has it.
@@ -1577,8 +1825,14 @@ class ZendureController(TrimMixin, ProtectionMixin, LowDemandMixin):
         grid: float,
         own: float,
         idle: bool,
+        pass_cap: int | None = None,
     ) -> None:
-        """Compute and apply one correction."""
+        """Compute and apply one correction.
+
+        `pass_cap` is the ceiling while solar is passed at the lower bound: the
+        limit stays under it, the trim loop stays out of it, and the status says
+        `passing`.
+        """
         direction = "charge" if charging else "discharge"
         # Whether this is a genuine direction change is a property of the
         # device, not of what this controller remembers doing.
@@ -1605,6 +1859,8 @@ class ZendureController(TrimMixin, ProtectionMixin, LowDemandMixin):
             OPT_CHARGE_BUFFER if charging else OPT_DISCHARGE_BUFFER
         )
         cap = self._cap(data, charging)
+        if pass_cap is not None:
+            cap = min(cap, pass_cap)
 
         # Both buffers mean the same thing: how many watts of grid import to
         # aim for. Earlier versions subtracted the buffer in both branches,
@@ -1650,6 +1906,13 @@ class ZendureController(TrimMixin, ProtectionMixin, LowDemandMixin):
         except (TypeError, ValueError):
             current_val = -1
 
+        # The pass-through's settle window starts here, on the first cycle that
+        # actually leaves the output open, not when the gate opened.
+        if pass_cap is not None and self._pass_since is None and max(target, current_val) > 0:
+            self._pass_since = dt_util.utcnow()
+            self._pass_drain = 0
+            self._pass_drain_since = None
+
         # A running direction is not ended by one cycle with nothing to do
         # (v1.7.5): right after a short peak the grid shows the export of
         # a battery still ramping down while its measured power lags a sample,
@@ -1668,7 +1931,13 @@ class ZendureController(TrimMixin, ProtectionMixin, LowDemandMixin):
         else:
             self._zero_once = False
 
-        if not starting and not charging and current_val > 0:
+        if pass_cap is not None:
+            # Passing solar the output follows the house at once. At the
+            # device's floor a limit above the solar is room the device does
+            # not use, so waiting out Raise after only held back solar that
+            # the house could have taken; a wait already running ends here.
+            self._reset_raise()
+        elif not starting and not charging and current_val > 0:
             target = self._hold_raise(current_val, target, grid)
         elif current_val <= 0 and self._raise_since is not None:
             # Nothing runs: a wait left from a discharge the device closed
@@ -1694,10 +1963,14 @@ class ZendureController(TrimMixin, ProtectionMixin, LowDemandMixin):
             # Settled, which is precisely the state in which the trim loop is
             # useful: the direction is established and healthy, and all that is
             # left is following the house between polls.
-            self._trim_direction = direction if current_val > 0 else None
+            passing = pass_cap is not None
+            self._trim_direction = (
+                None if passing else (direction if current_val > 0 else None)
+            )
             self._set_state(
-                "tracking",
-                f"{direction} at {current_val} W, within {self._mode_threshold()} W",
+                "passing" if passing else "tracking",
+                self._passing_reason(data, current_val, grid) if passing
+                else f"{direction} at {current_val} W, within {self._mode_threshold()} W",
                 target=current_val,
                 direction=direction,
             )
@@ -1734,6 +2007,11 @@ class ZendureController(TrimMixin, ProtectionMixin, LowDemandMixin):
         actual = own if not charging else -own
         outstanding = target - actual
         self._pending = outstanding if charging else -outstanding
+        if pass_cap is not None:
+            # Only what the solar can carry is on its way; the rest of the
+            # limit is headroom the device will not use.
+            outstanding = min(target, _solar_w(data)) - actual
+            self._pending = -outstanding
         self._prev_grid = grid
 
         if starting:
@@ -1764,14 +2042,43 @@ class ZendureController(TrimMixin, ProtectionMixin, LowDemandMixin):
         # with the trim loop never enabled. What made this unsafe before was
         # acting on a reading that predates the write; that is now refused in
         # _trim rather than avoided by standing still.
-        self._trim_direction = direction if target > 0 else None
-
-        self._set_state(
-            "starting" if starting else "balancing",
-            f"grid {grid:.0f} W, battery {own:.0f} W, factor {factor}",
-            target=target,
-            direction=direction,
+        self._trim_direction = (
+            None if pass_cap is not None
+            else (direction if target > 0 else None)
         )
+
+        if pass_cap is not None:
+            self._set_state(
+                "passing",
+                self._passing_reason(data, target, grid),
+                target=target,
+                direction=direction,
+            )
+        else:
+            self._set_state(
+                "starting" if starting else "balancing",
+                f"grid {grid:.0f} W, battery {own:.0f} W, factor {factor}",
+                target=target,
+                direction=direction,
+            )
+
+    def _passing_reason(self, data: dict[str, Any], limit: int, grid: float) -> str:
+        """What the status says while solar is passed at a bound."""
+        solar = _solar_w(data)
+        # What the device delivers, not what it was asked: a device may keep
+        # its output shut for a while with the limit open, and a status that
+        # reports the limit then tells the user solar reaches the house when
+        # none does.
+        delivered = self._battery_power(data)
+        passed = max(0, round(delivered)) if isinstance(delivered, (int, float)) else min(limit, solar)
+        passed = min(passed, solar)
+        text = f"lower limit: passing {passed} W of {solar} W solar to the house"
+        if grid > 0:
+            text += f", {grid:.0f} W from the grid"
+        floor = _soc_percent(data, "minSoc", 0.1)
+        if floor is not None:
+            text += f", discharges again from {floor + SOC_REARM_POINTS:g} %"
+        return text
 
     def _cap(self, data: dict[str, Any], charging: bool) -> int:
         """Effective power ceiling: the lower of the setting and the device.
@@ -2033,7 +2340,7 @@ class ZendureController(TrimMixin, ProtectionMixin, LowDemandMixin):
         power = data.get("pack1.power")
         current = data.get("pack1.batcur")
         try:
-            magnitude = abs(float(power))
+            magnitude = abs(_signed16(float(power)))
         except (TypeError, ValueError):
             return 0.0
 
@@ -2149,7 +2456,7 @@ class ZendureController(TrimMixin, ProtectionMixin, LowDemandMixin):
             if power is None:
                 continue
             try:
-                value = float(power)
+                value = _signed16(float(power))
             except (TypeError, ValueError):
                 continue
             seen = True
@@ -2238,6 +2545,11 @@ class ZendureController(TrimMixin, ProtectionMixin, LowDemandMixin):
         The device starts with smartMode 0. Without a gap in the reports and
         without a new messageId sequence, this is the remaining trace of a
         restart. A 0 that this controller wrote itself (standby) is not one.
+
+        Only a 1 of this controller's own can fall back so: while it steers,
+        and unless its own last smartMode was 0. In standby it writes no 1, so
+        a 1 that drops there belongs to whatever else steers the battery (an
+        energy manager on the device, the app) and is not a restart.
         """
         updated = self.coordinator.updated_at
         if updated is None or updated == self._smart_checked_at:
@@ -2254,9 +2566,15 @@ class ZendureController(TrimMixin, ProtectionMixin, LowDemandMixin):
             self._smart_off_at is not None
             and (updated - self._smart_off_at).total_seconds() < SMART_RESET_GRACE_S
         )
+        history = self._last_written.get("smartMode")
+        ours = (
+            self.settings.get(OPT_OPERATION_MODE) != MODE_STANDBY
+            and not (history and history[0][0] == 0)
+        )
         if (
             self._prev_smart == 1
             and smart == 0
+            and ours
             and not own
             and self.coordinator.restart_seq == self._restart_seen
         ):
@@ -2393,8 +2711,9 @@ class ZendureController(TrimMixin, ProtectionMixin, LowDemandMixin):
 
         Standby writes nothing after its one stop, so a limit another
         automation or a manager left behind keeps the battery running. After
-        STALE_LIMIT_S the repair says so and offers to stop the battery once;
-        a restart holding a limit has its own repair.
+        STALE_LIMIT_S the repair says so. Its button sends nothing and only
+        hides the notification; the user stops the battery by choosing an
+        Operation mode. A restart holding a limit has its own repair.
         """
         if self._stale_ignored():
             # Ignored on this Home Assistant (v1.8.10): no repair while in standby.
@@ -2458,7 +2777,10 @@ class ZendureController(TrimMixin, ProtectionMixin, LowDemandMixin):
         self._stale_limit_issue(False)
 
     def stop_once(self) -> None:
-        """Stop the battery once from standby (v1.8.7): the repair's button."""
+        """Stop the battery once from standby (v1.8.7).
+
+        Not called by the repair: its button only hides the notification.
+        """
         self._standby_sent = False
         self._owns_limits = True
         self._stale_since = None
@@ -2787,3 +3109,31 @@ class ZendureController(TrimMixin, ProtectionMixin, LowDemandMixin):
             self._idle_flag,
             self._commanded,
         )
+
+
+# The device's own pass-through flag: PV straight to the output, the reported
+# solar clipped to what leaves it.
+PASS_THROUGH = 2
+
+
+def _signed16(value: float) -> float:
+    """A 16-bit reading that came through unsigned, back to its sign.
+
+    A small negative pack power can arrive as a number just under 65536: the
+    same bits read without a sign. Nothing a single pack does comes near
+    32768 W, so anything above it is read as the negative number it was.
+    """
+    return value - 65536 if 32767 < value < 65536 else value
+
+
+def _solar_w(data: dict[str, Any]) -> int:
+    """Solar the device reports at its own PV inputs, in watts, never negative.
+
+    Zero for a device that does not report it at all, which is what keeps every
+    battery without PV inputs - and every one whose inputs are not connected -
+    behaving exactly as before.
+    """
+    try:
+        return max(0, int(float(data.get("solarInputPower"))))
+    except (TypeError, ValueError):
+        return 0

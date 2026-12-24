@@ -392,6 +392,10 @@ def _add_up(days: list[dict[str, Any]]) -> dict[str, Any] | None:
         return None
     out: dict[str, Any] = {"day": next((d.get("day") for d in days if d.get("day")), None)}
     for key in CONTROL_COST_SUMS:
+        if any(key in d and d.get(key) is None for d in days):
+            # One battery without its relay (v1.9.14): the group's is unknown too.
+            out[key] = None
+            continue
         values = [d.get(key) for d in days if isinstance(d.get(key), (int, float))]
         if not values:
             continue

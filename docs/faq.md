@@ -20,6 +20,7 @@ Start from what you see: a status text, a notification, a number on the dashboar
 | `Blocked: no valid meter reading` | ⚠️ no | [The meter](#the-battery-stops-no-valid-meter-reading) |
 | The battery does not start at all | ⚠️ no | [Three checks](#the-battery-does-not-start-at-all) |
 | *Lost writes* keeps rising | ⚠️ no | [Lost writes](#lost-writes-keeps-rising) |
+| Most cards are missing from the dashboard | ⚠️ no | [Entity IDs](#the-dashboard-misses-most-cards-after-a-fresh-installation) |
 | A notification in Home Assistant | 🔔 | [Notifications](#notifications) |
 | Price Control does nothing | 💶 | [Its status](#price-control-does-nothing) |
 | Only one battery of the cluster runs | 🔋 yes, at a low demand | [Clusters](#only-one-battery-of-my-cluster-runs) |
@@ -93,7 +94,7 @@ The controller status counts the failed polls of each device as `missed_polls` (
 
 Usually not. The battery, or a Zendure meter, did not answer for a moment. Home Assistant logs the first failed poll of an integration as an error; when the device answers again with its message counter started from the beginning, it has restarted, and the integration logs that as a warning with the limits it came back with. A gap of seconds up to a minute or two, about once a day, is normal for these devices: a Wi-Fi reconnect, a restart of the device itself or a firmware update. A restart does not change how the integration steers: in a controlling mode it sets its own limit again on the next cycle; for standby see [What happens with a Zendure firmware upgrade](../README2.md#what-happens-with-a-zendure-firmware-upgrade). The diagnostics download lists every restart under `restarts`. Look further when it happens several times a day or lasts for minutes: give the battery a fixed address in your router (a DHCP reservation), check the Wi-Fi signal at the battery, and check in the Zendure app whether a firmware update ran at that time.
 
-The same holds for "… restarted (smartMode)", and for a power cut. In standby with limits of its own, the integration sets its last own setting back once after a restart. If it keeps happening, attach the diagnostics to an issue.
+The same holds for "… restarted (smartMode)", and for a power cut. In standby with limits of its own, the integration sets its last own setting back once after a restart. An energy manager that steers the battery while the integration only watches it in standby is not taken for a restart (since v1.9.14). If it keeps happening, attach the diagnostics to an issue.
 
 ### The grid shows a short import or export when a large load switches
 
@@ -145,7 +146,7 @@ Why: a reading older than 60 seconds, missing, not a number, or beyond the 17.25
 
 1. *Operation mode*: `standby` and `manual` do not follow the meter. Choose `smart_matching`, or let Price Control set the mode.
 2. *Controller status*: the reason says what it waits for, such as *Start after* counting, a stop limit, or the SOC limits.
-3. The SOC limits: a battery at its lower limit does not discharge, at its upper limit does not charge.
+3. The SOC limits: a battery at its lower limit does not discharge its pack (a battery with its own panels still passes their solar to the house, see [Solar at the SOC bounds](controller.md#solar-at-the-soc-bounds)), at its upper limit does not charge.
 
 <a id="lost-writes-keeps-rising"></a>
 
@@ -171,6 +172,12 @@ See [What happens with a Zendure firmware upgrade](../README2.md#what-happens-wi
 ### Energy charged and discharged do not match the Energy dashboard of the Zendure app
 
 **They measure on different sides.** This integration counts on the AC side, the side the meter is on, so the conversion loss shows as the gap between the grid figures and the battery figures. Totals persist across restarts. See [The Energy dashboard](../README2.md#the-energy-dashboard).
+
+<a id="the-dashboard-misses-most-cards-after-a-fresh-installation"></a>
+
+### The dashboard misses most cards after a fresh installation
+
+Compare the entity ID of *Controller status* with that of *Data ready* on the battery's device page. If one starts with the name of an area and the other does not, see *Missing cards or Entity not found* in README2: give all entities of the battery the same start, then tick *Rebuild dashboard* under **Configure**.
 
 ---
 

@@ -190,7 +190,7 @@ Everything this page leaves out is in **[README2.md – Technical reference](./R
 - [FAQ & Troubleshooting](./docs/faq.md) — start from what you see: a status text, a notification, a number
 - [Supported products](./README2.md#supported-products) — confidence per model and what it rests on
 - [Device support](./README2.md#device-support) — what differs between models, and why solar panels on the device are experimental
-- [How the controller works](docs/controller.md) — the two loops, the bookkeeping, the safeguards
+- [How the controller works](docs/controller.md) — the two loops, the bookkeeping, the safeguards, solar at the SOC bounds
 - [Price control](./docs/price_control.md) — the day plan, the modes per band, the tariff and the price sources
 - [External meters](./README2.md#an-external-p1-meter) — HomeWizard, YouLess, EcoTracker, Shelly Pro 3EM, Zendure 3CT
 - [Languages](./README2.md#languages) — eleven, corrections welcome
@@ -205,8 +205,9 @@ Everything this page leaves out is in **[README2.md – Technical reference](./R
 
 **The 1.9 series** is about **how the battery is controlled**: when the battery starts, stops and changes direction between charging and discharging. The battery starts on lasting demand, keeps its converter ready instead of switching the relay off and on, changes direction only when that pays off, and acts only on fresh readings. *Control cost* shows each day, in money, what the controller could still have avoided. The series builds on the day plan and the peak handling of the 1.8 series and leaves them unchanged. Every rule is weighed against two goals: no energy sent to the grid or drawn from it that the battery could have handled, and fewer relay switches, fewer direction changes and less conversion loss. Each version changes one rule and is replayed on recorded days before release.
 
-**Latest release – v1.9.13:** A device that does not answer: first nothing, then hold, then give up. A battery or meter that misses a poll keeps the last values of its entities for at least a minute, and a cluster battery keeps its role and its limit in the meantime.
+**Latest release – v1.9.14:** Solar at the SOC bounds. A battery with its own PV inputs keeps its output open at its lower SOC limit while the device reports solar, so the solar goes to the house instead of into the pack. A full battery with solar opens without waiting for *Start after*.
 
+- **v1.9.13:** A device that does not answer: first nothing, then hold, then give up. A battery or meter that misses a poll keeps the last values of its entities for at least a minute, and a cluster battery keeps its role and its limit in the meantime.
 - **v1.9.12:** A quiet meter: first nothing, then the floor; no false restart warning. A meter reading older than two of the meter's polls plus a second is treated as no reading: the controller first sends nothing, then holds the 30 W floor, then stops.
 - **v1.9.11:** Documentation: a FAQ, two pages of their own, the changelog apart. FAQ & Troubleshooting starts from what you see, Price control and the controller have pages of their own, and the changelog is in [CHANGELOG.md](CHANGELOG.md).
 - **v1.9.10:** Without a meter, first the floor. When the meter has no valid reading for a moment, a running battery holds 30 W with the relay closed for up to 30 s instead of stopping at once, and follows the first valid reading.
@@ -220,6 +221,8 @@ Everything this page leaves out is in **[README2.md – Technical reference](./R
 - **v1.9.2:** Only a sudden jump waits for Start after. A battery at standstill starts after 3 s for a demand that stays under 500 W in those seconds; a jump of 500 W or more, like a kettle, still waits *Start after*.
 - **v1.9.1:** No wait when a smart mode starts. Demand that is already there when a smart mode starts, after a restart or a change of Operation mode, starts the battery at once instead of after *Start after*.
 - **v1.9.0:** Start after on every reading, and no small limit left standing. A battery that still runs a small limit is balanced until it stops, and *Start after* counts on every meter reading, so a start comes after 30 s instead of 30 to 40 s.
+
+**New in 1.10:** the 1.10 series is about **use**: what you see, set and understand. It builds on how the battery is controlled in the 1.9 series and leaves that as it is: a version that changes how the battery is controlled changes one rule and is replayed on recorded days before release. New are a dashboard in tabs, in a fixed order and with the icons of its entities; a day plan that takes the sun into account and a house load that includes every source; economics figures for a battery, a battery cluster and a Virtual cluster, with the result per day, week and month and plan and result side by side on the *Price Control* tab; each pack as a device of its own; and both meters in one section on the *Device* tab.
 
 <a id="more"></a>
 

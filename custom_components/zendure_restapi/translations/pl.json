@@ -368,6 +368,7 @@
           "holding": "Stabilizacja",
           "reversing": "Odwracanie",
           "released": "Zwolniony",
+          "passing": "Przekazywanie energii PV",
           "blocked": "Zablokowany",
           "protecting": "Ochrona",
           "error": "Błąd",

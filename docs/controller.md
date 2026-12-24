@@ -353,6 +353,38 @@ Below the lower SOC bound the battery is charged back regardless of strategy, ex
 - **The device's own protection is left alone.** At its lower bound the device may set a small charge limit itself (about 27 W measured on a SolarFlow 800 Plus) to charge from the grid. A battery held at 0 no longer writes 0 over that every cycle, and such a 0 does not count as a *lost write*. A limit of that size the integration wrote itself is not the device's: that one goes to 0 (v1.8.7).
 - **What does not change:** `quick_*` and `manual` keep the operator's order at a bound, as before; an automation or planner that steers with those modes keeps its own limits. The 5 points are fixed.
 
+<a id="solar-at-the-soc-bounds"></a>
+
+### Solar at the SOC bounds
+
+*Since v1.9.14.*
+
+A battery with its own PV inputs can only send that solar to the house through its output. At the lower SOC bound that output used to be closed, so the solar charged the pack while the house took the same watts from the grid, and the pack gave them back later minus the conversion losses.
+
+While the device reports solar input and reports its own lower limit, the output now stays open, set to what the house is asking for. At its own floor the device delivers no more than the solar and keeps the pack out by itself; the house takes the rest from the grid, and solar above the house demand charges the pack, which is how the battery climbs off its floor again. Nothing is pushed to the grid, because the limit never exceeds the house demand. The status reads `passing`, for example `lower limit: passing 111 W of 111 W solar to the house, 139 W from the grid, discharges again from 27 %`.
+
+The pack itself stays out of it. If it keeps discharging anyway for more than a few seconds, the output is closed for a few minutes and then tried again. Once running, the pass-through lets go only when the solar falls well below the value it started at and stays there for half a minute, so a passing cloud does not switch the output, and the device's relay, off and on. Some devices report no solar and close their output by themselves for a few seconds at a time, regularly; the limit stays where it is meanwhile and the device resumes on its own. Once the solar has lifted the battery off its floor, the pass-through carries on until discharging opens again, with the output now held a little under the reported solar: one point above its floor the device would serve the house from the pack, so the output stays just far enough under the solar to cover the device's own conversion loss, and the pack is drawn on for a few watts at most. Under the device's own SOC floor, and when the device reports no solar at all, the limit stays at zero, exactly as before.
+
+Two things to expect. On a busy afternoon with less solar than the house uses, the battery no longer creeps up: all of the solar goes to the house instead, and there is no surplus left to store. And a battery without PV inputs, or one whose inputs are not connected, behaves exactly as it did before — the pass-through needs reported solar to do anything at all. What changes at the upper bound is described below. A battery that is part of a battery cluster does not pass solar at its SOC bounds: the cluster divides the power over its batteries, and a battery held at a bound gets no share.
+
+At the lower bound, with the house asking for a given amount:
+
+| Solar | House | Output limit | Delivered | From the grid |
+|---|---|---|---|---|
+| 111 W | 250 W | 250 W | about 111 W | about 139 W |
+| 243 W | 193 W | 193 W | 193 W | 0 W |
+| 610 W | 170 W | 170 W | 170 W | 0 W |
+| 400 W | 600 W | 600 W | about 400 W | about 200 W |
+| none | 600 W | 0 W | 0 W | 600 W |
+
+At its floor the device delivers what the solar carries, less its own conversion loss; whatever the house does not take charges the pack.
+
+Between the floor and the point where discharging opens again the house still gets the solar, up to a little under what the device reports; the rest charges the pack. Below the device's own SOC floor the limit stays at zero and the solar charges the pack until the floor is reached again.
+
+At the **upper** bound the same path matters for a different reason. There the device closes charging and leaves discharging open, so the house is served as usual — but while the output sits at zero the panels are clipped with it, and the output sits at zero for as long as a start takes. So while the device reports solar input, a full battery opens its output as soon as the house asks for anything, without waiting out *Start after*.
+
+The output follows the house demand, as it always does, and never goes above it. What happens to the solar beyond that is up to the device and your own *PV export* setting: with feeding the grid forbidden the device clips it at the panels; with feeding the grid allowed the device itself decides whether to pass it to the grid. The integration does not push it there by raising the limit.
+
 <a id="soc-protection-when-and-at-what-price"></a>
 
 ### SOC protection: when and at what price

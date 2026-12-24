@@ -190,7 +190,7 @@ Alles wat op deze pagina ontbreekt staat in **[README2.md – Technical referenc
 - [FAQ & Troubleshooting](./docs/faq.md) — begin bij wat je ziet: een statustekst, een melding, een getal (Engels)
 - [Supported products](./README2.md#supported-products) — zekerheid per model en waar die op rust
 - [Device support](./README2.md#device-support) — wat er per model verschilt, en waarom zonnepanelen op het apparaat experimenteel zijn
-- [How the controller works](docs/controller.md) — de twee lussen, de boekhouding, de beveiligingen
+- [How the controller works](docs/controller.md) — de twee lussen, de boekhouding, de beveiligingen, zon op de SOC-grenzen
 - [Price control](./docs/price_control.md) — het dagplan, de modi per band, het tarief en de prijsbronnen
 - [External meters](./README2.md#an-external-p1-meter) — HomeWizard, YouLess, EcoTracker, Shelly Pro 3EM, Zendure 3CT
 - [Languages](./README2.md#languages) — elf talen, verbeteringen welkom
@@ -205,8 +205,9 @@ Alles wat op deze pagina ontbreekt staat in **[README2.md – Technical referenc
 
 **De 1.9-reeks** gaat over **hoe de batterij wordt geregeld**: wanneer de batterij start, stopt en van richting wisselt tussen laden en ontladen. De batterij start bij aanhoudende vraag, houdt haar omvormer gereed in plaats van het relais uit en aan te schakelen, wisselt alleen van richting als dat loont, en regelt alleen op verse metingen. *Control cost* laat elke dag in geld zien wat de regeling nog had kunnen vermijden. De reeks bouwt voort op het dagplan en de piekafhandeling van de 1.8-reeks en laat die ongewijzigd. Elke regel wordt afgewogen tegen twee doelen: geen energie naar of uit het net die de batterij had kunnen opvangen, en minder relaisschakelingen, minder richtingswissels en minder omzettingsverlies. Elke versie verandert één regel en wordt vóór de release nagespeeld op opgenomen dagen.
 
-**Laatste release – v1.9.13:** Een apparaat dat niet antwoordt: eerst niets, dan vasthouden, dan opgeven. Een batterij of meter die een poll mist, houdt de laatste waarden van de entiteiten minstens een minuut vast, en een batterij in een cluster houdt intussen haar rol en haar limiet.
+**Laatste release – v1.9.14:** Zon op de SOC-grenzen. Een batterij met eigen PV-ingangen houdt haar uitgang open op haar onderste SOC-grens zolang het apparaat zon meldt, zodat de zonnestroom naar het huis gaat in plaats van in het pack. Een volle batterij met zonnestroom opent zonder op *Start after* te wachten.
 
+- **v1.9.13:** Een apparaat dat niet antwoordt: eerst niets, dan vasthouden, dan opgeven. Een batterij of meter die een poll mist, houdt de laatste waarden van de entiteiten minstens een minuut vast, en een batterij in een cluster houdt intussen haar rol en haar limiet.
 - **v1.9.12:** Een stille meter: eerst niets, dan de vloer; geen valse herstartmelding. Een meting die ouder is dan twee polls van de meter plus een seconde telt als geen meting: de regeling stuurt eerst niets, houdt dan de vloer van 30 W vast en stopt daarna.
 - **v1.9.11:** Documentatie: een FAQ, twee eigen pagina's, de changelog apart. FAQ & Troubleshooting begint bij wat je ziet, Price control en de regeling hebben elk een eigen pagina, en de changelog staat in [CHANGELOG.md](CHANGELOG.md).
 - **v1.9.10:** Zonder meter eerst de vloer. Heeft de meter even geen geldige meting, dan houdt een lopende batterij tot 30 s lang 30 W vast met het relais dicht in plaats van direct te stoppen, en volgt ze de eerste geldige meting.
@@ -220,6 +221,8 @@ Alles wat op deze pagina ontbreekt staat in **[README2.md – Technical referenc
 - **v1.9.2:** Alleen een plotselinge sprong wacht op Start after. Een stilstaande batterij start na 3 s bij een vraag die in die seconden onder 500 W blijft; een sprong van 500 W of meer, zoals een waterkoker, wacht nog steeds *Start after*.
 - **v1.9.1:** Geen wachttijd als een smart-modus begint. Vraag die er al is als een smart-modus begint, na een herstart of een wijziging van de Operation mode, start de batterij direct in plaats van na *Start after*.
 - **v1.9.0:** Start after op elke meting, en geen kleine limiet die blijft staan. Een batterij die nog een kleine limiet draait, wordt bijgeregeld tot ze stopt, en *Start after* telt op elke meting, zodat een start na 30 s komt in plaats van na 30 tot 40 s.
+
+**Nieuw in 1.10:** de 1.10-reeks gaat over **gebruik**: wat je ziet, instelt en begrijpt. Ze bouwt voort op hoe de batterij in de 1.9-reeks wordt geregeld en laat dat zoals het is: een versie die verandert hoe de batterij wordt geregeld, verandert één regel en wordt vóór de release nagespeeld op opgenomen dagen. Nieuw zijn een dashboard in tabbladen, in een vaste volgorde en met de iconen van zijn entiteiten; een dagplan dat de zon meetelt en een huislast die elke bron meetelt; een boekhouding voor een batterij, een battery cluster en een Virtual cluster, met het resultaat per dag, week en maand en plan en resultaat naast elkaar op het tabblad *Price Control*; elk pack als eigen apparaat; en beide meters in één blok op het tabblad *Device*.
 
 <a id="meer"></a>
 

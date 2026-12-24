@@ -18,6 +18,7 @@ migrate_entity_ids() moves the entity ids of an existing installation along.
 
 from __future__ import annotations
 
+import dataclasses
 from typing import Any
 
 from homeassistant.components.button import ButtonEntity, ButtonEntityDescription
@@ -149,19 +150,31 @@ LIMIT_DESCRIPTIONS = (
 )
 
 
+def _replaced(info: Any, **changes: Any) -> Any:
+    """A new device info with `changes`, the one given left as it is.
+
+    Newer Home Assistant makes DeviceInfo a dataclass and no longer accepts
+    setting its fields as items; older versions have a dict. Both get a new
+    object, so a device info shared with another entity does not change.
+    """
+    if dataclasses.is_dataclass(info) and not isinstance(info, type):
+        return dataclasses.replace(info, **changes)
+    return DeviceInfo(**{**info, **changes})
+
+
 def _virtual_device(entity: Any) -> None:
     info = entity._attr_device_info
     if info is not None:
-        info["model"] = VIRTUAL_MODEL
+        entity._attr_device_info = _replaced(info, model=VIRTUAL_MODEL)
 
 
 def _clone_device(entity: Any, clone: Clone) -> None:
     """A clone's device: its own name, marked as simulated."""
     info = entity._attr_device_info
     if info is not None:
-        info["name"] = clone.name
-        info["model"] = f"{clone.model} (simulated)"
-        info["configuration_url"] = None
+        entity._attr_device_info = _replaced(
+            info, name=clone.name, model=f"{clone.model} (simulated)", configuration_url=None,
+        )
 
 
 def virtual_entities(platform: Platform, hass: HomeAssistant, entry: ConfigEntry) -> list[Any]:

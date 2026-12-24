@@ -263,7 +263,12 @@ class LowDemandMixin:
         mode = self.settings.get(OPT_OPERATION_MODE)
         full, empty = self._bounds(data)
         allow_charge = mode in (MODE_SMART_MATCHING, MODE_SMART_CHARGE) and not full
-        allow_discharge = mode in (MODE_SMART_MATCHING, MODE_SMART_DISCHARGE) and not empty
+        # Passing solar at the lower bound the mode loop lets the battery
+        # discharge although it is empty (_pass_cap); the clock follows that
+        # decision, otherwise every sample ends the wait the mode loop began
+        # and Start after is never reached.
+        passing = getattr(self, "_passing", None) == "lower"
+        allow_discharge = mode in (MODE_SMART_MATCHING, MODE_SMART_DISCHARGE) and (not empty or passing)
         running = self._device_direction(data)
         self._clock_sample(
             grid, running,

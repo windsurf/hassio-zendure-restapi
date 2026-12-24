@@ -101,11 +101,14 @@ def test_messageid_starting_again_on_a_running_battery_is_no_restart():
     assert record["from"] == 154 and record["to"] == 1 and record["state"]["electricLevel"] == 62
 
 
-def test_messageid_starting_again_with_another_state_is_a_restart():
+def test_messageid_starting_again_with_another_state_and_no_failed_poll_is_no_restart():
+    # The counter has no fixed meaning; without a gap in the reports a lower
+    # number is a new numbering, whatever the state. A restart without a gap
+    # shows in smartMode instead.
     co = make_coordinator()
     report(co, RUNNING, T0)
     report(co, {**RUNNING, "messageId": 1, "inputLimit": 3000}, T0 + timedelta(seconds=10))
-    assert co.restart_seq == 1 and not co.message_id_resets
+    assert co.restart_seq == 0 and len(co.message_id_resets) == 1
 
 
 def test_messageid_starting_again_after_a_failed_poll_is_a_restart():
@@ -143,6 +146,7 @@ def test_standby_restart_writes_nothing_and_raises_one_repair(issues):
     c = make_controller(C.MODE_STANDBY, co)
     report(co, BEFORE, T0)
     c._watch_writers()
+    co._failing_since = T0 + timedelta(seconds=10)  # the restart: no report for 275 s
     report(co, AFTER, T0 + timedelta(seconds=285))
     c._watch_writers()
     assert c._writer == "restart" and c._foreign_writes == 0
@@ -168,6 +172,7 @@ def test_restart_in_an_active_mode_raises_no_repair(issues):
     c = make_controller(C.MODE_SMART_MATCHING, co)
     report(co, BEFORE, T0)
     c._watch_writers()
+    co._failing_since = T0 + timedelta(seconds=10)  # the restart: no report for 275 s
     report(co, AFTER, T0 + timedelta(seconds=285))
     c._watch_writers()
     assert c._writer == "restart" and created == []
@@ -205,10 +210,10 @@ def test_first_run_records_keys_silently_then_new_keys_raise_a_repair(issues):
     co = make_coordinator()
     co._seen_store = MagicMock()
     co._known_keys = {"electricLevel"}
-    co._track_unknown({"electricLevel": 50, "acReverse": 0})
-    assert "acReverse" in co.first_seen and created == []
+    co._track_unknown({"electricLevel": 50, "firstKey": 0})
+    assert "firstKey" in co.first_seen and created == []
     co._reported_unknown.clear()
-    co._track_unknown({"electricLevel": 50, "acReverse": 0, "testKey": 0})
+    co._track_unknown({"electricLevel": 50, "firstKey": 0, "testKey": 0})
     assert [i for i, _ in created] == ["new_property_entry1"]
     assert created[0][1]["translation_placeholders"]["keys"] == "testKey"
 
@@ -241,6 +246,7 @@ def test_own_limit_after_a_restart_in_standby_goes_back_to_the_last_own_setting(
     own_history(c)
     report(co, dict(BEFORE_HELD), T0)
     c._watch_writers()
+    co._failing_since = T0 + timedelta(seconds=10)  # the restart: no report for 275 s
     report(co, after_held(), T0 + timedelta(seconds=285))
     c._watch_writers()
     assert created == [], "no repair: the limit is our own"
@@ -265,6 +271,7 @@ def test_an_update_still_running_holds_the_restore(issues):
     own_history(c)
     report(co, dict(BEFORE_HELD), T0)
     c._watch_writers()
+    co._failing_since = T0 + timedelta(seconds=10)  # the restart: no report for 275 s
     report(co, after_held(), T0 + timedelta(seconds=285))
     c._watch_writers()
     report(co, {**after_held(), "OTAState": 1}, T0 + timedelta(seconds=295))
@@ -285,6 +292,7 @@ def test_a_limit_that_is_not_our_own_gets_the_repair_and_no_write(issues):
     c._standby_sent = True  # the standby command went out before the restart
     report(co, dict(BEFORE_HELD), T0)
     c._watch_writers()
+    co._failing_since = T0 + timedelta(seconds=10)  # the restart: no report for 275 s
     report(co, after_held(), T0 + timedelta(seconds=285))
     c._watch_writers()
     assert [i for i, _ in created] == ["restart_limits_entry1"] and c._restore is None

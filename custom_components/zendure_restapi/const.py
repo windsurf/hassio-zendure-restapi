@@ -1,7 +1,7 @@
 """Constants for the Zendure RestAPI integration."""
 
 DOMAIN = "zendure_restapi"
-INTEGRATION_VERSION = "1.9.13"
+INTEGRATION_VERSION = "1.9.14"
 MANUFACTURER = "Zendure"
 
 # ── Config entry keys ────────────────────────────────────────────────────
@@ -152,6 +152,13 @@ KELVIN_OFFSET_DECIKELVIN = 2731
 
 # Envelope keys that carry identity rather than telemetry.
 IDENTITY_KEYS = frozenset({"sn", "deviceId", "product", "version"})
+
+# Fields newer firmware reports whose meaning is not documented. They are
+# known, so they raise no "new properties" notification; this version has no
+# entity for them.
+REPORTED_NO_ENTITY_KEYS = frozenset({
+    "offGridSurplus", "acReverse", "chargeAvailPower", "dischargeAvailPower", "derateFlag", "reset",
+})
 
 
 # ── Operation modes ──────────────────────────────────────────────────────
@@ -709,6 +716,31 @@ SOC_REARM_POINTS = 5
 # A charge limit the device sets itself at its lower bound (its own SOC
 # protection, ~27 W measured on a SolarFlow 800 Plus) is left alone up to this.
 DEVICE_SELF_CHARGE_W = 50
+# Solar at the SOC bounds. A battery with its own PV inputs reaches the house
+# only through its output. At the lower bound that output opens once the
+# device reports PV_PASS_MIN_W of solar and lets go only under PV_PASS_STOP_W,
+# so solar that hovers around one value does not switch the output - and the
+# device's relay - on every cloud.
+PV_PASS_MIN_W = 50
+PV_PASS_STOP_W = 20
+# A pack that keeps discharging above PV_PASS_DRAIN_W for PV_PASS_DRAIN_FOR_S
+# means this firmware does not keep the pack out: the pass-through stands down
+# for PV_PASS_DRAIN_HOLD_S. Right after the output opens the device settles,
+# so the pack is not judged for PV_PASS_SETTLE_S.
+PV_PASS_DRAIN_W = 20
+PV_PASS_DRAIN_FOR_S = 20
+PV_PASS_DRAIN_HOLD_S = 300
+PV_PASS_SETTLE_S = 45
+# A running pass-through rides out a gap this long: the device may report no
+# solar and close its output by itself for a few seconds, and resume on its own.
+PV_PASS_GAP_S = 30
+# Between the lower bound and the point where discharging opens again the
+# device serves a demand from the pack, so there the output stays this far
+# under the reported solar: enough for the device's own conversion loss.
+PV_PASS_BAND_MARGIN_W = 30
+# How long a device counts as having solar after it last reported some. At the
+# upper bound a closed output also closes the reading this waits for.
+PV_PASS_SEEN_S = 600
 # Lowest limit a running direction is brought to in one step (v1.7.5).
 # After a short peak the grid shows a large export while the measured battery
 # power still lags the device by a sample; net + battery − buffer then comes

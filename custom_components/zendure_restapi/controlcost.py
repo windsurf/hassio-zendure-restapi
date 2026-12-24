@@ -100,13 +100,17 @@ class CostDay:
     meter_quiet: int = 0
     # In a battery cluster: missed a poll and kept its role (v1.9.13).
     member_quiet: int = 0
+    # Battery polls without the device's AC state (v1.9.14): the relay that
+    # day is unknown, not 0. Loss and time on come from the power instead.
+    relay_unreported: int = 0
 
     @property
     def control_error(self) -> float:
         return self.grid_eur + self.relay_eur + self.loss_eur
 
     def summary(self) -> dict[str, Any]:
-        return {
+        unknown = self.relay_unreported > 0
+        out = {
             "day": self.day,
             "control_error": round(self.control_error, 3),
             "grid": round(self.grid_eur, 3),
@@ -139,6 +143,12 @@ class CostDay:
             "meter_quiet": self.meter_quiet,
             "member_quiet": self.member_quiet,
         }
+        if unknown:
+            # Without acStatus no relay is counted: unknown, never 0 (v1.9.14).
+            for key in ("relay_closes", "relay_opens", "relay_flips", "relay"):
+                out[key] = None
+            out["relay_note"] = "the device no longer reports its AC state"
+        return out
 
     def to_dict(self) -> dict[str, Any]:
         return dict(self.__dict__)
@@ -280,6 +290,10 @@ class ControlCost:
         day = self._day(today)
         last, self._poll_at = self._poll_at, now
         previous, self._status = self._status, ac_status
+        if ac_status is None:
+            # Firmware without acStatus (v1.9.14): no relay is counted, and the
+            # converter counts as on while the battery reports AC power.
+            day.relay_unreported += 1
         if ac_status is not None and previous is not None and ac_status != previous:
             if previous == AC_STATUS_OFF:
                 day.closes += 1
@@ -296,7 +310,8 @@ class ControlCost:
             else:
                 day.flips += 1
                 self.flips_total += 1
-        if last is None or ac_status is None or ac_status == AC_STATUS_OFF:
+        on = ac_w != 0 if ac_status is None else ac_status != AC_STATUS_OFF
+        if last is None or not on:
             return
         seconds = (now - last).total_seconds()
         if not 0 < seconds <= POLL_MAX_S:

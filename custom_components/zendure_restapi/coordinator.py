@@ -17,6 +17,7 @@ from .api import ZendureApiError, ZendureLocalApi
 from .const import (
     DEVICE_TYPE_BATTERY,
     IDENTITY_KEYS,
+    REPORTED_NO_ENTITY_KEYS,
     DEVICE_TYPE_METER,
     DOMAIN,
     HOLD_LAST_VALUES_MARGIN_S,
@@ -255,26 +256,29 @@ class ZendureCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         `messageId` counts up in 8 bits and starts again after a restart: the
         first report after a firmware upgrade of a 3000 Mix AC+ carried
         messageId 9, after 275 s without a report. A lower number than last
-        time is a restart, unless it is the counter turning from 255 to 0
-        (`_is_wrap`). A report that is only late keeps counting (a report 28 s
-        late during the same upgrade went from one number to the next), so it
-        is not one, even when a poll failed in between.
+        time after a failed poll is a restart. Without a failed poll it is not:
+        the counter turning from 255 to 0 (`_is_wrap`) passes silently, any
+        other drop is recorded as a new numbering. A report that is only late
+        keeps counting (a report 28 s late during the same upgrade went from
+        one number to the next), so it is not one either.
         """
         unreachable = None
         if self._failing_since is not None:
             unreachable = round((now - self._failing_since).total_seconds())
             self._failing_since = None
 
+        # The counter has no fixed meaning: it steps with every request,
+        # including those of other clients, and can turn over between two
+        # polls. A lower number is a restart only after a gap in the reports;
+        # without one it is the counter going round or starting over, and a
+        # restart without a gap shows in smartMode instead.
         previous = _as_int(self._last_good.get("messageId"))
         current = _as_int(flat.get("messageId"))
-        if (
-            previous is not None and current is not None and current < previous
-            and not self._is_wrap(previous, current, now, unreachable)
-        ):
-            if self._is_soft_reset(self._last_good, flat, unreachable):
-                self.note_message_id_reset(self._last_good, flat, now)
-            else:
+        if previous is not None and current is not None and current < previous:
+            if unreachable is not None:
                 self.note_restart("messageId", self._last_good, flat, unreachable, now)
+            elif not self._is_wrap(previous, current, now, unreachable):
+                self.note_message_id_reset(self._last_good, flat, now, quiet=True)
         self._last_good = {key: flat.get(key) for key in RESTART_KEYS}
         self._last_good_at = now
 
@@ -318,7 +322,9 @@ class ZendureCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             return soc_before == soc_after
         return abs(soc_after - soc_before) <= SOFT_RESET_SOC_STEP
 
-    def note_message_id_reset(self, before: dict[str, Any], after: dict[str, Any], now: datetime) -> None:
+    def note_message_id_reset(
+        self, before: dict[str, Any], after: dict[str, Any], now: datetime, quiet: bool = False
+    ) -> None:
         """Record a messageId that started again on a device that kept running."""
         self.message_id_resets.appendleft({
             "at": now.isoformat(timespec="seconds"),
@@ -326,7 +332,7 @@ class ZendureCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             "to": after.get("messageId"),
             "state": {key: after.get(key) for key in RESTART_KEYS},
         })
-        _LOGGER.info(
+        (_LOGGER.debug if quiet else _LOGGER.info)(
             "Zendure device %s started its messageId again (%s -> %s) without a restart; no poll failed",
             self.title or self.device_id, before.get("messageId"), after.get("messageId"),
         )
@@ -463,6 +469,9 @@ class ZendureCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             if base in IDENTITY_KEYS:
                 # Identity, not telemetry: read by the integration itself and
                 # never meant to become an entity of its own.
+                continue
+            if base in REPORTED_NO_ENTITY_KEYS:
+                # Known fields of newer firmware without an entity here.
                 continue
             if key in self._known_keys or base in self._known_keys or base in PACK_KEYS:
                 continue

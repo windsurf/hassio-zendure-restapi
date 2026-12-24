@@ -368,6 +368,7 @@
           "holding": "Settling",
           "reversing": "Reversing",
           "released": "Released",
+          "passing": "Passing solar",
           "blocked": "Blocked",
           "protecting": "Protecting",
           "error": "Error",

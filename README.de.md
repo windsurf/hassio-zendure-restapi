@@ -190,7 +190,7 @@ Alles, was auf dieser Seite fehlt, steht in **[README2.md – Technical referenc
 - [FAQ & Troubleshooting](./docs/faq.md) – beginnen Sie bei dem, was Sie sehen: ein Statustext, eine Meldung, eine Zahl (Englisch)
 - [Supported products](./README2.md#supported-products) – Verlässlichkeit pro Modell und worauf sie beruht
 - [Device support](./README2.md#device-support) – was sich zwischen den Modellen unterscheidet und warum Solarmodule am Gerät experimentell sind
-- [How the controller works](docs/controller.md) – die zwei Schleifen, die Buchführung, die Schutzmechanismen
+- [How the controller works](docs/controller.md) – die zwei Schleifen, die Buchführung, die Schutzmechanismen, Sonne an den SOC-Grenzen
 - [Price control](./docs/price_control.md) – der Tagesplan, die Modi je Band, der Tarif und die Preisquellen
 - [External meters](./README2.md#an-external-p1-meter) – HomeWizard, YouLess, EcoTracker, Shelly Pro 3EM, Zendure 3CT
 - [Languages](./README2.md#languages) – elf Sprachen, Korrekturen willkommen
@@ -205,8 +205,9 @@ Alles, was auf dieser Seite fehlt, steht in **[README2.md – Technical referenc
 
 **Die 1.9-Reihe** handelt davon, **wie die Batterie geregelt wird**: wann die Batterie startet, stoppt und die Richtung zwischen Laden und Entladen wechselt. Die Batterie startet bei anhaltendem Bedarf, hält ihren Wandler bereit, statt das Relais aus- und einzuschalten, wechselt die Richtung nur, wenn es sich lohnt, und regelt nur nach frischen Messwerten. *Control cost* zeigt jeden Tag in Geld, was die Regelung noch hätte vermeiden können. Die Reihe baut auf dem Tagesplan und der Spitzenbehandlung der 1.8-Reihe auf und lässt sie unverändert. Jede Regel wird an zwei Zielen gemessen: keine Energie, die ins Netz fließt oder aus dem Netz kommt und die die Batterie hätte abfangen können, und weniger Relaisschaltungen, weniger Richtungswechsel und weniger Umwandlungsverlust. Jede Version ändert eine Regel und wird vor der Veröffentlichung an aufgezeichneten Tagen nachgespielt.
 
-**Neueste Version – v1.9.13:** Ein Gerät, das nicht antwortet: zuerst nichts, dann halten, dann aufgeben. Eine Batterie oder ein Zähler, der eine Abfrage verpasst, behält die letzten Werte der Entitäten mindestens eine Minute, und eine Batterie im Cluster behält so lange ihre Rolle und ihr Limit.
+**Neueste Version – v1.9.14:** Sonne an den SOC-Grenzen. Eine Batterie mit eigenen PV-Eingängen hält ihren Ausgang an ihrer unteren SOC-Grenze offen, solange das Gerät Sonne meldet, sodass der Solarstrom ins Haus fließt statt ins Pack. Eine volle Batterie mit Solarstrom öffnet, ohne auf *Start after* zu warten.
 
+- **v1.9.13:** Ein Gerät, das nicht antwortet: zuerst nichts, dann halten, dann aufgeben. Eine Batterie oder ein Zähler, der eine Abfrage verpasst, behält die letzten Werte der Entitäten mindestens eine Minute, und eine Batterie im Cluster behält so lange ihre Rolle und ihr Limit.
 - **v1.9.12:** Ein stiller Zähler: zuerst nichts, dann der Boden; keine falsche Neustartwarnung. Ein Messwert, der älter ist als zwei Abfragen des Zählers plus eine Sekunde, gilt als kein Messwert: die Regelung sendet zuerst nichts, hält dann den Boden von 30 W und stoppt danach.
 - **v1.9.11:** Dokumentation: eine FAQ, zwei eigene Seiten, das Changelog getrennt. FAQ & Troubleshooting beginnt bei dem, was Sie sehen, Price control und die Regelung haben je eine eigene Seite, und das Changelog steht in [CHANGELOG.md](CHANGELOG.md).
 - **v1.9.10:** Ohne Zähler zuerst der Boden. Hat der Zähler kurz keinen gültigen Messwert, hält eine laufende Batterie bis zu 30 s lang 30 W mit geschlossenem Relais, statt sofort zu stoppen, und folgt dem ersten gültigen Messwert.
@@ -220,6 +221,8 @@ Alles, was auf dieser Seite fehlt, steht in **[README2.md – Technical referenc
 - **v1.9.2:** Nur ein plötzlicher Sprung wartet auf Start after. Eine stillstehende Batterie startet nach 3 s bei einem Bedarf, der in diesen Sekunden unter 500 W bleibt; ein Sprung von 500 W oder mehr, wie ein Wasserkocher, wartet weiterhin *Start after*.
 - **v1.9.1:** Keine Wartezeit, wenn ein Smart-Modus beginnt. Bedarf, der schon da ist, wenn ein Smart-Modus beginnt, nach einem Neustart oder einer Änderung des Operation mode, startet die Batterie sofort statt nach *Start after*.
 - **v1.9.0:** Start after bei jedem Messwert, und kein kleines Limit, das stehen bleibt. Eine Batterie, die noch ein kleines Limit fährt, wird weiter ausgeregelt, bis sie stoppt, und *Start after* zählt bei jedem Messwert, sodass ein Start nach 30 s kommt statt nach 30 bis 40 s.
+
+**Neu in 1.10:** die 1.10-Reihe handelt von der **Nutzung**: was Sie sehen, einstellen und verstehen. Sie baut darauf auf, wie die Batterie in der 1.9-Reihe geregelt wird, und lässt das unverändert: Eine Version, die ändert, wie die Batterie geregelt wird, ändert eine Regel und wird vor der Veröffentlichung an aufgezeichneten Tagen nachgespielt. Neu sind ein Dashboard in Tabs, in fester Reihenfolge und mit den Symbolen seiner Entitäten; ein Tagesplan, der die Sonne mitrechnet, und eine Hauslast, die jede Quelle mitrechnet; eine Buchführung für eine Batterie, einen Battery Cluster und einen Virtual Cluster, mit dem Ergebnis pro Tag, Woche und Monat und Plan und Ergebnis nebeneinander auf dem Tab *Price Control*; jedes Pack als eigenes Gerät; und beide Zähler in einem Block auf dem Tab *Device*.
 
 <a id="mehr"></a>
 
