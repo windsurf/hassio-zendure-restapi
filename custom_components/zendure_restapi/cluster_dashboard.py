@@ -41,6 +41,7 @@ from __future__ import annotations
 import copy
 import json
 import logging
+import re
 from typing import Any
 
 from homeassistant.components import persistent_notification
@@ -306,6 +307,20 @@ PV_COLOR = "#FFB300"
 PV_ENERGY_OPACITY = 0.5
 
 
+def _own_entity(domain: str, prefix: str, disambiguator: str, key: str,
+                known: set[str]) -> str | None:
+    """A device's own entity id, with Home Assistant's `_2`/`_3` disambiguator.
+
+    The disambiguator sits at the end of the id, after the key, so the
+    plain `domain.prefix + key` only exists for the first battery.
+    """
+    candidate = f"{domain}.{prefix}{key}{disambiguator}"
+    if candidate in known:
+        return candidate
+    plain = f"{domain}.{prefix}{key}"
+    return plain if plain in known else None
+
+
 def solar_sources(name: str, prefix: str, args: dict[str, Any], known: set[str]) -> list[dict[str, Any]]:
     """The solar sources of one battery, as on its own dashboard.
 
@@ -314,10 +329,10 @@ def solar_sources(name: str, prefix: str, args: dict[str, Any], known: set[str])
     of its own. Without either, nothing.
     """
     sources: list[dict[str, Any]] = []
-    own = f"sensor.{prefix}{PV_POWER}"
-    if args.get("own_pv") and own in known:
-        energy = f"sensor.{prefix}{PV_ENERGY}"
-        sources.append({"power": own, "energy": energy if energy in known else None,
+    own = _own_entity("sensor", prefix, args.get("battery_disambiguator", ""), PV_POWER, known)
+    if args.get("own_pv") and own:
+        energy = _own_entity("sensor", prefix, args.get("battery_disambiguator", ""), PV_ENERGY, known)
+        sources.append({"power": own, "energy": energy,
                         "battery": name, "external": False})
     if args.get("solar_power"):
         sources.append({"power": args["solar_power"], "energy": args.get("solar_energy") or None,
@@ -752,32 +767,47 @@ def price_view(template: dict[str, Any], price: str, group: dict[str, Any], know
     return view
 
 
-def clone_view(prefix: str, index: int, name: str, group: dict[str, Any], known: set[str]) -> dict[str, Any]:
+def _prefix_and_disambiguator(entity_id: str, suffix: str) -> tuple[str, str] | None:
+    """Split an entity id into its prefix and Home Assistant's `_2`/`_3`
+    disambiguator, e.g. `sensor.<prefix>controller_status_2`.
+    The disambiguator sits at the very end, after the suffix."""
+    object_id = entity_id.split(".", 1)[1]
+    disambiguator = ""
+    match = re.search(r"_\d+$", object_id)
+    if match:
+        disambiguator = match.group(0)
+        object_id = object_id[: -len(disambiguator)]
+    if object_id.endswith(suffix):
+        return object_id[: -len(suffix)], disambiguator
+    return None
+
+
+def clone_view(prefix: str, index: int, name: str, group: dict[str, Any], known: set[str],
+               disambiguator: str = "") -> dict[str, Any]:
     """The tab of one virtual battery (v1.7.2): what its
     controller does on the model of the device, gauges, its own settings as
     sliders (Max share, SoC offset, extra response time; copy 1 too since
     v1.7.2) and its measured response time."""
-    status = f"sensor.{prefix}controller_status"
+    status = _own_entity("sensor", prefix, disambiguator, "controller_status", known)
 
     def own(key: str) -> str | None:
-        entity = f"sensor.{prefix}{key}"
-        return entity if entity in known else None
+        return _own_entity("sensor", prefix, disambiguator, key, known)
 
     card = (
         "{% set c = '" + status + "' %}\n**Status** {{ states(c) }} - {{ state_attr(c, 'reason') }}\n\n"
         "**Direction** {{ state_attr(c, 'direction') }} | **Target** {{ state_attr(c, 'target_power') }} W\n\n"
         "**Virtual P1** {{ state_attr(c, 'meter_power') }} W | **Battery** {{ state_attr(c, 'battery_power') }} W\n\n"
         "**Trim writes** {{ state_attr(c, 'trim_writes') }}\n"
-    )
+    ) if status else ""
     response = own("response_time")
     sections = [
         _section(f"{name} (simulated)", CLONE_ICON, [
             _tile(own("state_of_charge"), icon="mdi:battery-charging"),
             _tile(own("battery_power"), icon="mdi:flash"),
-            _tile(status if status in known else None, icon="mdi:cog-sync-outline"),
+            _tile(status, icon="mdi:cog-sync-outline"),
             _tile(response),
-        ], span=4, badges=[e for e in (own("state_of_charge"), status if status in known else None) if e]),
-        _section("Operation mode", "mdi:state-machine", [_markdown(card)] if status in known else []),
+        ], span=4, badges=[e for e in (own("state_of_charge"), status) if e]),
+        _section("Operation mode", "mdi:state-machine", [_markdown(card)] if status else []),
         _section("Overview", "mdi:gauge", [
             _gauge(group.get("virtual_grid"), -3000, 3000, POWER_SEV),
             _gauge(own("state_of_charge"), 0, 100, SOC_SEV),
@@ -860,19 +890,19 @@ def cluster_config(hass: HomeAssistant, entry: ConfigEntry, template: dict[str, 
             raise MembersNotReady(battery_entry.title)
         args = dashboard_args(hass, battery_entry)
         prefix = args["battery"]
+        disambiguator = args.get("battery_disambiguator", "")
         batteries.append({
             "name": name,
-            "power": f"sensor.{prefix}battery_power" if f"sensor.{prefix}battery_power" in known else None,
-            "soc": f"sensor.{prefix}state_of_charge" if f"sensor.{prefix}state_of_charge" in known else None,
+            "power": _own_entity("sensor", prefix, disambiguator, "battery_power", known),
+            "soc": _own_entity("sensor", prefix, disambiguator, "state_of_charge", known),
             # The energy counters, for the bars per day on History.
-            "charged": f"sensor.{prefix}energy_charged" if f"sensor.{prefix}energy_charged" in known else None,
-            "discharged": f"sensor.{prefix}energy_discharged" if f"sensor.{prefix}energy_discharged" in known else None,
+            "charged": _own_entity("sensor", prefix, disambiguator, "energy_charged", known),
+            "discharged": _own_entity("sensor", prefix, disambiguator, "energy_discharged", known),
         })
         if name != REAL:
             # v1.8.1: the faults of a member, flagged on the Cluster tab.
             for key, _label in FAULTS:
-                entity = f"binary_sensor.{prefix}{key}"
-                batteries[-1][key] = entity if entity in known else None
+                batteries[-1][key] = _own_entity("binary_sensor", prefix, disambiguator, key, known)
         if args.get("grid") and all(g["entity"] != args["grid"] for g in grids):
             grids.append({"entity": args["grid"], "name": grid_name})
         # The copies of a Virtual cluster have no PV: the real battery's is the cluster's.
@@ -893,20 +923,19 @@ def cluster_config(hass: HomeAssistant, entry: ConfigEntry, template: dict[str, 
             if price and f"sensor.{price}plan" in known:
                 plan = f"sensor.{price}plan"
         for clone in getattr(vc, "clones", []):
-            prefix = None
             status = _entity(registry, "sensor", f"{clone.device_id}_controller_status")
-            if status:
-                prefix = status.split(".", 1)[1][: -len("controller_status")]
-            if not prefix:
+            parsed = _prefix_and_disambiguator(status, "controller_status") if status else None
+            if not parsed:
                 continue
+            prefix, disambiguator = parsed
             index = getattr(clone, "index", len(clones) + 1)
             clones.append((index, clone.name))
             batteries.append({
                 "name": clone.name,
-                "power": f"sensor.{prefix}battery_power",
-                "soc": f"sensor.{prefix}state_of_charge",
+                "power": _own_entity("sensor", prefix, disambiguator, "battery_power", known),
+                "soc": _own_entity("sensor", prefix, disambiguator, "state_of_charge", known),
             })
-            views.append(clone_view(prefix, index, clone.name, group, known))
+            views.append(clone_view(prefix, index, clone.name, group, known, disambiguator=disambiguator))
     else:
         for sub in entry.subentries.values():
             if sub.subentry_type != SUBENTRY_BATTERY:

@@ -118,6 +118,7 @@ def build_config(
     solar_energy: str | None = None,
     own_pv: bool = False,
     grid: str | None = None,
+    battery_disambiguator: str = "",
 ) -> dict[str, Any]:
     """The template, fitted to the devices of this installation.
 
@@ -135,6 +136,8 @@ def build_config(
     `solar_energy` are sensors of solar from outside the device; `own_pv`
     says whether the device's own PV is in use (v1.6.6). `grid` is the
     sensor of the meter that steers; without one the grid figures go.
+    `battery_disambiguator` is Home Assistant's `_2` / `_3` suffix for a
+    second or third battery, appended at the end of its entity ids.
     """
     text = json.dumps(template)
     if price and price != TEMPLATE_PRICE:
@@ -157,8 +160,30 @@ def build_config(
     if solar_power:
         text = text.replace(f'"sensor.{battery}{SOLAR_PLACEHOLDER}"', f'"{solar_power}"')
     config = json.loads(text)
+    if battery_disambiguator:
+        # The second/third battery's entity ids end in _2/_3, after the
+        # suffix (sensor.<battery>state_of_charge_2), so the plain prefix
+        # substitution above names the first battery's entities. Point
+        # every battery entity that exists only with the disambiguator at
+        # that one; the pack sections are built from the corrected ids.
+        def disambiguate(node: Any) -> Any:
+            if isinstance(node, dict):
+                return {k: disambiguate(v) for k, v in node.items()}
+            if isinstance(node, list):
+                return [disambiguate(v) for v in node]
+            if (
+                isinstance(node, str)
+                and "." in node
+                and node.split(".", 1)[1].startswith(battery)
+                and node not in known
+                and node + battery_disambiguator in known
+            ):
+                return node + battery_disambiguator
+            return node
+
+        config = disambiguate(config)
     _add_packs(config, battery, known)
-    _add_solar(config, battery, solar_power, solar_energy, own_pv)
+    _add_solar(config, battery, solar_power, solar_energy, own_pv, battery_disambiguator)
 
     # The external meter's own section is hidden by its visibility condition
     # and is left alone; only the grid figures swapped in above must exist.
@@ -288,6 +313,7 @@ def _add_solar(
     power: str | None,
     energy: str | None,
     own_pv: bool,
+    battery_disambiguator: str = "",
 ) -> None:
     """Point the PV series of every chart at the external solar sensors.
 
@@ -295,7 +321,12 @@ def _add_solar(
     name and colour included; with it, the external one follows as a series
     of its own: dashed in the power charts, a paler column in the totals.
     """
+    # After disambiguation the PV series end in _2/_3 as well, so the
+    # swap must know those spellings too.
     swap = {f"sensor.{battery}{PV_POWER}": power, f"sensor.{battery}{PV_ENERGY}": energy}
+    if battery_disambiguator:
+        swap[f"sensor.{battery}{PV_POWER}{battery_disambiguator}"] = power
+        swap[f"sensor.{battery}{PV_ENERGY}{battery_disambiguator}"] = energy
     for view in config.get("views", []):
         for section in view.get("sections", []):
             for card in section.get("cards", []):
@@ -459,6 +490,7 @@ async def async_create_dashboard(
     own_pv: bool = False,
     replace: bool = False,
     grid: str | None = None,
+    battery_disambiguator: str = "",
     url: str = DASHBOARD_URL,
     title: str = DASHBOARD_TITLE,
 ) -> str:
@@ -491,6 +523,7 @@ async def async_create_dashboard(
             solar_energy=solar_energy,
             own_pv=own_pv,
             grid=grid,
+            battery_disambiguator=battery_disambiguator,
         )
         if existing is not None:
             await existing.async_save(config)

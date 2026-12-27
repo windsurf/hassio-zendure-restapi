@@ -965,21 +965,34 @@ def _own_pv(hass: HomeAssistant, registry: er.EntityRegistry, device_id: str) ->
         return False
 
 
-def _prefix(registry: er.EntityRegistry, unique_id: str, suffix: str) -> str | None:
-    """Entity id prefix of a device, read off one of its entities."""
+def _prefix_and_disambiguator(
+    registry: er.EntityRegistry, unique_id: str, suffix: str
+) -> tuple[str, str] | None:
+    """Entity id prefix of a device, plus Home Assistant's disambiguator.
+
+    With more than one battery, Home Assistant disambiguates colliding
+    object ids: the second battery gets ..._controller_status_2, the third
+    ..._controller_status_3. The suffix then does not sit at the end, and
+    the disambiguator belongs at the *end* of every entity id of the
+    device (prefix + suffix + disambiguator), so it is returned separately
+    instead of being stripped away.
+    """
     entity_id = registry.async_get_entity_id("sensor", DOMAIN, unique_id)
     if entity_id is None:
         return None
     object_id = entity_id.split(".", 1)[1]
     if object_id.endswith(suffix):
-        return object_id[: -len(suffix)]
-    # Home Assistant disambiguates colliding object ids with _2, _3, ...
-    # (the second and third battery get ..._controller_status_2), so the
-    # suffix does not sit at the end. Strip the disambiguator first.
-    base = re.sub(r"_\d+$", "", object_id)
-    if base.endswith(suffix):
-        return base[: -len(suffix)]
+        return object_id[: -len(suffix)], ""
+    match = re.fullmatch(rf"(?P<base>.*{re.escape(suffix)})(?P<dis>_[0-9]+)", object_id)
+    if match:
+        return match.group("base")[: -len(suffix)], match.group("dis")
     return None
+
+
+def _prefix(registry: er.EntityRegistry, unique_id: str, suffix: str) -> str | None:
+    """Entity id prefix of a device, read off one of its entities."""
+    found = _prefix_and_disambiguator(registry, unique_id, suffix)
+    return found[0] if found else None
 
 
 def dashboard_args(hass: HomeAssistant, entry: ConfigEntry) -> dict[str, Any]:
@@ -992,10 +1005,13 @@ def dashboard_args(hass: HomeAssistant, entry: ConfigEntry) -> dict[str, Any]:
     registry = er.async_get(hass)
     device_id = coordinator.device_id or entry.unique_id or entry.entry_id
     model = entry.data.get(CONF_MODEL) or "SolarFlow"
-    battery = (
-        _prefix(registry, f"{device_id}_controller_status", "controller_status")
-        or f"{slugify(f'Zendure {model}')}_"
+    battery_found = _prefix_and_disambiguator(
+        registry, f"{device_id}_controller_status", "controller_status"
     )
+    if battery_found:
+        battery, battery_disambiguator = battery_found
+    else:
+        battery, battery_disambiguator = f"{slugify(f'Zendure {model}')}_", ""
     meter = None
     meters = [
         (key, c) for key, c in store.items()
@@ -1049,6 +1065,7 @@ def dashboard_args(hass: HomeAssistant, entry: ConfigEntry) -> dict[str, Any]:
         },
         "external_ids": external_ids,
         "battery": battery,
+        "battery_disambiguator": battery_disambiguator,
         "meter": meter,
         "external": bool(external_meters(hass)),
         "ceiling": min(max(ceiling, 800), 5000),
