@@ -37,6 +37,7 @@ battery. The logic lives in cluster/ and member.py; here it is only wired up.
 
 from __future__ import annotations
 
+import re
 import logging
 from datetime import timedelta
 from typing import Any
@@ -970,7 +971,15 @@ def _prefix(registry: er.EntityRegistry, unique_id: str, suffix: str) -> str | N
     if entity_id is None:
         return None
     object_id = entity_id.split(".", 1)[1]
-    return object_id[: -len(suffix)] if object_id.endswith(suffix) else None
+    if object_id.endswith(suffix):
+        return object_id[: -len(suffix)]
+    # Home Assistant disambiguates colliding object ids with _2, _3, ...
+    # (the second and third battery get ..._controller_status_2), so the
+    # suffix does not sit at the end. Strip the disambiguator first.
+    base = re.sub(r"_\d+$", "", object_id)
+    if base.endswith(suffix):
+        return base[: -len(suffix)]
+    return None
 
 
 def dashboard_args(hass: HomeAssistant, entry: ConfigEntry) -> dict[str, Any]:
