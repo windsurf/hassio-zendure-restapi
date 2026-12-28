@@ -1,4 +1,4 @@
-# Privacy
+# Zendure RestAPI – Privacy
 
 This integration runs entirely in your own Home Assistant.
 

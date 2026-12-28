@@ -1,4 +1,4 @@
-# Contributing
+# Zendure RestAPI – Contributing
 
 Thank you for helping. Reports from other models and other houses are what this integration improves on most.
 

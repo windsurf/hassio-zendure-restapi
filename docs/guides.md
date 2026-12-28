@@ -1,4 +1,4 @@
-# Guides: choosing a mode, an own planner, large loads
+# Zendure RestAPI – Guides: choosing a mode, an own planner, large loads
 
 Three short guides for the settings that matter most. They describe what the integration does; the numbers behind it are in the [technical reference](../README2.md).
 

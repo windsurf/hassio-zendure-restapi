@@ -74,6 +74,7 @@ from .api import ZendureApiError
 from .const import (
     DOMAIN,
     CLUSTER_KEY,
+    OPT_SOLAR_POWER,
     PACK_PREFIX,
     PACK_STATE_CHARGING,
     AC_MODE_CHARGE,
@@ -138,6 +139,7 @@ from .measure import BatteryMeasure, Sample
 from .p1meter import ExternalMeter
 from .registry import pack_model
 from .settings import ROLE_SECONDARY, SettingsView, ZendureSettings
+from .solarforecast import async_energy_solar_power, power_w
 from .trace import ZendureTrace
 # Names the controller module has always offered, kept for code and tests
 # that read them from here after the split (v1.8.8).
@@ -488,6 +490,13 @@ class ZendureController(TrimMixin, ProtectionMixin, LowDemandMixin):
         )
         self._measure_store: Store | None = None
         self._measure_saved_at: datetime | None = None
+        # The house load counts what the house uses, whoever supplies it
+        # (v1.10.0): the solar power from outside the battery, and in a
+        # battery cluster, while this battery takes part, the other members
+        # and their solar sensors (set by the cluster, see __init__).
+        self.solar_entities: list[str] = []
+        self.house_group: Any = None
+        self.measure.house_extra = self._house_extra
         self._standby_alert = False
 
     # ── Wiring ───────────────────────────────────────────────────────────
@@ -597,11 +606,37 @@ class ZendureController(TrimMixin, ProtectionMixin, LowDemandMixin):
         except Exception:  # noqa: BLE001 - a broken file must not stop the battery
             _LOGGER.warning("Measured diagnostics could not be read; starting afresh")
         self._standby_alert = self.measure.standby_alert
+        await self.async_find_solar()
+
+    async def async_find_solar(self) -> None:
+        """The solar power from outside the battery, for the house load (v1.10.0):
+        the sensor chosen under Configure, else the Energy dashboard's solar
+        power sensors that are not this integration's own."""
+        entry = getattr(self.coordinator, "config_entry", None)
+        chosen = entry.options.get(OPT_SOLAR_POWER) if entry is not None else None
+        if chosen:
+            self.solar_entities = [str(chosen)]
+            return
+        hass = getattr(self.coordinator, "hass", None)
+        self.solar_entities = await async_energy_solar_power(hass) if hass is not None else []
+
+    def _house_extra(self) -> float:
+        """What the house uses beyond the grid and this battery, W (v1.10.0)."""
+        solar = set(self.solar_entities)
+        others = 0.0
+        if self.house_group is not None:
+            others, more = self.house_group(self)
+            solar |= set(more)
+        if not solar:
+            return others
+        return others + power_w(self.coordinator.hass, solar)
 
     async def async_save_measure(self) -> None:
         if self._measure_store is not None:
             self._measure_saved_at = dt_util.utcnow()
             await self._measure_store.async_save(self.measure.to_dict())
+            # A solar sensor added to the Energy dashboard since is picked up here.
+            await self.async_find_solar()
 
     @callback
     def observe(self) -> None:

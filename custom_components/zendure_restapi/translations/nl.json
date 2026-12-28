@@ -142,6 +142,7 @@
           "rebuild_dashboard": "Dashboard opnieuw opbouwen (je eigen wijzigingen daarin gaan verloren)"
         },
         "data_description": {
+          "scan_interval": "Batterij: houd de standaardwaarde 10 aan. Met een korter interval kan het vermogen gaan slingeren, en de batterij reageert er niet sneller door. Zendure P1-meter: gebruik 1, de standaard sinds v1.10.0.",
           "solar_power_entity": "Een slimme stekker aan een micro-omvormer of een tweede omvormer. De PV-series van het dashboard tonen hem: in plaats van de eigen PV van de batterij als die niet in gebruik is, anders ernaast. Voor het sturen is hij niet nodig, de netmeter ziet dit vermogen al.",
           "solar_energy_entity": "De kWh-teller ervan, voor de dagtotalen op het tabblad History.",
           "reset_settings": "Buffers, drempels, wachttijden, minimale vermogens en bijstuursterkte terug naar hun standaardwaarde (zie de documentatie). Operation mode, Max. laadvermogen en Max. ontlaadvermogen, SOC-bescherming, de meter en Price Control blijven zoals ze zijn. In een cluster gelden de instellingen van de groep."
@@ -258,6 +259,7 @@
         "state": {
           "price_bands": "Prijsbanden",
           "day_plan": "Dagplan",
+          "day_plan_solar": "Dagplan met zon",
           "fixed_tariff": "Vast tarief"
         },
         "name": "Beslissing"
@@ -290,6 +292,14 @@
       },
       "sunset_mode": {
         "name": "Modus bij zonsondergang"
+      },
+      "solar_forecast_source": {
+        "state": {
+          "energy_dashboard": "Energiedashboard",
+          "solcast": "Solcast",
+          "none": "Geen"
+        },
+        "name": "Bron zonverwachting"
       }
     },
     "sensor": {
@@ -368,11 +378,11 @@
           "holding": "Stabiliseren",
           "reversing": "Omkeren",
           "released": "Vrijgegeven",
-          "passing": "Zon doorvoeren",
           "blocked": "Geblokkeerd",
           "protecting": "Beschermen",
           "error": "Fout",
-          "secondary": "Secondary"
+          "secondary": "Secondary",
+          "passing": "Zon doorvoeren"
         },
         "name": "Regelaarstatus",
         "state_attributes": {
@@ -430,6 +440,7 @@
           "charge": "Laden",
           "discharge": "Ontladen",
           "idle": "Daartussen",
+          "follow": "Meter volgen",
           "none": "Geen dagplan"
         },
         "name": "Plan"
@@ -744,6 +755,9 @@
       },
       "control_cost": {
         "name": "Regelkosten"
+      },
+      "solar_forecast": {
+        "name": "Zonverwachting"
       }
     },
     "binary_sensor": {

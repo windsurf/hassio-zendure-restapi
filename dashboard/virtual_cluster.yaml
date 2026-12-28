@@ -1,5 +1,5 @@
 # ============================================================
-# VIRTUAL CLUSTER DASHBOARD - v1.9.14
+# VIRTUAL CLUSTER DASHBOARD - v1.10.0
 # ============================================================
 #
 # The dashboard "Virtual Cluster" as the integration builds it
@@ -27,7 +27,7 @@ title: Virtual Cluster
 views:
 - title: Cluster
   path: virtual-cluster
-  icon: mdi:home-battery-outline
+  icon: mdi:home-battery
   type: sections
   max_columns: 4
   sections:
@@ -119,11 +119,6 @@ views:
         columns: 12
         rows: 2
     - type: tile
-      entity: switch.virtual_cluster_trace_recording
-      name:
-        type: entity
-      icon: mdi:record-rec
-    - type: tile
       entity: sensor.virtual_cluster_control_cost
       name:
         type: entity
@@ -191,6 +186,43 @@ views:
     column_span: 2
     cards:
     - type: heading
+      heading: Battery and grid
+      heading_style: title
+      icon: mdi:home-battery
+    - type: tile
+      entity: sensor.virtual_cluster_state_of_charge
+      name:
+        type: entity
+      icon: mdi:battery-charging
+    - type: tile
+      entity: sensor.virtual_cluster_battery_power
+      name:
+        type: entity
+      icon: mdi:flash
+    - type: tile
+      entity: sensor.virtual_p1_meter_grid_power
+      name:
+        type: entity
+      icon: mdi:transmission-tower
+    - type: tile
+      entity: sensor.virtual_p1_meter_house_load
+      name:
+        type: entity
+      icon: mdi:home-lightning-bolt-outline
+    - type: tile
+      entity: sensor.virtual_p1_meter_real_grid_power
+      name:
+        type: entity
+      icon: mdi:transmission-tower-export
+    - type: tile
+      entity: sensor.virtual_cluster_status
+      name:
+        type: entity
+      icon: mdi:cog-sync-outline
+  - type: grid
+    column_span: 2
+    cards:
+    - type: heading
       heading: Distribution
       heading_style: title
       icon: mdi:call-split
@@ -203,211 +235,6 @@ views:
       grid_options:
         columns: full
         rows: auto
-  - type: grid
-    column_span: 2
-    cards:
-    - type: heading
-      heading: Cluster settings
-      heading_style: title
-      icon: mdi:tune
-    - type: tile
-      entity: select.virtual_cluster_soc_protection
-      name:
-        type: entity
-      icon: mdi:battery-lock
-      features_position: bottom
-      features:
-      - type: select-options
-      grid_options:
-        columns: 12
-        rows: 2
-    - type: tile
-      entity: switch.virtual_cluster_keep_converter_ready
-      name:
-        type: entity
-      icon: mdi:power-plug-battery-outline
-      vertical: false
-      features_position: bottom
-      features:
-      - type: toggle
-    - type: tile
-      entity: number.virtual_cluster_copies
-      name:
-        type: entity
-      features_position: bottom
-      features:
-      - type: numeric-input
-        style: slider
-      icon: mdi:content-copy
-      grid_options:
-        columns: 6
-        rows: 2
-    - type: tile
-      entity: number.virtual_cluster_load_factor
-      name:
-        type: entity
-      features_position: bottom
-      features:
-      - type: numeric-input
-        style: slider
-      icon: mdi:multiplication
-      grid_options:
-        columns: 6
-        rows: 2
-    - type: tile
-      entity: number.virtual_cluster_charge_buffer
-      name:
-        type: entity
-      features_position: bottom
-      features:
-      - type: numeric-input
-        style: slider
-      grid_options:
-        columns: 6
-        rows: 2
-    - type: tile
-      entity: number.virtual_cluster_discharge_buffer
-      name:
-        type: entity
-      features_position: bottom
-      features:
-      - type: numeric-input
-        style: slider
-      grid_options:
-        columns: 6
-        rows: 2
-    - type: tile
-      entity: number.virtual_cluster_start_charging_at_export
-      name:
-        type: entity
-      features_position: bottom
-      features:
-      - type: numeric-input
-        style: slider
-      grid_options:
-        columns: 6
-        rows: 2
-    - type: tile
-      entity: number.virtual_cluster_start_discharging_at_import
-      name:
-        type: entity
-      features_position: bottom
-      features:
-      - type: numeric-input
-        style: slider
-      grid_options:
-        columns: 6
-        rows: 2
-    - type: tile
-      entity: number.virtual_cluster_stop_charging_below
-      name:
-        type: entity
-      features_position: bottom
-      features:
-      - type: numeric-input
-        style: slider
-      grid_options:
-        columns: 6
-        rows: 2
-    - type: tile
-      entity: number.virtual_cluster_stop_discharging_below
-      name:
-        type: entity
-      features_position: bottom
-      features:
-      - type: numeric-input
-        style: slider
-      grid_options:
-        columns: 6
-        rows: 2
-    - type: tile
-      entity: number.virtual_cluster_stop_after
-      name:
-        type: entity
-      features_position: bottom
-      features:
-      - type: numeric-input
-        style: slider
-      grid_options:
-        columns: 6
-        rows: 2
-    - type: tile
-      entity: number.virtual_cluster_start_after
-      name:
-        type: entity
-      features_position: bottom
-      features:
-      - type: numeric-input
-        style: slider
-      grid_options:
-        columns: 6
-        rows: 2
-    - type: tile
-      entity: number.virtual_cluster_raise_after
-      name:
-        type: entity
-      features_position: bottom
-      features:
-      - type: numeric-input
-        style: slider
-      grid_options:
-        columns: 6
-        rows: 2
-    - type: tile
-      entity: number.virtual_cluster_soft_start_after
-      name:
-        type: entity
-      features_position: bottom
-      features:
-      - type: numeric-input
-        style: slider
-      grid_options:
-        columns: 6
-        rows: 2
-    - type: tile
-      entity: number.virtual_cluster_soft_start_above
-      name:
-        type: entity
-      features_position: bottom
-      features:
-      - type: numeric-input
-        style: slider
-      grid_options:
-        columns: 6
-        rows: 2
-    - type: tile
-      entity: number.virtual_cluster_concentrate_below
-      name:
-        type: entity
-      features_position: bottom
-      features:
-      - type: numeric-input
-        style: slider
-      grid_options:
-        columns: 6
-        rows: 2
-    - type: tile
-      entity: number.virtual_cluster_soc_balance
-      name:
-        type: entity
-      features_position: bottom
-      features:
-      - type: numeric-input
-        style: slider
-      grid_options:
-        columns: 6
-        rows: 2
-    - type: tile
-      entity: number.virtual_cluster_redistribute_every
-      name:
-        type: entity
-      features_position: bottom
-      features:
-      - type: numeric-input
-        style: slider
-      grid_options:
-        columns: 6
-        rows: 2
 - title: Price Control
   path: price-control
   icon: mdi:cash-clock
@@ -465,7 +292,9 @@ views:
       visibility:
       - condition: state
         entity: select.price_control_virtual_cluster_decision
-        state: day_plan
+        state:
+        - day_plan
+        - day_plan_solar
     - type: tile
       entity: sensor.price_control_virtual_cluster_expected_margin
       name:
@@ -474,7 +303,27 @@ views:
       visibility:
       - condition: state
         entity: select.price_control_virtual_cluster_decision
-        state: day_plan
+        state:
+        - day_plan
+        - day_plan_solar
+    - type: tile
+      entity: sensor.price_control_virtual_cluster_solar_forecast
+      name:
+        type: entity
+      icon: mdi:solar-power-variant
+      visibility:
+      - condition: state
+        entity: select.price_control_virtual_cluster_decision
+        state: day_plan_solar
+    - type: tile
+      entity: select.price_control_virtual_cluster_solar_forecast_source
+      name:
+        type: entity
+      icon: mdi:weather-sunny
+      visibility:
+      - condition: state
+        entity: select.price_control_virtual_cluster_decision
+        state: day_plan_solar
   - type: grid
     column_span: 4
     cards:
@@ -504,7 +353,9 @@ views:
       visibility:
       - condition: state
         entity: select.price_control_virtual_cluster_decision
-        state: day_plan
+        state:
+        - day_plan
+        - day_plan_solar
     - type: custom:apexcharts-card
       graph_span: 48h
       span:
@@ -644,6 +495,25 @@ views:
           if (a.plan_until) pts.push([new Date(a.plan_until).getTime(), 0, 0]);
           pts.sort((x, y) => x[0] - y[0] || x[2] - y[2]);
           return pts.map(p => [p[0], p[1]]);
+      - entity: sensor.price_control_virtual_cluster_solar_forecast
+        name: PV forecast
+        type: line
+        unit: W
+        stroke_width: 1.5
+        stroke_dash: 4
+        curve: smooth
+        float_precision: 0
+        color: '#FFB300'
+        show:
+          in_header: false
+          legend_value: false
+        data_generator: |
+          const f = entity.attributes.forecast || [];
+          const ts = f.map(r => new Date(r.start).getTime());
+          let len = 3600000;
+          for (let i = 1; i < ts.length; i++) { const d = ts[i] - ts[i - 1]; if (d > 0 && d < len) len = d; }
+          return f.map((r, i) => [ts[i] + len / 2, r.kwh * 3600000000 / len]);
+        yaxis_id: power
       - entity: sensor.virtual_cluster_state_of_charge
         name: SoC cluster
         type: line
@@ -1006,7 +876,9 @@ views:
       visibility:
       - condition: state
         entity: select.price_control_virtual_cluster_decision
-        state: day_plan
+        state:
+        - day_plan
+        - day_plan_solar
     - type: tile
       entity: number.price_control_virtual_cluster_expected_house_load
       name:
@@ -1019,10 +891,12 @@ views:
       visibility:
       - condition: state
         entity: select.price_control_virtual_cluster_decision
-        state: day_plan
+        state:
+        - day_plan
+        - day_plan_solar
 - title: History
   path: history
-  icon: mdi:chart-areaspline
+  icon: mdi:chart-timeline-variant
   type: sections
   max_columns: 4
   sections:
@@ -1778,6 +1652,229 @@ views:
         columns: full
         rows: auto
       hours_12: false
+- title: Settings
+  path: settings
+  icon: mdi:tune
+  type: sections
+  max_columns: 4
+  sections:
+  - type: grid
+    column_span: 2
+    cards:
+    - type: heading
+      heading: Controller settings
+      heading_style: title
+      icon: mdi:tune
+    - type: tile
+      entity: number.virtual_cluster_charge_buffer
+      name:
+        type: entity
+      features_position: bottom
+      features:
+      - type: numeric-input
+        style: slider
+      grid_options:
+        columns: 6
+        rows: 2
+    - type: tile
+      entity: number.virtual_cluster_discharge_buffer
+      name:
+        type: entity
+      features_position: bottom
+      features:
+      - type: numeric-input
+        style: slider
+      grid_options:
+        columns: 6
+        rows: 2
+    - type: tile
+      entity: number.virtual_cluster_start_charging_at_export
+      name:
+        type: entity
+      features_position: bottom
+      features:
+      - type: numeric-input
+        style: slider
+      grid_options:
+        columns: 6
+        rows: 2
+    - type: tile
+      entity: number.virtual_cluster_start_discharging_at_import
+      name:
+        type: entity
+      features_position: bottom
+      features:
+      - type: numeric-input
+        style: slider
+      grid_options:
+        columns: 6
+        rows: 2
+    - type: tile
+      entity: number.virtual_cluster_stop_charging_below
+      name:
+        type: entity
+      features_position: bottom
+      features:
+      - type: numeric-input
+        style: slider
+      grid_options:
+        columns: 6
+        rows: 2
+    - type: tile
+      entity: number.virtual_cluster_stop_discharging_below
+      name:
+        type: entity
+      features_position: bottom
+      features:
+      - type: numeric-input
+        style: slider
+      grid_options:
+        columns: 6
+        rows: 2
+    - type: tile
+      entity: number.virtual_cluster_stop_after
+      name:
+        type: entity
+      features_position: bottom
+      features:
+      - type: numeric-input
+        style: slider
+      grid_options:
+        columns: 6
+        rows: 2
+    - type: tile
+      entity: switch.virtual_cluster_keep_converter_ready
+      name:
+        type: entity
+      icon: mdi:power-plug-battery-outline
+      vertical: false
+      features_position: bottom
+      features:
+      - type: toggle
+    - type: tile
+      entity: number.virtual_cluster_start_after
+      name:
+        type: entity
+      features_position: bottom
+      features:
+      - type: numeric-input
+        style: slider
+      grid_options:
+        columns: 6
+        rows: 2
+    - type: tile
+      entity: number.virtual_cluster_raise_after
+      name:
+        type: entity
+      features_position: bottom
+      features:
+      - type: numeric-input
+        style: slider
+      grid_options:
+        columns: 6
+        rows: 2
+    - type: tile
+      entity: number.virtual_cluster_soft_start_after
+      name:
+        type: entity
+      features_position: bottom
+      features:
+      - type: numeric-input
+        style: slider
+      grid_options:
+        columns: 6
+        rows: 2
+    - type: tile
+      entity: number.virtual_cluster_soft_start_above
+      name:
+        type: entity
+      features_position: bottom
+      features:
+      - type: numeric-input
+        style: slider
+      grid_options:
+        columns: 6
+        rows: 2
+    - type: tile
+      entity: number.virtual_cluster_concentrate_below
+      name:
+        type: entity
+      features_position: bottom
+      features:
+      - type: numeric-input
+        style: slider
+      grid_options:
+        columns: 6
+        rows: 2
+    - type: tile
+      entity: number.virtual_cluster_soc_balance
+      name:
+        type: entity
+      features_position: bottom
+      features:
+      - type: numeric-input
+        style: slider
+      grid_options:
+        columns: 6
+        rows: 2
+    - type: tile
+      entity: number.virtual_cluster_redistribute_every
+      name:
+        type: entity
+      features_position: bottom
+      features:
+      - type: numeric-input
+        style: slider
+      grid_options:
+        columns: 6
+        rows: 2
+  - type: grid
+    column_span: 2
+    cards:
+    - type: heading
+      heading: Cluster settings
+      heading_style: title
+      icon: mdi:tune
+    - type: tile
+      entity: number.virtual_cluster_copies
+      name:
+        type: entity
+      features_position: bottom
+      features:
+      - type: numeric-input
+        style: slider
+      icon: mdi:content-copy
+      grid_options:
+        columns: 6
+        rows: 2
+    - type: tile
+      entity: number.virtual_cluster_load_factor
+      name:
+        type: entity
+      features_position: bottom
+      features:
+      - type: numeric-input
+        style: slider
+      icon: mdi:multiplication
+      grid_options:
+        columns: 6
+        rows: 2
+    - type: tile
+      entity: select.virtual_cluster_soc_protection
+      name:
+        type: entity
+      icon: mdi:battery-lock
+      features_position: bottom
+      features:
+      - type: select-options
+      grid_options:
+        columns: 12
+        rows: 2
+    - type: tile
+      entity: switch.virtual_cluster_trace_recording
+      name:
+        type: entity
+      icon: mdi:record-rec
 - title: Virtual copy 1
   path: virtual_copy_1
   icon: mdi:numeric-1-box-outline

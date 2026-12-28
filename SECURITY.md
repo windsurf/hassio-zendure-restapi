@@ -1,4 +1,4 @@
-# Security
+# Zendure RestAPI – Security
 
 ## Reporting a vulnerability
 

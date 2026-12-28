@@ -32,14 +32,6 @@ from homeassistant.util import dt as dt_util
 from homeassistant.const import PERCENTAGE, UnitOfPower, UnitOfTime
 
 from .const import (
-    DECISION_BANDS,
-    DECISION_PLAN,
-    DECISION_TARIFF,
-    PRICE_STATUS_NO_PLAN,
-    PRICE_STATUS_NO_PRICE,
-    PRICE_STATUS_OFF,
-    PRICE_STATUS_PAUSED,
-    decision_choice,
     CONF_DEVICE_NAME,
     DOMAIN,
     OPT_CHARGE_EFFICIENCY,
@@ -60,22 +52,34 @@ from .const import (
     OPT_PRICE_DECISION,
     OPT_PRICE_EXPENSIVE,
     OPT_PRICE_EXPENSIVE_MODE,
+    OPT_SOLAR_FORECAST,
     OPT_SUNRISE_MODE,
     OPT_SUNRISE_OFFSET,
     OPT_SUNSET_MODE,
     OPT_SUNSET_OFFSET,
     OPT_WEAR_COST,
     PLAN_ACTIONS,
-    PLAN_NONE,
     PRICE_DECISIONS,
     PRICE_DEVICE_NAME,
     PRICE_MODE_OPTIONS,
     PRICE_MODEL,
     PRICE_STATUSES,
+    SOLAR_FORECAST_OPTIONS,
+    SOLAR_FORECAST_SOLCAST,
+    DECISION_BANDS,
+    DECISION_PLAN,
+    DECISION_TARIFF,
+    PRICE_STATUS_NO_PLAN,
+    PRICE_STATUS_NO_PRICE,
+    PRICE_STATUS_OFF,
+    PRICE_STATUS_PAUSED,
+    decision_choice,
+    PLAN_NONE,
 )
 from .entity import TranslatedName
 from .pricecontrol import PriceControl
 from .settings import ZendureSettings
+from .solarforecast import solcast_installed
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -205,6 +209,21 @@ PRICE_NUMBERS: tuple[tuple[NumberEntityDescription, str], ...] = (
         icon="mdi:weather-sunset-down",
     ), OPT_SUNSET_OFFSET),
 )
+# Day plan with solar (v1.10.0): the expected sun, and where it comes from.
+SOLAR_FORECAST_SENSOR = SensorEntityDescription(
+    key="solar_forecast",
+    translation_key="solar_forecast",
+    name="Solar forecast",
+    native_unit_of_measurement="kWh",
+    device_class=SensorDeviceClass.ENERGY,
+    suggested_display_precision=2,
+    icon="mdi:solar-power-variant-outline",
+)
+SOLAR_FORECAST_SELECT = SelectEntityDescription(
+    key="solar_forecast_source", translation_key="solar_forecast_source", name="Solar forecast source",
+    options=list(SOLAR_FORECAST_OPTIONS), icon="mdi:weather-sunny",
+)
+
 # Plain factors carry no unit; the others without a unit of their own are an
 # amount per kWh in the currency Home Assistant is set to.
 UNITLESS = {"import_factor", "export_factor"}
@@ -259,11 +278,15 @@ def price_entities(platform: Platform, hass: HomeAssistant, entry: ConfigEntry) 
             PlanSensor(entry, price, plan),
             MarginSensor(entry, price, margin),
             RealizedMarginSensor(entry, price, REALIZED_MARGIN_DESCRIPTION),
+            SolarForecastSensor(entry, price, SOLAR_FORECAST_SENSOR),
         ]
     if platform == Platform.NUMBER:
         return [PriceNumber(entry, price, d, settings, key) for d, key in PRICE_NUMBERS]
     if platform == Platform.SELECT:
-        return [PriceModeSelect(entry, price, d, settings, key) for d, key in PRICE_SELECTS]
+        return [
+            *(PriceModeSelect(entry, price, d, settings, key) for d, key in PRICE_SELECTS),
+            SolarSourceSelect(entry, price, SOLAR_FORECAST_SELECT, settings, OPT_SOLAR_FORECAST),
+        ]
     return []
 
 
@@ -361,6 +384,45 @@ class PriceModeSelect(_Setting, SelectEntity):
         self.async_write_ha_state()
 
 
+class SolarSourceSelect(PriceModeSelect):
+    """Where Day plan with solar reads the expected sun (v1.10.0).
+
+    Solcast is offered only while the Solcast integration is installed; a
+    choice of it that no longer applies reads as the Energy dashboard.
+    """
+
+    @property
+    def options(self) -> list[str]:
+        installed = self.hass is not None and solcast_installed(self.hass)
+        return [o for o in SOLAR_FORECAST_OPTIONS if o != SOLAR_FORECAST_SOLCAST or installed]
+
+    @property
+    def current_option(self) -> str | None:
+        value = self._settings.get(self._key)
+        return value if value in self.options else SOLAR_FORECAST_OPTIONS[0]
+
+    async def async_select_option(self, option: str) -> None:
+        if option not in self.options:
+            _LOGGER.error("Option %s not allowed for %s", option, self._key)
+            return
+        self._settings.set(self._key, option)
+        self.async_write_ha_state()
+
+
+class SolarForecastSensor(PriceEntity, SensorEntity):
+    """The sun expected for the rest of today; the forecast and its accuracy as attributes (v1.10.0)."""
+
+    _unrecorded_attributes = frozenset({"forecast"})
+
+    @property
+    def native_value(self) -> float | None:
+        return round(self._price.solar.remaining_kwh(dt_util.now()), 2) if self._price.solar.slots else None
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        return self._price.solar.attributes(dt_util.now())
+
+
 class PriceStatusSensor(PriceEntity, SensorEntity):
     """Which price band applies, with the target mode as attribute."""
 
@@ -432,7 +494,7 @@ class PlanSensor(PriceEntity, SensorEntity):
 
     # The periods change every quarter; the history needs only the action.
     _unrecorded_attributes = frozenset(
-        {"charge_periods", "discharge_periods", "next_change", "plan_until"}
+        {"charge_periods", "discharge_periods", "follow_periods", "next_change", "plan_until"}
     )
 
     # Always there (v1.8.10): without a day plan the state is "none" with the

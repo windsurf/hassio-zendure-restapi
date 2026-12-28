@@ -18,7 +18,7 @@
 
 ![\<afbeelding van het dashboard\>](images/dashboard.png)
 
-*`smart_matching` zet het zonne-overschot in de batterij: die laadt met 902 W en de regeling houdt het net binnen 10 W van nul, met de externe meter als stuurmeter. De integratie maakt dit dashboard voor je aan, met nog twee tabbladen: Price Control en History.*
+*`smart_matching` zet het zonne-overschot in de batterij: die laadt met 902 W en de regeling houdt het net binnen 10 W van nul, met de externe meter als stuurmeter. De integratie maakt dit dashboard voor je aan, met meer tabbladen, zoals Price Control, History en Economics.*
 
 **Snel aan de slag hieronder** · alle details in de [Technische referentie](#technische-referentie) (Engels)
 
@@ -29,10 +29,10 @@
 | Apparaat | Status |
 |---|---|
 | **SolarFlow 3000 Mix AC+** | ✅ Dagelijks getest door de maker |
-| **SolarFlow 4000 Mix AC+** | ✅ Ondersteund — zelfde platform en pack als de 3000 Mix |
+| **SolarFlow 4000 Mix AC+** | ✅ Getest door gebruikers — `smart_matching` bevestigd; zelfde platform en pack als de 3000 Mix |
 | **SolarFlow 2400 AC** | ✅ Getest door een gebruiker — uitlezen en `smart_matching` bevestigd |
 | **SolarFlow 2400 AC+** | ✅ Getest door een gebruiker — uitlezen met een Zendure Smart Meter 3CT |
-| **SolarFlow 1600 AC+** | ✅ Ondersteund — zelfde AC-gekoppelde opbouw als de 2400 AC |
+| **SolarFlow 1600 AC+** | ✅ Getest door een gebruiker — zelfde AC-gekoppelde opbouw als de 2400 AC |
 | **SolarFlow 800 · 800 Plus · 800 Pro · 800 Pro 2 · 2400 Pro** | 🧪 Werkt, slimme modi experimenteel (zonnepanelen op het apparaat) |
 | **SolarFlow 4000 Mix Pro** | 🧪 Werkt, slimme modi experimenteel (zonnepanelen op het apparaat) |
 | Hyper 2000 · Hub 1200/2000 · AIO 2400 · Ace 1500 | ❌ Geen lokale API op deze modellen |
@@ -52,10 +52,10 @@ De batterij moet weten wat je huis van het net haalt of terug levert. Gebruik de
 | **HomeWizard P1-meter** (lokale API v1) | ✅ **Works with HomeWizard** — wordt automatisch gevonden op je netwerk; gedocumenteerde lokale API, elke seconde gelezen |
 | **YouLess LS120** | ✅ Gemeten door de maker — ziet elke lastsprong tot een seconde eerder dan de Zendure-meter |
 | **Zendure P1-meter** | ✅ Dagelijks getest door de maker |
-| **Zendure Smart Meter 3CT** | 🧪 Zelfde API als de Zendure P1-meter |
+| **Zendure Smart Meter 3CT** | 🧪 Zelfde API als de Zendure P1-meter; uitlezen bevestigd door een gebruiker |
 | **EcoTracker** (everHome) | 🧪 Gedocumenteerde lokale API, één meting per seconde |
 | **Shelly Pro 3EM** (klemmen op de netaansluiting) | ✅ Getest door een gebruiker als netmeter voor de regeling, één meting per seconde |
-| **Elke meter in Home Assistant** (Shelly, DSMR, SMA, Huawei, Zonneplan, …) | 🧪 Kies het apparaat, de sensoren worden herkend (v1.6.5); regelt alleen als hij elke seconde of twee ververst |
+| **Elke meter in Home Assistant** (Shelly, DSMR, SMA, Huawei, Zonneplan, …) | 🧪 Kies het apparaat, de sensoren worden herkend (v1.6.5); werkt het best als hij elke seconde of twee ververst; een tragere meter vraagt *Meter source* `external` |
 
 In één keer ingesteld: **Integratie toevoegen → Zendure RestAPI → Externe netmeter via IP**, kies je meter en vul het IP-adres in. Een HomeWizard P1-meter verschijnt vanzelf onder *Ontdekt*. Hij wordt een eigen apparaat met sensoren voor vermogen, status en energie, en omdat de select **Meter source** op `auto` staat, gebruikt de batterij hem meteen. HomeWizard: zet eerst *Lokale API* aan in de HomeWizard Energy-app.
 
@@ -81,7 +81,7 @@ In één keer ingesteld: **Integratie toevoegen → Zendure RestAPI → Externe 
 - **Laat een volle batterij met rust.** Op de eigen SOC-grenzen van het apparaat wordt niets in de dichte richting besteld: een hele nacht op 100% kostte twee limietwijzigingen, en de status zegt waarom.
 - **Alles zichtbaar.** Kant-en-klaar dashboard, een controllerstatus die zegt *waarom*, laad- en ontlaadrendement als sensoren, en een optionele CSV-trace per seconde voor wie het precies wil weten.
 - **Elke wijziging gemeten vóór de release.** Wijzigingen aan de regellus worden eerst nagespeeld op opgenomen meetreeksen per seconde; de metingen en de correcties op Zendures documentatie staan openbaar in de technische referentie.
-- **Spreekt je taal.** Instelschermen, entiteitsnamen en statussen in het Nederlands, Engels, Duits, Frans, Italiaans, Spaans, Portugees, Pools, Tsjechisch, Zweeds en Deens.
+- **Spreekt je taal.** Instelschermen, entiteitsnamen en statussen in het Nederlands, Engels, Duits, Frans, Italiaans, Spaans, Portugees, Pools, Tsjechisch, Zweeds en Deens; op de dashboards blijven de koppen en de uitleg van de integratie Engels.
 
 ---
 
@@ -109,7 +109,7 @@ Of met de hand: vanaf Home Assistant 2026.11 **Instellingen → Marketplace**, z
 
 **Eén regelaar.** Zet uit wat de batterij verder nog stuurt: de eigen sturing van Zendure in de app (ZENKI — *Add to HEMS* uit, of *Custom Mode* zonder regels), een andere integratie, of een Home Assistant-automation die de modus of de limieten van de batterij zet. Twee regelaars op één batterij maken elkaars werk ongedaan; de integratie waarschuwt met de sensor *Tweede regelaar*. Zie [Before you start](./README2.md#before-you-start) (Engels).
 
-**Je meter:** een HomeWizard P1-meter staat klaar onder *Ontdekt*; klik **Toevoegen**. Andere meters: **Integratie toevoegen → Zendure RestAPI → Externe netmeter via IP**, kies YouLess, EcoTracker, Shelly of Zendure en vul het IP-adres in. Een meter die al in Home Assistant zit: voeg hem toe met **Integratie toevoegen → Zendure RestAPI → Externe netmeter uit Home Assistant**; daarna pakt `auto` hem op. Een Zendure P1-meter wordt gevonden als eigen apparaat en vraagt verder niets.
+**Je meter:** een HomeWizard P1-meter staat klaar onder *Ontdekt*; klik **Toevoegen**. Andere meters: **Integratie toevoegen → Zendure RestAPI → Externe netmeter via IP**, kies YouLess, EcoTracker, Shelly of Zendure en vul het IP-adres in. Een meter die al in Home Assistant zit: voeg hem toe met **Integratie toevoegen → Zendure RestAPI → Externe netmeter uit Home Assistant**; daarna pakt `auto` hem op. Een Zendure P1-meter wordt gevonden als eigen apparaat en vraagt verder niets. Toegevoegd vóór v1.10.0? Zet *Seconden tussen bevragingen* op `1` onder **Configureren** van de meter, dan volgt de batterij het huis beter.
 
 ---
 
@@ -203,26 +203,9 @@ Alles wat op deze pagina ontbreekt staat in **[README2.md – Technical referenc
 
 ---
 
-**De 1.9-reeks** gaat over **hoe de batterij wordt geregeld**: wanneer de batterij start, stopt en van richting wisselt tussen laden en ontladen. De batterij start bij aanhoudende vraag, houdt haar omvormer gereed in plaats van het relais uit en aan te schakelen, wisselt alleen van richting als dat loont, en regelt alleen op verse metingen. *Control cost* laat elke dag in geld zien wat de regeling nog had kunnen vermijden. De reeks bouwt voort op het dagplan en de piekafhandeling van de 1.8-reeks en laat die ongewijzigd. Elke regel wordt afgewogen tegen twee doelen: geen energie naar of uit het net die de batterij had kunnen opvangen, en minder relaisschakelingen, minder richtingswissels en minder omzettingsverlies. Elke versie verandert één regel en wordt vóór de release nagespeeld op opgenomen dagen.
+**De 1.10-reeks** gaat over **gebruik**: wat je ziet, instelt en begrijpt. Ze bouwt voort op hoe de batterij in de 1.9-reeks wordt geregeld en laat dat zoals het is: een versie die verandert hoe de batterij wordt geregeld, verandert één regel en wordt vóór de release nagespeeld op opgenomen dagen. Nieuw zijn een dashboard in tabbladen, in een vaste volgorde en met de iconen van zijn entiteiten; een dagplan dat de zon meetelt en een huislast die elke bron meetelt; een boekhouding voor een batterij, een battery cluster en een Virtual cluster, met het resultaat per dag, week en maand en plan en resultaat naast elkaar op het tabblad *Price Control*; elk pack als eigen apparaat; en beide meters in één blok op het tabblad *Device*.
 
-**Laatste release – v1.9.14:** Zon op de SOC-grenzen. Een batterij met eigen PV-ingangen houdt haar uitgang open op haar onderste SOC-grens zolang het apparaat zon meldt, zodat de zonnestroom naar het huis gaat in plaats van in het pack. Een volle batterij met zonnestroom opent zonder op *Start after* te wachten.
-
-- **v1.9.13:** Een apparaat dat niet antwoordt: eerst niets, dan vasthouden, dan opgeven. Een batterij of meter die een poll mist, houdt de laatste waarden van de entiteiten minstens een minuut vast, en een batterij in een cluster houdt intussen haar rol en haar limiet.
-- **v1.9.12:** Een stille meter: eerst niets, dan de vloer; geen valse herstartmelding. Een meting die ouder is dan twee polls van de meter plus een seconde telt als geen meting: de regeling stuurt eerst niets, houdt dan de vloer van 30 W vast en stopt daarna.
-- **v1.9.11:** Documentatie: een FAQ, twee eigen pagina's, de changelog apart. FAQ & Troubleshooting begint bij wat je ziet, Price control en de regeling hebben elk een eigen pagina, en de changelog staat in [CHANGELOG.md](CHANGELOG.md).
-- **v1.9.10:** Zonder meter eerst de vloer. Heeft de meter even geen geldige meting, dan houdt een lopende batterij tot 30 s lang 30 W vast met het relais dicht in plaats van direct te stoppen, en volgt ze de eerste geldige meting.
-- **v1.9.9:** De vloer op een battery cluster en een Virtual cluster. Is er niets te doen, dan houdt de primary de vloer van 30 W vast in plaats van te stoppen, en gaan de andere batterijen naar 0 W, zodat de groep het omvormerverlies van de vloer maar één keer betaalt.
-- **v1.9.8:** Raise after volgens salderen. Met Price Control bepaalt het omzetten van *Net metering* hoe lang een lopende ontlading wacht voordat die verhoogt bij een stijgende vraag: 15 s met salderen, 60 s zonder.
-- **v1.9.7:** Een richtingswissel op de vloer alleen als die loont. Laadt de batterij op de vloer van 30 W, dan zet een korte piek haar niet meer om naar ontladen: de richtingswissel wacht *Raise after* (15 s).
-- **v1.9.6:** Een verouderd statusrapport overschrijft geen limiet meer die de integratie net stuurde. Tot 3 s nadat de integratie een limiet stuurt, houdt de regeling de gestuurde waarde aan, zodat een startende batterij niet meer als stilstaand wordt gelezen.
-- **v1.9.5:** Keep converter ready. Is er in een smart-modus niets te doen, dan houdt de batterij de vloer van 30 W vast in plaats van te stoppen en wisselt ze van richting op de vloer met het relais dicht. De nieuwe schakelaar *Keep converter ready* zet dit uit.
-- **v1.9.4:** Control cost: wat regelen per dag kost. Een nieuwe diagnose, *Control cost*, laat per dag in geld zien wat de regeling had kunnen vermijden: netimport en -export die de batterij had kunnen opvangen, relaisschakelingen en omzettingsverlies.
-- **v1.9.3:** De zachte start wordt twee instellingen. Een stilstaande batterij start na *Soft start after* (10 s) bij een vraag van minstens *Soft start above* (100 W) zonder sprong; een sprong van 500 W of meer wacht nog steeds *Start after*.
-- **v1.9.2:** Alleen een plotselinge sprong wacht op Start after. Een stilstaande batterij start na 3 s bij een vraag die in die seconden onder 500 W blijft; een sprong van 500 W of meer, zoals een waterkoker, wacht nog steeds *Start after*.
-- **v1.9.1:** Geen wachttijd als een smart-modus begint. Vraag die er al is als een smart-modus begint, na een herstart of een wijziging van de Operation mode, start de batterij direct in plaats van na *Start after*.
-- **v1.9.0:** Start after op elke meting, en geen kleine limiet die blijft staan. Een batterij die nog een kleine limiet draait, wordt bijgeregeld tot ze stopt, en *Start after* telt op elke meting, zodat een start na 30 s komt in plaats van na 30 tot 40 s.
-
-**Nieuw in 1.10:** de 1.10-reeks gaat over **gebruik**: wat je ziet, instelt en begrijpt. Ze bouwt voort op hoe de batterij in de 1.9-reeks wordt geregeld en laat dat zoals het is: een versie die verandert hoe de batterij wordt geregeld, verandert één regel en wordt vóór de release nagespeeld op opgenomen dagen. Nieuw zijn een dashboard in tabbladen, in een vaste volgorde en met de iconen van zijn entiteiten; een dagplan dat de zon meetelt en een huislast die elke bron meetelt; een boekhouding voor een batterij, een battery cluster en een Virtual cluster, met het resultaat per dag, week en maand en plan en resultaat naast elkaar op het tabblad *Price Control*; elk pack als eigen apparaat; en beide meters in één blok op het tabblad *Device*.
+**Laatste release – v1.10.0:** Gebruik: het dashboard in tabbladen, een dagplan met zon, de hele huislast. Het batterijdashboard in zeven tabbladen, *Day plan with solar* als vierde keuze van Price Control, en een huislast die ook zonnestroom van buiten de batterij meetelt.
 
 <a id="meer"></a>
 

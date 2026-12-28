@@ -153,6 +153,9 @@ class ZendureNumberDescription(NumberEntityDescription):
     max_key: str | None = None
     # A setting with decimals (v1.9.4); the others are whole numbers.
     as_float: bool = False
+    # An amount in the currency Home Assistant is set to (v1.10.0), with
+    # what follows it: "" for an amount, "/kWh" for a price.
+    currency_suffix: str | None = None
 
 
 NUMBERS: tuple[ZendureNumberDescription, ...] = (
@@ -552,6 +555,7 @@ SETTING_NUMBERS: tuple[tuple[ZendureNumberDescription, str], ...] = (
         entity_category=EntityCategory.CONFIG,
         icon="mdi:electric-switch-closed",
         as_float=True,
+        currency_suffix="",
     ), OPT_RELAY_COST),
     (ZendureNumberDescription(
         key="cost_price",
@@ -563,6 +567,7 @@ SETTING_NUMBERS: tuple[tuple[ZendureNumberDescription, str], ...] = (
         entity_category=EntityCategory.CONFIG,
         icon="mdi:cash",
         as_float=True,
+        currency_suffix="/kWh",
     ), OPT_COST_PRICE),
     (ZendureNumberDescription(
         key="direction_change_delay",
@@ -686,6 +691,15 @@ class ZendureSettingNumber(ZendureEntity, NumberEntity):
     @property
     def native_max_value(self) -> float:
         return self.entity_description.native_max_value
+
+    @property
+    def native_unit_of_measurement(self) -> str | None:
+        """An amount in the currency of Home Assistant, as Price Control's (v1.10.0)."""
+        suffix = self.entity_description.currency_suffix
+        if suffix is None:
+            return self.entity_description.native_unit_of_measurement
+        currency = getattr(getattr(self.hass, "config", None), "currency", None)
+        return f"{currency}{suffix}" if currency else None
 
     @property
     def native_value(self) -> float | None:

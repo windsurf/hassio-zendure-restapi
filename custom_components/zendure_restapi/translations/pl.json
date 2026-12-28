@@ -142,6 +142,7 @@
           "rebuild_dashboard": "Odbuduj pulpit (twoje zmiany zostaną utracone)"
         },
         "data_description": {
+          "scan_interval": "Bateria: pozostaw wartość domyślną 10. Przy krótszym odstępie moc może zacząć się wahać, a bateria nie reaguje szybciej. Licznik P1 Zendure: użyj 1, wartości domyślnej od v1.10.0.",
           "solar_power_entity": "Inteligentne gniazdko przy mikrofalowniku lub drugi falownik. Serie PV pulpitu pokazują je: zamiast własnego PV magazynu, gdy nie jest używane, w przeciwnym razie obok. Sterowanie go nie potrzebuje, licznik sieciowy już widzi tę moc.",
           "solar_energy_entity": "Jego licznik kWh, dla sum dziennych na karcie History.",
           "reset_settings": "Bufory, progi, czasy oczekiwania, moce minimalne i siła korekty wracają do wartości domyślnych (zob. dokumentację). Operation mode, maks. moc ładowania i rozładowania, ochrona SOC, licznik i Price Control pozostają bez zmian. W klastrze obowiązują ustawienia grupy."
@@ -258,6 +259,7 @@
         "state": {
           "price_bands": "Przedziały cenowe",
           "day_plan": "Plan dzienny",
+          "day_plan_solar": "Plan dzienny ze słońcem",
           "fixed_tariff": "Stała taryfa"
         },
         "name": "Decyzja"
@@ -290,6 +292,14 @@
       },
       "sunset_mode": {
         "name": "Tryb od zachodu słońca"
+      },
+      "solar_forecast_source": {
+        "state": {
+          "energy_dashboard": "Panel energii",
+          "solcast": "Solcast",
+          "none": "Brak"
+        },
+        "name": "Źródło prognozy słonecznej"
       }
     },
     "sensor": {
@@ -368,11 +378,11 @@
           "holding": "Stabilizacja",
           "reversing": "Odwracanie",
           "released": "Zwolniony",
-          "passing": "Przekazywanie energii PV",
           "blocked": "Zablokowany",
           "protecting": "Ochrona",
           "error": "Błąd",
-          "secondary": "Secondary"
+          "secondary": "Secondary",
+          "passing": "Przekazywanie energii PV"
         },
         "name": "Stan regulatora",
         "state_attributes": {
@@ -430,6 +440,7 @@
           "charge": "Ładowanie",
           "discharge": "Rozładowanie",
           "idle": "Pomiędzy",
+          "follow": "Podążaj za licznikiem",
           "none": "Brak planu dnia"
         },
         "name": "Plan"
@@ -744,6 +755,9 @@
       },
       "control_cost": {
         "name": "Koszt regulacji"
+      },
+      "solar_forecast": {
+        "name": "Prognoza słoneczna"
       }
     },
     "binary_sensor": {

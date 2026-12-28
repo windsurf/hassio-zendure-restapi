@@ -76,7 +76,7 @@ _LOGGER = logging.getLogger(__name__)
 CLUSTER_URL = "zendure-cluster"
 VIRTUAL_URL = "virtual-cluster"
 CLUSTER_TITLE = "Zendure Cluster"
-# The name of the dashboard of a battery cluster until v1.8.9; a rebuild gives
+# The name of the dashboard of a battery cluster until v1.9.12; a rebuild gives
 # it the new name, a name the user chose stays.
 OLD_CLUSTER_TITLE = "Cluster"
 # The first tab and its heading keep the short name.
@@ -118,7 +118,7 @@ def tab_icon(index: int) -> str:
 
 def cluster_title(virtual: bool) -> str:
     """The dashboard title: *Virtual Cluster* for a Virtual cluster, else
-    *Zendure Cluster* (v1.8.9; *Cluster* before)."""
+    *Zendure Cluster* (v1.9.13; *Cluster* before)."""
     return VIRTUAL_TITLE if virtual else CLUSTER_TITLE
 
 
@@ -299,6 +299,27 @@ def _plan_series(entity_id: str, name: str, color: str, dash: int | None = None)
     return serie
 
 
+# The solar forecast of the cluster's own Price Control (v1.10.0): amber and
+# dashed next to the solar power, as on the battery dashboard. Watt from the
+# kWh per hour or half hour of the forecast, at the middle of each slot.
+SOLAR_FORECAST_GENERATOR = (
+    "const f = entity.attributes.forecast || [];\n"
+    "const ts = f.map(r => new Date(r.start).getTime());\n"
+    "let len = 3600000;\n"
+    "for (let i = 1; i < ts.length; i++) { const d = ts[i] - ts[i - 1]; if (d > 0 && d < len) len = d; }\n"
+    "return f.map((r, i) => [ts[i] + len / 2, r.kwh * 3600000000 / len]);\n"
+)
+
+
+def _solar_forecast_series(entity_id: str) -> dict[str, Any]:
+    return {
+        "entity": entity_id, "name": "PV forecast", "type": "line", "unit": "W", "stroke_width": 1.5,
+        "stroke_dash": 4, "curve": "smooth", "float_precision": 0, "color": "#FFB300",
+        "show": {"in_header": False, "legend_value": False}, "data_generator": SOLAR_FORECAST_GENERATOR,
+        "yaxis_id": "power",
+    }
+
+
 # The solar power in the cluster's charts (v1.8.0), in the colour and shape of
 # the battery dashboard's PV series. One entry per source: a battery's own PV,
 # or the external solar sensor chosen under Configure for that battery.
@@ -355,28 +376,6 @@ def _solar_series(group: dict[str, Any]) -> list[dict[str, Any]]:
     return series
 
 
-def _solar_chart(group: dict[str, Any]) -> dict[str, Any] | None:
-    """PV energy per day over 30 days, a bar per source, as the battery dashboard's PV column."""
-    solars = [s for s in group.get("solar") or [] if s.get("energy")]
-    if not solars:
-        return None
-    every = group.get("solar") or []
-    return {
-        "type": APEX, "graph_span": "30d", "span": {"end": "day"},
-        "header": {"show": True, "title": "PV", "show_states": False},
-        "yaxis": [{"id": "energy", "min": 0, "decimals": 0}],
-        "apex_config": {"chart": {"height": 220}, "legend": {"show": True}, "tooltip": {"x": {"format": "dd-MM"}},
-                        "grid": {"borderColor": "rgba(127, 127, 127, 0.25)", "strokeDashArray": 0}},
-        "series": [
-            {"entity": str(s["energy"]), "name": _solar_name(s, every), "type": "column", "unit": "kWh",
-             "color": PV_COLOR,
-             "opacity": EXTERNAL_PV_OPACITY if s["external"] and len(every) > 1 else PV_ENERGY_OPACITY,
-             "float_precision": 1, "statistics": {"type": "change", "period": "day", "align": "middle"},
-             "show": {"in_header": False, "legend_value": False}, "yaxis_id": "energy", "stroke_width": 1}
-            for s in solars
-        ],
-        "grid_options": {"columns": "full", "rows": "auto"}, "hours_12": False,
-    }
 
 
 def power_axis(step: int) -> dict[str, Any]:
@@ -396,7 +395,7 @@ def day_chart(group: dict[str, Any], grid: str | None, real: dict[str, str | Non
     charge; for a Virtual cluster also the real battery and its plan. One grid
     line per 500 W per battery, a label every second line (v1.7.2). Since
     v1.8.0 also the day plan of the cluster's own Price Control and the solar
-    power."""
+    power; since v1.10.0 the solar forecast of that Price Control."""
     step = STEP_W * max(1, count)
     series: list[dict[str, Any]] = []
     if grid:
@@ -415,6 +414,8 @@ def day_chart(group: dict[str, Any], grid: str | None, real: dict[str, str | Non
             series.append(_plan_series(plan, "Plan (real battery)", "#757575"))
     if group_plan:
         series.append(_plan_series(group_plan, "Plan (cluster)" if real else "Plan", GROUP_PLAN_COLOR))
+    if group.get("solar_forecast"):
+        series.append(_solar_forecast_series(group["solar_forecast"]))
     if group.get("soc"):
         series.append(_series(group["soc"], "SoC cluster", "#9575CD", axis="soc", stroke_width=2, stroke_dash=4))
     if real and real.get("soc"):
@@ -478,25 +479,6 @@ def today_and_tomorrow(
                                                  *(s["power"] for s in group.get("solar") or [])) if e]}
 
 
-def _energy_chart(members: list[dict[str, str | None]], key: str, title: str) -> dict[str, Any]:
-    """Energy per day over 30 days for one direction, a bar per battery stacked,
-    in shades of the battery dashboard's red (charged) or green (discharged)."""
-    shades = CHARGED_SHADES if key == "charged" else DISCHARGED_SHADES
-    return {
-        "type": APEX, "graph_span": "30d", "span": {"end": "day"}, "stacked": True,
-        "header": {"show": True, "title": title, "show_states": False},
-        "yaxis": [{"id": "energy", "min": 0, "decimals": 0}],
-        "apex_config": {"chart": {"height": 220}, "legend": {"show": True}, "tooltip": {"x": {"format": "dd-MM"}},
-                        "grid": {"borderColor": "rgba(127, 127, 127, 0.25)", "strokeDashArray": 0}},
-        "series": [
-            {"entity": str(m[key]), "name": str(m["name"]), "type": "column", "unit": "kWh",
-             "color": shades[index % len(shades)], "opacity": 0.5, "float_precision": 1,
-             "statistics": {"type": "change", "period": "day", "align": "middle"},
-             "show": {"in_header": False, "legend_value": False}, "yaxis_id": "energy", "stroke_width": 1}
-            for index, m in enumerate(members)
-        ],
-        "grid_options": {"columns": "full", "rows": "auto"}, "hours_12": False,
-    }
 
 
 def history_view(
@@ -506,11 +488,13 @@ def history_view(
     virtual: bool,
     custom_cards: set[str] | None = None,
     first: dict[str, Any] | None = None,
+    member_sections: list[dict[str, Any] | None] | None = None,
 ) -> dict[str, Any] | None:
     """Group power and state of charge, each battery's power and the grid over
     30 minutes, 4 hours, 24 hours and 30 days, as on a battery's History tab.
     `first`, the chart of today and tomorrow, comes on top when the cluster has
-    no Price Control tab to show it (v1.8.7)."""
+    no Price Control tab to show it (v1.8.7). `member_sections`, the energy
+    and measurements of each battery of a battery cluster, follow (v1.10.0)."""
     grid = group.get("virtual_grid") if virtual else next((g["entity"] for g in grids if g.get("entity")), None)
     members = [b for b in batteries if b.get("power") and b.get("name") != REAL]
     if not group.get("power") and not members and first is None:
@@ -533,15 +517,6 @@ def history_view(
                 if member.get("soc"):
                     series.append(_series(str(member["soc"]), f"SoC {member['name']}", SOC_SHADES[index % len(SOC_SHADES)],
                                           axis="soc", stroke_width=1))
-            if span == "30d" and members and all(m.get("charged") and m.get("discharged") for m in members):
-                # Energy per day as bars, as on the battery dashboard: one chart
-                # per direction, the batteries stacked.
-                sections.append(_section(heading, "mdi:chart-bar", [
-                    _energy_chart(members, "charged", "Charged"),
-                    _energy_chart(members, "discharged", "Discharged"),
-                    _solar_chart(group),
-                ], span=4))
-                continue
             for serie in series:
                 if period is None:
                     serie.pop("statistics", None)
@@ -573,10 +548,12 @@ def history_view(
                     "entities": [{"entity": e} for e in (grid, group.get("power"), *(m["power"] for m in members),
                                                          *(s["power"] for s in group.get("solar") or [])) if e]}
         sections.append(_section(heading, "mdi:chart-line", [card], span=4))
+    sections.extend(member_sections or [])
     return {
         "title": "History",
         "path": "history",
-        "icon": "mdi:chart-areaspline",
+        # v1.10.0: the icon of History on the battery dashboard.
+        "icon": "mdi:chart-timeline-variant",
         "type": "sections",
         "max_columns": 4,
         "sections": [s for s in sections if s],
@@ -595,7 +572,8 @@ def cluster_view(
 ) -> dict[str, Any]:
     """The Cluster tab, in the layout of the battery dashboard (v1.7.2): a row
     of tiles under the title, the operation mode with one status text, gauges,
-    the distribution and the settings of the group as sliders. What is set per
+    battery and grid, and the distribution; the settings of the group are on
+    their own tab since v1.10.0 (`settings_view`). What is set per
     battery lives on its own tab; Price Control and the device itself stay on
     the battery dashboard. The chart of today and tomorrow is on the Price
     Control tab, or without one on top of History (v1.8.7).
@@ -640,8 +618,6 @@ def cluster_view(
             _markdown(status_text(group, virtual)) if group.get("status") else None,
             _tile(group.get("mode"), icon="mdi:state-machine", features_position="bottom",
                   features=[{"type": "select-options"}], grid_options={"columns": 12, "rows": 2}),
-            # v1.7.5: the cluster's trace, one CSV row per decision.
-            _tile(group.get("trace"), icon="mdi:record-rec"),
             # v1.9.9: what the control of the group costs today.
             _tile(group.get("control_cost"), icon="mdi:cash-clock"),
             # Reset and Rebuild dashboard are under Configure since v1.7.3: a
@@ -653,57 +629,152 @@ def cluster_view(
             _gauge(group.get("power"), -cap, cap),
             _gauge(real_grid, -3000, 3000, POWER_SEV),
         ]),
+        # v1.10.0: Battery and grid, from the Price Control tab to the first, as on a battery.
+        battery_and_grid(group, grid, virtual),
         _section("Distribution", "mdi:call-split", [
             _markdown(distribution_table(str(group.get("status")), powers)) if group.get("status") else None,
-        ]),
-        _section("Cluster settings", "mdi:tune", [
-            # v1.7.3: the meter source of a battery cluster, as on a battery.
-            _tile(group.get("meter_source"), icon="mdi:meter-electric-outline", features_position="bottom",
-                  features=[{"type": "select-options"}], grid_options={"columns": 12, "rows": 2}),
-            # v1.7.6: SOC protection of the group.
-            _tile(group.get("soc_protection"), icon="mdi:battery-lock", features_position="bottom",
-                  features=[{"type": "select-options"}], grid_options={"columns": 12, "rows": 2}),
-            # v1.9.9: Keep converter ready of the group, as on a battery.
-            _tile(group.get("keep_ready"), icon="mdi:power-plug-battery-outline", vertical=False,
-                  features_position="bottom", features=[{"type": "toggle"}]),
-            _control(group.get("clones"), icon="mdi:content-copy"),
-            _control(group.get("load_factor"), icon="mdi:multiplication"),
-            *(_control(group.get(k)) for k in (
-                "charge_buffer", "discharge_buffer", "start_charge_at", "start_discharge_at",
-                "stop_charge_below", "stop_discharge_below", "stop_after", "start_after", "raise_after",
-                "soft_start_after", "soft_start_above", "concentrate_below", "soc_balance", "redistribute_every",
-            )),
         ]),
     ]
     return {
         "title": "Cluster",
         "path": cluster_url(virtual),
-        "icon": CLONE_ICON,
+        # v1.10.0: the icon of the first tab of the battery dashboard.
+        "icon": FIRST_TAB_ICON,
         "type": "sections",
         "max_columns": 4,
         "sections": [s for s in sections if s],
     }
 
 
+FIRST_TAB_ICON = "mdi:home-battery"
+SETTINGS_ICON = "mdi:tune"
+
+
+def battery_and_grid(group: dict[str, Any], grid: str | None, virtual: bool) -> dict[str, Any] | None:
+    """The group's charge, power and grid next to each other (v1.10.0: on the first tab)."""
+    tiles = [_tile(group.get("soc"), icon="mdi:battery-charging"), _tile(group.get("power"), icon="mdi:flash"),
+             _tile(grid, icon="mdi:transmission-tower")]
+    if virtual:
+        tiles += [_tile(group.get("house_load"), icon="mdi:home-lightning-bolt-outline"),
+                  _tile(group.get("real_grid"), icon="mdi:transmission-tower-export")]
+    tiles.append(_tile(group.get("status"), icon="mdi:cog-sync-outline"))
+    return _section("Battery and grid", "mdi:home-battery", tiles)
+
+
+def settings_view(group: dict[str, Any]) -> dict[str, Any] | None:
+    """The Settings tab of a cluster (v1.10.0), as on a battery: first the
+    settings of the control, then those of the cluster itself."""
+    sections = [
+        _section("Controller settings", SETTINGS_ICON, [
+            *(_control(group.get(k)) for k in (
+                "charge_buffer", "discharge_buffer", "start_charge_at", "start_discharge_at",
+                "stop_charge_below", "stop_discharge_below", "stop_after")),
+            # v1.9.9: Keep converter ready of the group, as on a battery.
+            _tile(group.get("keep_ready"), icon="mdi:power-plug-battery-outline", vertical=False,
+                  features_position="bottom", features=[{"type": "toggle"}]),
+            *(_control(group.get(k)) for k in (
+                "start_after", "raise_after", "soft_start_after", "soft_start_above",
+                "concentrate_below", "soc_balance", "redistribute_every")),
+        ]),
+        _section("Cluster settings", SETTINGS_ICON, [
+            # v1.7.3: the meter source of a battery cluster, as on a battery.
+            _tile(group.get("meter_source"), icon="mdi:meter-electric-outline", features_position="bottom",
+                  features=[{"type": "select-options"}], grid_options={"columns": 12, "rows": 2}),
+            _control(group.get("clones"), icon="mdi:content-copy"),
+            _control(group.get("load_factor"), icon="mdi:multiplication"),
+            # v1.7.6: SOC protection of the group.
+            _tile(group.get("soc_protection"), icon="mdi:battery-lock", features_position="bottom",
+                  features=[{"type": "select-options"}], grid_options={"columns": 12, "rows": 2}),
+            # v1.7.5: the cluster's trace, one CSV row per decision.
+            _tile(group.get("trace"), icon="mdi:record-rec"),
+        ]),
+    ]
+    sections = [x for x in sections if x]
+    if not sections:
+        return None
+    return {"title": "Settings", "path": "settings", "icon": SETTINGS_ICON, "type": "sections",
+            "max_columns": 4, "sections": sections}
+
+
+# The settings a battery takes from the cluster while it takes part (v1.10.0):
+# each option key with the entity it has on the battery dashboard. Their
+# slider on a member's tab would show the cluster's value, and a change would
+# only count once the battery leaves; the tab leaves them out and says where
+# they are set.
+COORDINATED_ENTITIES = {
+    "charge_buffer": "number.{battery}charge_buffer",
+    "discharge_buffer": "number.{battery}discharge_buffer",
+    "start_charge_at": "number.{battery}start_charging_at_export",
+    "start_discharge_at": "number.{battery}start_discharging_at_import",
+    "stop_charge_below": "number.{battery}stop_charging_below",
+    "stop_discharge_below": "number.{battery}stop_discharging_below",
+    "stop_after": "number.{battery}stop_after",
+    "start_after": "number.{battery}start_after",
+    "raise_after": "number.{battery}raise_after",
+    "soft_start_after": "number.{battery}soft_start_after",
+    "soft_start_above": "number.{battery}soft_start_above",
+    "keep_ready": "switch.{battery}keep_converter_ready",
+    "meter_source": "select.{battery}meter_source",
+    "external_meter": "select.{battery}external_meter",
+}
+
+
+def _drop_coordinated(view: dict[str, Any], battery: str) -> None:
+    """Leave the settings that come from the cluster off a member's tab; they are on the cluster's Settings tab."""
+    hidden = {entity.format(battery=battery) for entity in COORDINATED_ENTITIES.values()}
+    for section in view.get("sections", []):
+        section["cards"] = [c for c in section.get("cards", []) if c.get("entity") not in hidden]
+
+
 def battery_view(template: dict[str, Any], args: dict[str, Any], title: str, path: str,
                  custom_cards: set[str] | None, index: int = 1) -> dict[str, Any] | None:
     """The first page of the battery dashboard for one member of a battery
-    cluster, headed with its name; the tab carries a numbered icon (v1.7.3)."""
+    cluster, headed with its name; the tab carries a numbered icon (v1.7.3).
+    Since v1.10.0 its tabs Battery, Settings and Device on one tab, without the
+    settings that come from the cluster."""
     config = build_config(copy.deepcopy(template), custom_cards=custom_cards, card_naming=CARD_NAMING, **args)
     views = config.get("views") or []
     if not views:
         return None
+    # v1.10.0: the battery's own tabs Battery, Settings and Device, on one tab.
     view = views[0]
+    view["sections"] = [section for v in views if v.get("path") in MEMBER_TABS for section in v.get("sections", [])]
     view.pop("icon", None)
     for section in view.get("sections", [])[:1]:
         for card in section.get("cards", []):
             if card.get("type") == "heading" and card.get("heading") == TEMPLATE_HEADING:
                 card["heading"] = title
                 break
+    _drop_coordinated(view, args["battery"])
     view["title"] = title
     view["path"] = path
     view["icon"] = tab_icon(index)
     return view
+
+
+# What a member measures, on the cluster's History (v1.10.0): its energy from
+# the first page of the battery dashboard and its measurements from Profiling,
+# in one section per battery. The house load profile stays on the battery's
+# own dashboard: a battery in a cluster measures only its own part of it.
+MEMBER_SECTIONS = (("zendure-restapi", "Energy"), ("profiling", "Measured efficiency"),
+                   ("profiling", "Battery health"), ("profiling", "Control quality"))
+# The tabs of the battery dashboard that make a member's tab (v1.10.0).
+MEMBER_TABS = ("zendure-restapi", "settings", "device")
+MEMBER_ICON = "mdi:home-battery-outline"
+
+
+def member_section(template: dict[str, Any], args: dict[str, Any], name: str,
+                   custom_cards: set[str] | None) -> dict[str, Any] | None:
+    """The energy and measurements of one battery of a cluster, as on its own dashboard."""
+    config = build_config(copy.deepcopy(template), custom_cards=custom_cards, card_naming=CARD_NAMING, **args)
+    views = {v.get("path"): v for v in config.get("views") or []}
+    cards: list[Any] = []
+    for path, heading in MEMBER_SECTIONS:
+        for section in (views.get(path) or {}).get("sections", []):
+            found = section.get("cards", [])
+            if any(c.get("type") == "heading" and c.get("heading") == heading for c in found):
+                cards.extend(c for c in found if c.get("type") != "heading")
+    return _section(name, MEMBER_ICON, cards)
 
 
 # The Price Control tab of the battery dashboard, the source of the cluster's
@@ -848,6 +919,8 @@ def cluster_config(hass: HomeAssistant, entry: ConfigEntry, template: dict[str, 
     grids: list[dict[str, str | None]] = []
     clones: list[tuple[int, str]] = []
     plan: str | None = None
+    # v1.10.0: each battery's energy and measurements, for History.
+    member_sections: list[dict[str, Any] | None] = []
     # The solar sources of the batteries, for the PV series.
     solars: list[dict[str, Any]] = []
     group["solar"] = solars
@@ -915,6 +988,7 @@ def cluster_config(hass: HomeAssistant, entry: ConfigEntry, template: dict[str, 
             if battery_entry is None:
                 continue
             args = add_battery(battery_entry, battery_entry.title, None)
+            member_sections.append(member_section(template, args, battery_entry.title, custom_cards))
             view = battery_view(template, args, battery_entry.title, slugify(battery_entry.title) or "battery",
                                 custom_cards, index=len(views) + 1)
             if view:
@@ -925,6 +999,8 @@ def cluster_config(hass: HomeAssistant, entry: ConfigEntry, template: dict[str, 
     group_plan = f"sensor.{price}plan" if price and f"sensor.{price}plan" in known else None
     if price and f"sensor.{price}status" in known:
         group["price_status"] = f"sensor.{price}status"
+    if group_plan and f"sensor.{price}solar_forecast" in known:
+        group["solar_forecast"] = f"sensor.{price}solar_forecast"
     cluster = cluster_view(group, batteries, grids, virtual, clones, custom_cards, plan, group_plan)
     tabs = [cluster]
     if price:
@@ -937,9 +1013,13 @@ def cluster_config(hass: HomeAssistant, entry: ConfigEntry, template: dict[str, 
     # Price Control tab the chart of today and tomorrow goes on top of it.
     first = None if len(tabs) > 1 else today_and_tomorrow(
         group, batteries, grids, virtual, clones, custom_cards, plan, group_plan)
-    history = history_view(group, batteries, grids, virtual, custom_cards, first)
+    history = history_view(group, batteries, grids, virtual, custom_cards, first, member_sections)
     if history:
         tabs.append(history)
+    # v1.10.0: the settings on a tab of their own, as on a battery.
+    settings = settings_view(group)
+    if settings:
+        tabs.append(settings)
     return {"title": cluster_title(virtual), "views": [*tabs, *views]}
 
 

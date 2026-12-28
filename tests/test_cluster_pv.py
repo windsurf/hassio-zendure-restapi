@@ -84,7 +84,7 @@ def test_no_source_no_series():
     g = with_solar()
     assert all(s["name"] != "PV" for s in CD.day_chart(g, "sensor.grid", None, None, 1)["series"])
     view = CD.history_view(g, MEMBERS, [], False)
-    assert len(history_cards(view)["Last 30 days"]) == 2
+    assert len(history_cards(view)["Last 30 days"]) == 1
     assert "PV" not in str(view)
 
 
@@ -119,18 +119,19 @@ def test_every_history_span_carries_pv():
             assert serie["statistics"]["period"] == period
 
 
-def test_thirty_days_a_pv_bar_per_day_next_to_charged_and_discharged():
+def test_thirty_days_pv_as_power_per_hour():
+    """No PV bar per day: the PV power in the one chart, per hour, as on a battery."""
     g = with_solar(CD.solar_sources("A", PREFIX, args(own_pv=True), KNOWN))
-    charged, discharged, solar = history_cards(CD.history_view(g, MEMBERS, [], False))["Last 30 days"]
-    assert solar["header"]["title"] == "PV"
-    (serie,) = solar["series"]
-    assert (serie["entity"], serie["type"], serie["color"]) == (OWN_ENERGY, "column", "#FFB300")
-    assert serie["statistics"] == {"type": "change", "period": "day", "align": "middle"}
+    (card,) = history_cards(CD.history_view(g, MEMBERS, [], False))["Last 30 days"]
+    (serie,) = pv(card["series"])
+    assert (serie["entity"], serie["color"]) == (OWN_POWER, "#FFB300")
+    assert serie["statistics"]["period"] == "hour"
 
 
-def test_thirty_days_no_pv_bar_without_an_energy_sensor():
+def test_thirty_days_pv_of_an_external_sensor_too():
     g = with_solar(CD.solar_sources("A", PREFIX, args(power=EXT_POWER), KNOWN))
-    assert len(history_cards(CD.history_view(g, MEMBERS, [], False))["Last 30 days"]) == 2
+    (card,) = history_cards(CD.history_view(g, MEMBERS, [], False))["Last 30 days"]
+    assert [s["entity"] for s in pv(card["series"])] == [EXT_POWER]
 
 
 def test_without_apexcharts_pv_in_the_history_graph():

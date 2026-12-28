@@ -142,6 +142,7 @@
           "rebuild_dashboard": "Genopbyg dashboard (dine egne ændringer går tabt)"
         },
         "data_description": {
+          "scan_interval": "Batteri: behold standardværdien 10. Med et kortere interval kan effekten begynde at svinge, og batteriet reagerer ikke hurtigere. Zendure P1-måler: brug 1, standardværdien siden v1.10.0.",
           "solar_power_entity": "Et smartstik på en mikroinverter eller en anden inverter. Dashboardets PV-serier viser det: i stedet for batteriets egen PV, når den ikke bruges, ellers ved siden af. Styringen behøver det ikke, netmåleren ser allerede denne effekt.",
           "solar_energy_entity": "Dens kWh-tæller, til dagstotalerne på fanen History.",
           "reset_settings": "Buffere, tærskler, ventetider, minimumseffekter og korrektionsstyrke tilbage til deres standardværdier (se dokumentationen). Operation mode, Maks. opladeeffekt og Maks. afladeeffekt, SOC-beskyttelse, måleren og Price Control forbliver uændret. I en klynge gælder gruppens indstillinger."
@@ -258,6 +259,7 @@
         "state": {
           "price_bands": "Prisbånd",
           "day_plan": "Dagsplan",
+          "day_plan_solar": "Dagsplan med sol",
           "fixed_tariff": "Fast tarif"
         },
         "name": "Beslutning"
@@ -290,6 +292,14 @@
       },
       "sunset_mode": {
         "name": "Tilstand ved solnedgang"
+      },
+      "solar_forecast_source": {
+        "state": {
+          "energy_dashboard": "Energi-dashboard",
+          "solcast": "Solcast",
+          "none": "Ingen"
+        },
+        "name": "Kilde til solprognose"
       }
     },
     "sensor": {
@@ -368,11 +378,11 @@
           "holding": "Stabiliserer",
           "reversing": "Vender",
           "released": "Frigivet",
-          "passing": "Viderefører sol",
           "blocked": "Blokeret",
           "protecting": "Beskytter",
           "error": "Fejl",
-          "secondary": "Secondary"
+          "secondary": "Secondary",
+          "passing": "Viderefører sol"
         },
         "name": "Regulatorstatus",
         "state_attributes": {
@@ -430,6 +440,7 @@
           "charge": "Opladning",
           "discharge": "Afladning",
           "idle": "Imellem",
+          "follow": "Følg måleren",
           "none": "Ingen dagsplan"
         },
         "name": "Plan"
@@ -744,6 +755,9 @@
       },
       "control_cost": {
         "name": "Reguleringsomkostning"
+      },
+      "solar_forecast": {
+        "name": "Solprognose"
       }
     },
     "binary_sensor": {

@@ -16,6 +16,7 @@ from custom_components.zendure_restapi.const import (
     DECISION_BANDS,
     DECISION_BANDS_OLD,
     DECISION_PLAN,
+    DECISION_PLAN_SOLAR,
     DECISION_TARIFF,
     DEFAULTS,
     MODE_SMART_CHARGE,
@@ -47,11 +48,12 @@ SUNSET = datetime(2026, 6, 1, 20, 0, tzinfo=UTC)
 
 # ── Price bands ────────────────────────────────────────────────────
 
-def test_three_decisions_and_the_old_name_reads_as_cheap_expensive():
-    assert PRICE_DECISIONS == (DECISION_BANDS, DECISION_PLAN, DECISION_TARIFF)
+def test_four_decisions_and_the_old_name_reads_as_cheap_expensive():
+    assert PRICE_DECISIONS == (DECISION_BANDS, DECISION_PLAN, DECISION_PLAN_SOLAR, DECISION_TARIFF)
     assert DEFAULTS[OPT_PRICE_DECISION] == DECISION_BANDS == "price_bands"
     assert decision_choice(DECISION_BANDS_OLD) == DECISION_BANDS
     assert decision_choice(DECISION_PLAN) == DECISION_PLAN
+    assert decision_choice(DECISION_PLAN_SOLAR) == DECISION_PLAN_SOLAR
     assert decision_choice("something else") == DECISION_BANDS
 
 

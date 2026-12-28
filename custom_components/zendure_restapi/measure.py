@@ -358,6 +358,10 @@ class BatteryMeasure:
     # house load is judged against; set by the controller.
     local: Callable[[datetime], datetime] | None = None
     house_settings: Callable[[], tuple[float, float]] | None = None
+    # The house load beyond the grid and this battery (v1.10.0): the other
+    # batteries of a cluster while it takes part, and the solar power from
+    # outside the batteries. None: nothing beyond, as before.
+    house_extra: Callable[[], float] | None = None
     # What the control costs, per day (v1.9.4): see controlcost.py.
     control: ControlCost = field(default_factory=ControlCost)
 
@@ -667,12 +671,20 @@ class BatteryMeasure:
         self.tracking.add(now, error_w, seconds)
 
     def _house(self, now: datetime, grid_w: float) -> None:
-        """The house load is the grid plus what the battery gives (v1.8.7)."""
+        """The house load is the grid plus what the battery gives (v1.8.7), plus
+        what the other batteries of a cluster give and the solar power from
+        outside the batteries (v1.10.0): what the house uses, whoever supplies it."""
         battery = self._last
         if battery is None or (now - battery.now).total_seconds() > GAP_SECONDS:
             return
         threshold, min_s = self.house_settings() if self.house_settings else (0.0, 0.0)
-        self.house.add(self._local(now), grid_w + battery.ac_w, battery.ac_w, threshold, min_s)
+        extra = 0.0
+        if self.house_extra is not None:
+            try:
+                extra = float(self.house_extra() or 0.0)
+            except Exception:  # noqa: BLE001 - measuring never stops the battery
+                extra = 0.0
+        self.house.add(self._local(now), grid_w + battery.ac_w + extra, battery.ac_w, threshold, min_s)
 
     def _local(self, moment: datetime) -> datetime:
         return self.local(moment) if self.local else moment

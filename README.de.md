@@ -18,7 +18,7 @@
 
 ![\<Bild des Dashboards\>](images/dashboard.png)
 
-*`smart_matching` lädt den Solarüberschuss in die Batterie: Sie lädt mit 902 W, und die Regelung hält das Netz auf 10 W genau bei null, mit dem externen Zähler als Regelzähler. Die Integration legt dieses Dashboard für dich an, mit zwei weiteren Ansichten: Price Control und History.*
+*`smart_matching` lädt den Solarüberschuss in die Batterie: Sie lädt mit 902 W, und die Regelung hält das Netz auf 10 W genau bei null, mit dem externen Zähler als Regelzähler. Die Integration legt dieses Dashboard für dich an, mit weiteren Tabs, etwa Price Control, History und Economics.*
 
 **Schnellstart unten** · alle Details in der [technischen Referenz](#technische-referenz) (Englisch)
 
@@ -29,10 +29,10 @@
 | Gerät | Status |
 |---|---|
 | **SolarFlow 3000 Mix AC+** | ✅ Täglich vom Autor getestet |
-| **SolarFlow 4000 Mix AC+** | ✅ Unterstützt – gleiche Plattform und Batterie wie der 3000 Mix |
+| **SolarFlow 4000 Mix AC+** | ✅ Von Nutzern getestet – `smart_matching` bestätigt; gleiche Plattform und Batterie wie der 3000 Mix |
 | **SolarFlow 2400 AC** | ✅ Von einem Nutzer getestet – Auslesen und `smart_matching` bestätigt |
 | **SolarFlow 2400 AC+** | ✅ Von einem Nutzer getestet – Auslesen mit einem Zendure Smart Meter 3CT |
-| **SolarFlow 1600 AC+** | ✅ Unterstützt – gleicher AC-gekoppelter Aufbau wie der 2400 AC |
+| **SolarFlow 1600 AC+** | ✅ Von einem Nutzer getestet – gleicher AC-gekoppelter Aufbau wie der 2400 AC |
 | **SolarFlow 800 · 800 Plus · 800 Pro · 800 Pro 2 · 2400 Pro** | 🧪 Funktioniert, Smart-Modi experimentell (Solarmodule am Gerät) |
 | **SolarFlow 4000 Mix Pro** | 🧪 Funktioniert, Smart-Modi experimentell (Solarmodule am Gerät) |
 | Hyper 2000 · Hub 1200/2000 · AIO 2400 · Ace 1500 | ❌ Keine lokale API bei diesen Modellen |
@@ -52,10 +52,10 @@ Die Batterie muss wissen, was dein Haus aus dem Netz bezieht oder einspeist. Nut
 | **HomeWizard-P1-Zähler** (lokale API v1) | ✅ **Works with HomeWizard** – wird im Netzwerk automatisch gefunden; dokumentierte lokale API, jede Sekunde gelesen |
 | **YouLess LS120** | ✅ Vom Autor gemessen – sieht jeden Lastsprung bis zu einer Sekunde früher als der Zendure-Zähler |
 | **Zendure-P1-Zähler** | ✅ Täglich vom Autor getestet |
-| **Zendure Smart Meter 3CT** | 🧪 Gleiche API wie der Zendure-P1-Zähler |
+| **Zendure Smart Meter 3CT** | 🧪 Gleiche API wie der Zendure-P1-Zähler; Auslesen von einem Nutzer bestätigt |
 | **EcoTracker** (everHome) | 🧪 Dokumentierte lokale API, ein Messwert pro Sekunde |
 | **Shelly Pro 3EM** (Klemmen am Netzanschluss) | ✅ Von einem Nutzer als Netzzähler für die Regelung getestet, ein Messwert pro Sekunde |
-| **Jeder Zähler in Home Assistant** (Shelly, DSMR, SMA, Huawei, …) | 🧪 Gerät wählen, die Sensoren werden erkannt (v1.6.5); regelt nur, wenn er jede oder jede zweite Sekunde aktualisiert |
+| **Jeder Zähler in Home Assistant** (Shelly, DSMR, SMA, Huawei, …) | 🧪 Gerät wählen, die Sensoren werden erkannt (v1.6.5); am besten, wenn er jede oder jede zweite Sekunde aktualisiert; ein langsamerer Zähler braucht *Meter source* `external` |
 
 In einem Rutsch eingerichtet: **Integration hinzufügen → Zendure RestAPI → Externer Netzzähler über IP**, Zähler wählen, IP-Adresse eingeben. Ein HomeWizard-P1-Zähler erscheint von selbst unter *Entdeckt*. Er wird ein eigenes Gerät mit Sensoren für Leistung, Status und Energie, und da der Select **Meter source** auf `auto` steht, nutzt die Batterie ihn sofort. HomeWizard: Zuerst in der HomeWizard-Energy-App *Lokale API* einschalten.
 
@@ -81,7 +81,7 @@ In einem Rutsch eingerichtet: **Integration hinzufügen → Zendure RestAPI → 
 - **Lässt eine volle Batterie in Ruhe.** An den eigenen SOC-Grenzen des Geräts wird nichts in die gesperrte Richtung bestellt: Eine ganze Nacht bei 100 % kostete zwei Grenzwertänderungen, und der Status sagt, warum.
 - **Alles sichtbar.** Fertiges Dashboard, ein Controller-Status, der sagt *warum*, Lade- und Entladewirkungsgrad als Sensoren und ein optionaler CSV-Trace pro Sekunde für Genaue.
 - **Jede Änderung vor dem Release gemessen.** Änderungen an der Regelschleife werden zuerst an aufgezeichneten Messreihen pro Sekunde nachgespielt; die Messungen und die Korrekturen an Zendures Dokumentation stehen öffentlich in der technischen Referenz.
-- **Spricht deine Sprache.** Einrichtungsdialoge, Entitätsnamen und Zustände auf Deutsch, Englisch, Niederländisch, Französisch, Italienisch, Spanisch, Portugiesisch, Polnisch, Tschechisch, Schwedisch und Dänisch.
+- **Spricht deine Sprache.** Einrichtungsdialoge, Entitätsnamen und Zustände auf Deutsch, Englisch, Niederländisch, Französisch, Italienisch, Spanisch, Portugiesisch, Polnisch, Tschechisch, Schwedisch und Dänisch; auf den Dashboards bleiben die Überschriften und Erklärungen der Integration englisch.
 
 ---
 
@@ -109,7 +109,7 @@ Oder von Hand: ab Home Assistant 2026.11 **Einstellungen → Marketplace**, nach
 
 **Nur ein Regler.** Schalte ab, was die Batterie sonst noch steuert: Zendures eigene Steuerung in der App (ZENKI – *Add to HEMS* aus, oder *Custom Mode* ohne Regeln), eine andere Integration oder eine Home-Assistant-Automation, die Modus oder Limits der Batterie setzt. Zwei Regler an einer Batterie heben sich gegenseitig auf; die Integration warnt mit dem Sensor *Zweiter Regler*. Siehe [Before you start](./README2.md#before-you-start) (Englisch).
 
-**Dein Zähler:** Ein HomeWizard-P1-Zähler steht unter *Entdeckt* bereit; auf **Hinzufügen** klicken. Andere Zähler: **Integration hinzufügen → Zendure RestAPI → Externer Netzzähler über IP**, YouLess, EcoTracker, Shelly oder Zendure wählen und die IP-Adresse eingeben. Ein Zähler, der schon in Home Assistant ist: mit **Integration hinzufügen → Zendure RestAPI → Externer Netzzähler aus Home Assistant** hinzufügen; danach übernimmt ihn `auto`. Ein Zendure-P1-Zähler wird als eigenes Gerät gefunden und braucht nichts weiter.
+**Dein Zähler:** Ein HomeWizard-P1-Zähler steht unter *Entdeckt* bereit; auf **Hinzufügen** klicken. Andere Zähler: **Integration hinzufügen → Zendure RestAPI → Externer Netzzähler über IP**, YouLess, EcoTracker, Shelly oder Zendure wählen und die IP-Adresse eingeben. Ein Zähler, der schon in Home Assistant ist: mit **Integration hinzufügen → Zendure RestAPI → Externer Netzzähler aus Home Assistant** hinzufügen; danach übernimmt ihn `auto`. Ein Zendure-P1-Zähler wird als eigenes Gerät gefunden und braucht nichts weiter. Vor v1.10.0 hinzugefügt? *Sekunden zwischen Abfragen* unter **Konfigurieren** des Zählers auf `1` stellen, dann folgt die Batterie dem Haus besser.
 
 ---
 
@@ -203,26 +203,9 @@ Alles, was auf dieser Seite fehlt, steht in **[README2.md – Technical referenc
 
 ---
 
-**Die 1.9-Reihe** handelt davon, **wie die Batterie geregelt wird**: wann die Batterie startet, stoppt und die Richtung zwischen Laden und Entladen wechselt. Die Batterie startet bei anhaltendem Bedarf, hält ihren Wandler bereit, statt das Relais aus- und einzuschalten, wechselt die Richtung nur, wenn es sich lohnt, und regelt nur nach frischen Messwerten. *Control cost* zeigt jeden Tag in Geld, was die Regelung noch hätte vermeiden können. Die Reihe baut auf dem Tagesplan und der Spitzenbehandlung der 1.8-Reihe auf und lässt sie unverändert. Jede Regel wird an zwei Zielen gemessen: keine Energie, die ins Netz fließt oder aus dem Netz kommt und die die Batterie hätte abfangen können, und weniger Relaisschaltungen, weniger Richtungswechsel und weniger Umwandlungsverlust. Jede Version ändert eine Regel und wird vor der Veröffentlichung an aufgezeichneten Tagen nachgespielt.
+**Die 1.10-Reihe** handelt von der **Nutzung**: was Sie sehen, einstellen und verstehen. Sie baut darauf auf, wie die Batterie in der 1.9-Reihe geregelt wird, und lässt das unverändert: Eine Version, die ändert, wie die Batterie geregelt wird, ändert eine Regel und wird vor der Veröffentlichung an aufgezeichneten Tagen nachgespielt. Neu sind ein Dashboard in Tabs, in fester Reihenfolge und mit den Symbolen seiner Entitäten; ein Tagesplan, der die Sonne mitrechnet, und eine Hauslast, die jede Quelle mitrechnet; eine Buchführung für eine Batterie, einen Battery Cluster und einen Virtual Cluster, mit dem Ergebnis pro Tag, Woche und Monat und Plan und Ergebnis nebeneinander auf dem Tab *Price Control*; jedes Pack als eigenes Gerät; und beide Zähler in einem Block auf dem Tab *Device*.
 
-**Neueste Version – v1.9.14:** Sonne an den SOC-Grenzen. Eine Batterie mit eigenen PV-Eingängen hält ihren Ausgang an ihrer unteren SOC-Grenze offen, solange das Gerät Sonne meldet, sodass der Solarstrom ins Haus fließt statt ins Pack. Eine volle Batterie mit Solarstrom öffnet, ohne auf *Start after* zu warten.
-
-- **v1.9.13:** Ein Gerät, das nicht antwortet: zuerst nichts, dann halten, dann aufgeben. Eine Batterie oder ein Zähler, der eine Abfrage verpasst, behält die letzten Werte der Entitäten mindestens eine Minute, und eine Batterie im Cluster behält so lange ihre Rolle und ihr Limit.
-- **v1.9.12:** Ein stiller Zähler: zuerst nichts, dann der Boden; keine falsche Neustartwarnung. Ein Messwert, der älter ist als zwei Abfragen des Zählers plus eine Sekunde, gilt als kein Messwert: die Regelung sendet zuerst nichts, hält dann den Boden von 30 W und stoppt danach.
-- **v1.9.11:** Dokumentation: eine FAQ, zwei eigene Seiten, das Changelog getrennt. FAQ & Troubleshooting beginnt bei dem, was Sie sehen, Price control und die Regelung haben je eine eigene Seite, und das Changelog steht in [CHANGELOG.md](CHANGELOG.md).
-- **v1.9.10:** Ohne Zähler zuerst der Boden. Hat der Zähler kurz keinen gültigen Messwert, hält eine laufende Batterie bis zu 30 s lang 30 W mit geschlossenem Relais, statt sofort zu stoppen, und folgt dem ersten gültigen Messwert.
-- **v1.9.9:** Der Boden auf einem Battery Cluster und einem Virtual Cluster. Gibt es nichts zu tun, hält die Primary den Boden von 30 W, statt zu stoppen, und die anderen Batterien gehen auf 0 W, sodass die Gruppe den Wandlerverlust des Bodens nur einmal bezahlt.
-- **v1.9.8:** Raise after nach Netzverrechnung. Mit Price Control legt das Umschalten von *Net metering* fest, wie lange eine laufende Entladung wartet, bevor sie bei steigendem Bedarf erhöht: 15 s mit Netzverrechnung, 60 s ohne.
-- **v1.9.7:** Ein Richtungswechsel am Boden nur, wenn er sich lohnt. Lädt die Batterie am Boden von 30 W, schaltet eine kurze Spitze sie nicht mehr auf Entladen um: der Richtungswechsel wartet *Raise after* (15 s).
-- **v1.9.6:** Ein veralteter Statusbericht überschreibt kein Limit mehr, das die Integration gerade gesendet hat. Bis 3 s, nachdem die Integration ein Limit sendet, behält die Regelung den gesendeten Wert, sodass eine startende Batterie nicht mehr als stillstehend erkannt wird.
-- **v1.9.5:** Keep converter ready. Gibt es in einem Smart-Modus nichts zu tun, hält die Batterie den Boden von 30 W, statt zu stoppen, und wechselt die Richtung am Boden mit geschlossenem Relais. Der neue Schalter *Keep converter ready* schaltet das aus.
-- **v1.9.4:** Control cost: was Regeln pro Tag kostet. Eine neue Diagnose, *Control cost*, zeigt pro Tag in Geld, was die Regelung hätte vermeiden können: Bezug und Einspeisung, die die Batterie hätte abfangen können, Relaisschaltungen und Umwandlungsverlust.
-- **v1.9.3:** Sanfter Start wird zu zwei Einstellungen. Eine stillstehende Batterie startet nach *Soft start after* (10 s) bei einem Bedarf von mindestens *Soft start above* (100 W) ohne Sprung; ein Sprung von 500 W oder mehr wartet weiterhin *Start after*.
-- **v1.9.2:** Nur ein plötzlicher Sprung wartet auf Start after. Eine stillstehende Batterie startet nach 3 s bei einem Bedarf, der in diesen Sekunden unter 500 W bleibt; ein Sprung von 500 W oder mehr, wie ein Wasserkocher, wartet weiterhin *Start after*.
-- **v1.9.1:** Keine Wartezeit, wenn ein Smart-Modus beginnt. Bedarf, der schon da ist, wenn ein Smart-Modus beginnt, nach einem Neustart oder einer Änderung des Operation mode, startet die Batterie sofort statt nach *Start after*.
-- **v1.9.0:** Start after bei jedem Messwert, und kein kleines Limit, das stehen bleibt. Eine Batterie, die noch ein kleines Limit fährt, wird weiter ausgeregelt, bis sie stoppt, und *Start after* zählt bei jedem Messwert, sodass ein Start nach 30 s kommt statt nach 30 bis 40 s.
-
-**Neu in 1.10:** die 1.10-Reihe handelt von der **Nutzung**: was Sie sehen, einstellen und verstehen. Sie baut darauf auf, wie die Batterie in der 1.9-Reihe geregelt wird, und lässt das unverändert: Eine Version, die ändert, wie die Batterie geregelt wird, ändert eine Regel und wird vor der Veröffentlichung an aufgezeichneten Tagen nachgespielt. Neu sind ein Dashboard in Tabs, in fester Reihenfolge und mit den Symbolen seiner Entitäten; ein Tagesplan, der die Sonne mitrechnet, und eine Hauslast, die jede Quelle mitrechnet; eine Buchführung für eine Batterie, einen Battery Cluster und einen Virtual Cluster, mit dem Ergebnis pro Tag, Woche und Monat und Plan und Ergebnis nebeneinander auf dem Tab *Price Control*; jedes Pack als eigenes Gerät; und beide Zähler in einem Block auf dem Tab *Device*.
+**Neueste Version – v1.10.0:** Nutzung: das Dashboard in Tabs, ein Tagesplan mit Sonne, die ganze Hauslast. Das Batterie-Dashboard in sieben Tabs, *Day plan with solar* als vierte Entscheidung von Price Control und eine Hauslast, die auch Solarleistung von außerhalb der Batterie mitrechnet.
 
 <a id="mehr"></a>
 

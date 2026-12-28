@@ -18,7 +18,7 @@
 
 ![\<image of the dashboard\>](images/dashboard.png)
 
-*`smart_matching` puts the solar surplus into the battery: it charges at 902 W and the controller keeps the grid within 10 W of zero, steering on the external meter. The integration creates this dashboard for you, with two more views: Price Control and History.*
+*`smart_matching` puts the solar surplus into the battery: it charges at 902 W and the controller keeps the grid within 10 W of zero, steering on the external meter. The integration creates this dashboard for you, with more tabs, such as Price Control, History and Economics.*
 
 **Quick start below** · full details in the [Technical reference](#technical-reference)
 
@@ -29,10 +29,10 @@
 | Device | Status |
 |---|---|
 | **SolarFlow 3000 Mix AC+** | ✅ Tested daily by the author |
-| **SolarFlow 4000 Mix AC+** | ✅ Supported — same platform and battery as the 3000 Mix |
+| **SolarFlow 4000 Mix AC+** | ✅ Tested by users — `smart_matching` confirmed; same platform and battery as the 3000 Mix |
 | **SolarFlow 2400 AC** | ✅ Tested by a user — read-out and `smart_matching` confirmed |
 | **SolarFlow 2400 AC+** | ✅ Tested by a user — read-out with a Zendure Smart Meter 3CT |
-| **SolarFlow 1600 AC+** | ✅ Supported — same AC-coupled design as the 2400 AC |
+| **SolarFlow 1600 AC+** | ✅ Tested by a user — same AC-coupled design as the 2400 AC |
 | **SolarFlow 800 · 800 Plus · 800 Pro · 800 Pro 2 · 2400 Pro** | 🧪 Works, smart modes experimental (solar panels on the device) |
 | **SolarFlow 4000 Mix Pro** | 🧪 Works, smart modes experimental (solar panels on the device) |
 | Hyper 2000 · Hub 1200/2000 · AIO 2400 · Ace 1500 | ❌ No local API on these models |
@@ -52,10 +52,10 @@ The battery needs to know what your home draws from or returns to the grid. Use 
 | **HomeWizard P1 meter** (local API v1) | ✅ **Works with HomeWizard** — found automatically on your network; documented local API, read every second |
 | **YouLess LS120** | ✅ Measured by the author — sees every load step up to a second earlier than the Zendure meter |
 | **Zendure P1 meter** | ✅ Tested daily by the author |
-| **Zendure Smart Meter 3CT** | 🧪 Same API as the Zendure P1 meter |
+| **Zendure Smart Meter 3CT** | 🧪 Same API as the Zendure P1 meter; read-out confirmed by a user |
 | **EcoTracker** (everHome) | 🧪 Documented local API, one reading per second |
 | **Shelly Pro 3EM** (clamps on the grid connection) | ✅ Tested by a user as grid meter for the control loop, one reading per second |
-| **Any meter in Home Assistant** (Shelly, DSMR, SMA, Huawei, Zonneplan, …) | 🧪 Choose the device, its sensors are recognised (v1.6.5); steers only if it updates every second or two |
+| **Any meter in Home Assistant** (Shelly, DSMR, SMA, Huawei, Zonneplan, …) | 🧪 Choose the device, its sensors are recognised (v1.6.5); works best if it updates every second or two; a slower one needs *Meter source* `external` |
 
 Set it up in one go: **Add integration → Zendure RestAPI → External grid meter over IP**, choose your meter, enter its IP address. A HomeWizard P1 meter shows up under *Discovered* by itself. It becomes a device of its own with power, status and energy sensors, and since the **Meter source** select is on `auto`, the battery uses it straight away. HomeWizard: switch on *Local API* in the HomeWizard Energy app first.
 
@@ -81,7 +81,7 @@ Set it up in one go: **Add integration → Zendure RestAPI → External grid met
 - **Leaves a full battery alone.** At the device's own SOC bounds nothing is ordered into the closed direction: a whole night at 100 % took two limit writes, and the status says why.
 - **Everything visible.** Ready-made dashboard, a controller status that says *why*, charge and discharge efficiency as sensors, and an optional per-second CSV trace for the curious.
 - **Every change measured before release.** Changes to the control loop are replayed against recorded per-second runs first; the measurements and the corrections to Zendure's documentation are public in the technical reference.
-- **Speaks your language.** Setup screens, entity names and states in English, Nederlands, Deutsch, Français, Italiano, Español, Português, Polski, Čeština, Svenska and Dansk.
+- **Speaks your language.** Setup screens, entity names and states in English, Nederlands, Deutsch, Français, Italiano, Español, Português, Polski, Čeština, Svenska and Dansk; on the dashboards, the headings and explanations of the integration stay in English.
 
 ---
 
@@ -109,7 +109,7 @@ Or by hand: on Home Assistant 2026.11 or later, **Settings → Marketplace**, se
 
 **One controller only.** Switch off whatever else steers the battery: Zendure's own control in the app (ZENKI — *Add to HEMS* off, or *Custom Mode* without rules), another integration, or a Home Assistant automation that sets the battery's mode or limits. Two controllers on one battery undo each other; the integration warns you with the *Second controller* sensor. See [Before you start](./README2.md#before-you-start).
 
-**Your meter:** a HomeWizard P1 meter is offered under *Discovered*; click **Add**. Others: **Add integration → Zendure RestAPI → External grid meter over IP**, choose YouLess, EcoTracker, Shelly or Zendure and enter the IP address. A meter that is already in Home Assistant: add it with **Add integration → Zendure RestAPI → External grid meter from Home Assistant**; `auto` then picks it up. A Zendure P1 meter is found as a device of its own and needs nothing more.
+**Your meter:** a HomeWizard P1 meter is offered under *Discovered*; click **Add**. Others: **Add integration → Zendure RestAPI → External grid meter over IP**, choose YouLess, EcoTracker, Shelly or Zendure and enter the IP address. A meter that is already in Home Assistant: add it with **Add integration → Zendure RestAPI → External grid meter from Home Assistant**; `auto` then picks it up. A Zendure P1 meter is found as a device of its own and needs nothing more. Added before v1.10.0? Set *Seconds between polls* to `1` under the meter's **Configure**, so the battery follows the house better.
 
 ---
 
@@ -203,26 +203,9 @@ Everything this page leaves out is in **[README2.md – Technical reference](./R
 
 ---
 
-**The 1.9 series** is about **how the battery is controlled**: when the battery starts, stops and changes direction between charging and discharging. The battery starts on lasting demand, keeps its converter ready instead of switching the relay off and on, changes direction only when that pays off, and acts only on fresh readings. *Control cost* shows each day, in money, what the controller could still have avoided. The series builds on the day plan and the peak handling of the 1.8 series and leaves them unchanged. Every rule is weighed against two goals: no energy sent to the grid or drawn from it that the battery could have handled, and fewer relay switches, fewer direction changes and less conversion loss. Each version changes one rule and is replayed on recorded days before release.
+**The 1.10 series** is about **use**: what you see, set and understand. It builds on how the battery is controlled in the 1.9 series and leaves that as it is: a version that changes how the battery is controlled changes one rule and is replayed on recorded days before release. New are a dashboard in tabs, in a fixed order and with the icons of its entities; a day plan that takes the sun into account and a house load that includes every source; economics figures for a battery, a battery cluster and a Virtual cluster, with the result per day, week and month and plan and result side by side on the *Price Control* tab; each pack as a device of its own; and both meters in one section on the *Device* tab.
 
-**Latest release – v1.9.14:** Solar at the SOC bounds. A battery with its own PV inputs keeps its output open at its lower SOC limit while the device reports solar, so the solar goes to the house instead of into the pack. A full battery with solar opens without waiting for *Start after*.
-
-- **v1.9.13:** A device that does not answer: first nothing, then hold, then give up. A battery or meter that misses a poll keeps the last values of its entities for at least a minute, and a cluster battery keeps its role and its limit in the meantime.
-- **v1.9.12:** A quiet meter: first nothing, then the floor; no false restart warning. A meter reading older than two of the meter's polls plus a second is treated as no reading: the controller first sends nothing, then holds the 30 W floor, then stops.
-- **v1.9.11:** Documentation: a FAQ, two pages of their own, the changelog apart. FAQ & Troubleshooting starts from what you see, Price control and the controller have pages of their own, and the changelog is in [CHANGELOG.md](CHANGELOG.md).
-- **v1.9.10:** Without a meter, first the floor. When the meter has no valid reading for a moment, a running battery holds 30 W with the relay closed for up to 30 s instead of stopping at once, and follows the first valid reading.
-- **v1.9.9:** The floor on a battery cluster and a Virtual cluster. With nothing to do, the primary holds the 30 W floor instead of stopping and the other batteries go to 0 W, so the group pays the converter loss of the floor only once.
-- **v1.9.8:** Raise after set by net metering. With Price Control, switching *Net metering* sets how long a running discharge waits before it increases for a rise in demand: 15 s with net metering, 60 s without.
-- **v1.9.7:** A direction change at the floor only when it pays. While the battery charges at the 30 W floor, a short peak no longer changes it to discharging: the direction change waits *Raise after* (15 s).
-- **v1.9.6:** An outdated status report no longer overrides a limit the integration just sent. For 3 s after the integration sends a limit, the controller keeps the value it sent, so a starting battery is no longer read as standing still.
-- **v1.9.5:** Keep converter ready. With nothing to do in a smart mode, the battery holds the 30 W floor instead of stopping and changes direction at the floor with the relay closed. The new switch *Keep converter ready* turns this off.
-- **v1.9.4:** Control cost: what control costs per day. A new diagnostic, *Control cost*, shows per day, in money, what the controller could have avoided: grid import and export the battery could have covered, relay switches and conversion loss.
-- **v1.9.3:** Soft start becomes two settings. A battery at standstill starts after *Soft start after* (10 s) for a demand of at least *Soft start above* (100 W) without a jump; a jump of 500 W or more still waits *Start after*.
-- **v1.9.2:** Only a sudden jump waits for Start after. A battery at standstill starts after 3 s for a demand that stays under 500 W in those seconds; a jump of 500 W or more, like a kettle, still waits *Start after*.
-- **v1.9.1:** No wait when a smart mode starts. Demand that is already there when a smart mode starts, after a restart or a change of Operation mode, starts the battery at once instead of after *Start after*.
-- **v1.9.0:** Start after on every reading, and no small limit left standing. A battery that still runs a small limit is balanced until it stops, and *Start after* counts on every meter reading, so a start comes after 30 s instead of 30 to 40 s.
-
-**New in 1.10:** the 1.10 series is about **use**: what you see, set and understand. It builds on how the battery is controlled in the 1.9 series and leaves that as it is: a version that changes how the battery is controlled changes one rule and is replayed on recorded days before release. New are a dashboard in tabs, in a fixed order and with the icons of its entities; a day plan that takes the sun into account and a house load that includes every source; economics figures for a battery, a battery cluster and a Virtual cluster, with the result per day, week and month and plan and result side by side on the *Price Control* tab; each pack as a device of its own; and both meters in one section on the *Device* tab.
+**Latest release – v1.10.0:** Use: the dashboard in tabs, a day plan with solar, the whole house load. The battery dashboard in seven tabs, *Day plan with solar* as a fourth Price Control decision, and a house load that includes solar power from outside the battery.
 
 <a id="more"></a>
 

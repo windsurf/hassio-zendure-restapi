@@ -1,8 +1,35 @@
-# Changelog
+# Zendure RestAPI – Changelog
 
 *Part of the [technical reference](README2.md). The short version is in the [README](README.md).*
 
 Recent releases are listed in full. Earlier ones are grouped by minor version, keeping the findings and the fixes that changed behaviour and dropping the housekeeping.
+
+## v1.10.0 — Use: the dashboard in tabs, a day plan with solar, the whole house load
+
+**No change to how the battery is controlled** unless you choose *Day plan with solar*. The battery is controlled as in v1.9.14.
+
+- **The battery dashboard in seven tabs:** *Battery* (the battery, its operation mode, gauges, *Battery and grid*, power flow and energy), *Economics* (*Control cost*, *Realized margin*, *Relay cost*, *Cost price*), *Price Control*, *History* (four charts), *Profiling* (the reference values, the efficiency per power, the measured efficiency, battery health, control quality and the usage profiles), *Settings* (*Controller settings*, then *Battery settings*: *Meter source*, *SOC protection*, *Trim strength*, *Direction change delay*, *Trace recording*) and *Device* (what the device itself has, and the meters). A tab left without a section is not created.
+- **History over 30 days** draws the same series as 24 hours, as averages per hour, instead of the energy per day; the energy counters are on the first tab. A battery cluster does the same, with each battery's state of charge, as a Virtual cluster already did; the energy of each battery is in its section at the end of *History*.
+- **Relay cost** and **Cost price** carry the currency Home Assistant is set to.
+- **A battery cluster and a Virtual cluster** follow the same layout: *Battery and grid* on the first tab instead of the *Price Control* tab, and a *Settings* tab after *History* with *Controller settings* and *Cluster settings* (*Meter source*, *Copies*, *Load factor*, *SOC protection*, *Trace recording*). A battery's tab in a battery cluster holds its *Battery*, *Settings* and *Device* sections, without the settings that come from the cluster while it takes part. *History* of a cluster ends with a section per battery: its energy and its measurements.
+- **Day plan with solar:** a fourth *Decision*. The day plan takes the solar forecast into account per quarter of an hour: the net demand, and between the cheap and the expensive mode a choice between standby and following the meter, so a sunny afternoon fills the battery in the plan without buying from the grid. The forecast comes from the solar sources of the Energy dashboard; *Solar forecast source* can choose Solcast directly when it is installed. *Solar forecast* shows the forecast for today and the accuracy over the last 14 days; the day plan chart shows it as *PV forecast*. Without a forecast, the day plan works as before. Replayed on recorded 15-minute slots: about 14 % lower cost without net metering.
+- **The house load** is the grid plus the battery plus the solar power from outside it: the sensor under *Configure*, otherwise the solar sources of the Energy dashboard that are not this integration's own. A battery taking part in a battery cluster includes the other batteries taking part too, so every member keeps the profile of the house. The daytime values of an existing profile build up over two to three weeks.
+- **Entity contract:** a test compares every entity, its key, unit and unique id, with the release before, so a renamed entity shows up before a release.
+- **Documentation:** the setups users run, with what they reported, in *Tested setups*; the FAQ answers a battery that goes unavailable for a moment, a pack that says discharging while nothing goes to the house, and a second home battery behind the same meter.
+- **Docs:** FAQ on charging that pauses while the backup outlet is in use, and on a battery power that swings with a fast meter. The field *Seconds between polls* now says which value fits the battery and which fits the meter.
+- **A new Zendure P1 meter or Smart Meter 3CT is read every second** instead of every 10 seconds, so the battery follows the house better. A meter you already have keeps its setting: set *Seconds between polls* to 1 under its **Configure**. The battery stays at 10. Reading every second adds rows to the database of Home Assistant, see [The database](README2.md#the-database).
+
+**Known limitations**
+
+- The solar forecast is used as the source gives it: not corrected by the measured accuracy, and a grey day the source sees as sunny is planned as sunny.
+- A battery that does not take part in a cluster measures the house without the other batteries.
+- The cluster has no *Economics* or *Profiling* tab yet.
+
+**After updating**
+
+Restart Home Assistant and use *Rebuild dashboard* under *Configure* on each battery and each cluster for the new tabs; edits you made to a dashboard are replaced. Nothing else to do: choosing *Day plan with solar* shows the forecast source and its sensor.
+
+---
 
 ## v1.9.14 — Solar at the SOC bounds
 
@@ -484,7 +511,6 @@ After updating, restart Home Assistant.
 
 - **Standby writes nothing at startup.** In standby, the integration used to stop the battery after every start of Home Assistant and every reload of the entry (both limits to 0, `smartMode` 0), because standby is the default mode. Now, when standby is already the chosen mode at startup, nothing is written: a battery that is only watched, or whose limits were set by hand, keeps them. Switching into standby from another mode, or choosing it again, stops the battery as before. If this integration wrote a limit earlier in the same Home Assistant session and has not stopped it yet, the stop is still sent once. See [Standby stops the battery, once](docs/controller.md#standby-stops-the-battery-once). Thanks to the Home Assistant review.
 - **The stop is not skipped when the report lags.** When you switch to standby right after the integration wrote a limit, the last report can still read 0, and the stop was skipped as a no-op: the battery kept running at the limit while the status read *passive*. Now, when this integration wrote a limit, the stop is always sent in full. At startup nothing is owned yet, so standby that is already chosen still writes nothing.
-
 - **The Inverter power limit is lowered here, never raised.** `inverseMaxPower` is the battery's ceiling for feeding into the grid, set by the grid code and the registration with your grid operator. Its slider used to reach 5000 W, and any value was written. Now the slider reaches as far as the value the battery reports; a higher value, by hand or from an automation, is refused with a message and nothing is written. Without a reported value nothing is written either. Raise it in the Zendure app (*Safe power setting*). An automation that raises it gets an error from now on. See [The Safe power setting is the ceiling](README2.md#before-you-start).
 - **The day plan across the change of clocks.** With Nord Pool as the price sensor, the night the clocks go back lost an hour of prices (02:00 summer time and 02:00 winter time read as the same quarter), and the night they go forward made one quarter 75 minutes long. Every price time is now read as a moment with its own UTC offset, so both nights give each quarter once, a quarter of an hour long. Prices given as text with an offset (EPEX Spot, Zonneplan and others) were already right. The control loop was not affected.
 - **Docs: the time axis on the day the clocks change** is added to [Known limitations](README2.md#known-limitations): the labels of a chart that starts at midnight can be one hour off after the change; the data and the *now* line are right.

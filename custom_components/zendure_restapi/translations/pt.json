@@ -142,6 +142,7 @@
           "rebuild_dashboard": "Reconstruir painel (as suas alterações perdem-se)"
         },
         "data_description": {
+          "scan_interval": "Bateria: mantenha o valor predefinido de 10. Com um intervalo mais curto a potência pode oscilar e a bateria não responde mais depressa. Contador P1 Zendure: use 1, o valor predefinido desde v1.10.0.",
           "solar_power_entity": "Uma tomada inteligente num microinversor ou um segundo inversor. As séries PV do painel mostram-no: em vez do PV da própria bateria se não estiver em uso, ao lado caso contrário. O controlo não precisa dele, o contador de rede já vê esta potência.",
           "solar_energy_entity": "O seu contador de kWh, para os totais diários do separador History.",
           "reset_settings": "Margens, limiares, tempos de espera, potências mínimas e intensidade de correção voltam aos valores predefinidos (ver a documentação). Operation mode, potência de carga e descarga máx., proteção de SOC, o contador e o Price Control ficam como estão. Num cluster aplicam-se as definições do grupo."
@@ -258,6 +259,7 @@
         "state": {
           "price_bands": "Faixas de preço",
           "day_plan": "Plano diário",
+          "day_plan_solar": "Plano diário com sol",
           "fixed_tariff": "Tarifa fixa"
         },
         "name": "Decisão"
@@ -290,6 +292,14 @@
       },
       "sunset_mode": {
         "name": "Modo ao pôr do sol"
+      },
+      "solar_forecast_source": {
+        "state": {
+          "energy_dashboard": "Painel de energia",
+          "solcast": "Solcast",
+          "none": "Nenhuma"
+        },
+        "name": "Fonte da previsão solar"
       }
     },
     "sensor": {
@@ -368,11 +378,11 @@
           "holding": "A estabilizar",
           "reversing": "A inverter",
           "released": "Libertado",
-          "passing": "Passagem de solar",
           "blocked": "Bloqueado",
           "protecting": "A proteger",
           "error": "Erro",
-          "secondary": "Secondary"
+          "secondary": "Secondary",
+          "passing": "Passagem de solar"
         },
         "name": "Estado do controlador",
         "state_attributes": {
@@ -430,6 +440,7 @@
           "charge": "Carga",
           "discharge": "Descarga",
           "idle": "Intermédio",
+          "follow": "Seguir o contador",
           "none": "Sem plano diário"
         },
         "name": "Plano"
@@ -744,6 +755,9 @@
       },
       "control_cost": {
         "name": "Custo de regulação"
+      },
+      "solar_forecast": {
+        "name": "Previsão solar"
       }
     },
     "binary_sensor": {

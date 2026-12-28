@@ -582,6 +582,9 @@ def _link_cluster(hass: HomeAssistant) -> None:
             current.join(cluster.settings, cluster.entry.title, cluster.secondaries_against)
             runtime["member"] = current
         members.append(current)
+    # The house load as the cluster sees it (v1.10.0).
+    for member in members:
+        member.house_from(members)
     if isinstance(cluster, ClusterCoordinator):
         cluster.set_members(members)
 

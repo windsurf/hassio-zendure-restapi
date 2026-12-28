@@ -142,6 +142,7 @@
           "rebuild_dashboard": "Znovu sestavit nástěnku (vaše úpravy se ztratí)"
         },
         "data_description": {
+          "scan_interval": "Baterie: ponechte výchozí hodnotu 10. Při kratším intervalu může výkon začít kolísat a baterie nereaguje rychleji. Elektroměr P1 Zendure: použijte 1, výchozí hodnotu od v1.10.0.",
           "solar_power_entity": "Chytrá zásuvka na mikroměniči nebo druhý měnič. Řady PV na nástěnce ji ukazují: místo vlastního PV baterie, pokud se nepoužívá, jinak vedle něj. Řízení ji nepotřebuje, síťový elektroměr tento výkon už vidí.",
           "solar_energy_entity": "Její počítadlo kWh, pro denní součty na kartě History.",
           "reset_settings": "Rezervy, prahy, čekací doby, minimální výkony a síla korekce se vrátí na výchozí hodnoty (viz dokumentace). Operation mode, Max. nabíjecí a vybíjecí výkon, ochrana SOC, měřič a Price Control zůstávají beze změny. V clusteru platí nastavení skupiny."
@@ -258,6 +259,7 @@
         "state": {
           "price_bands": "Cenová pásma",
           "day_plan": "Denní plán",
+          "day_plan_solar": "Denní plán se sluncem",
           "fixed_tariff": "Pevný tarif"
         },
         "name": "Rozhodování"
@@ -290,6 +292,14 @@
       },
       "sunset_mode": {
         "name": "Režim od západu slunce"
+      },
+      "solar_forecast_source": {
+        "state": {
+          "energy_dashboard": "Energetický panel",
+          "solcast": "Solcast",
+          "none": "Žádný"
+        },
+        "name": "Zdroj předpovědi slunce"
       }
     },
     "sensor": {
@@ -368,11 +378,11 @@
           "holding": "Ustalování",
           "reversing": "Obracení směru",
           "released": "Uvolněno",
-          "passing": "Průchod solární energie",
           "blocked": "Blokováno",
           "protecting": "Ochrana",
           "error": "Chyba",
-          "secondary": "Secondary"
+          "secondary": "Secondary",
+          "passing": "Průchod solární energie"
         },
         "name": "Stav regulátoru",
         "state_attributes": {
@@ -430,6 +440,7 @@
           "charge": "Nabíjení",
           "discharge": "Vybíjení",
           "idle": "Mezi",
+          "follow": "Sledovat elektroměr",
           "none": "Bez denního plánu"
         },
         "name": "Plán"
@@ -744,6 +755,9 @@
       },
       "control_cost": {
         "name": "Náklady regulace"
+      },
+      "solar_forecast": {
+        "name": "Předpověď slunce"
       }
     },
     "binary_sensor": {

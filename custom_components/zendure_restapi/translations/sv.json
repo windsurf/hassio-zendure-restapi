@@ -142,6 +142,7 @@
           "rebuild_dashboard": "Bygg om instrumentpanelen (dina egna ändringar går förlorade)"
         },
         "data_description": {
+          "scan_interval": "Batteri: behåll standardvärdet 10. Med ett kortare intervall kan effekten börja svänga, och batteriet reagerar inte snabbare. Zendure P1-mätare: använd 1, standardvärdet sedan v1.10.0.",
           "solar_power_entity": "En smart kontakt på en mikroväxelriktare eller en andra växelriktare. Instrumentpanelens PV-serier visar den: i stället för batteriets egen PV när den inte används, annars bredvid. Styrningen behöver den inte, nätmätaren ser redan denna effekt.",
           "solar_energy_entity": "Dess kWh-räknare, för dagstotalerna på fliken History.",
           "reset_settings": "Buffertar, trösklar, väntetider, minimieffekter och korrigeringsstyrka tillbaka till sina standardvärden (se dokumentationen). Operation mode, max laddeffekt och urladdningseffekt, SOC-skydd, mätaren och Price Control förblir som de är. I ett kluster gäller gruppens inställningar."
@@ -258,6 +259,7 @@
         "state": {
           "price_bands": "Prisband",
           "day_plan": "Dagsplan",
+          "day_plan_solar": "Dagsplan med sol",
           "fixed_tariff": "Fast tariff"
         },
         "name": "Beslut"
@@ -290,6 +292,14 @@
       },
       "sunset_mode": {
         "name": "Läge vid solnedgång"
+      },
+      "solar_forecast_source": {
+        "state": {
+          "energy_dashboard": "Energipanel",
+          "solcast": "Solcast",
+          "none": "Ingen"
+        },
+        "name": "Källa för solprognos"
       }
     },
     "sensor": {
@@ -368,11 +378,11 @@
           "holding": "Stabiliserar",
           "reversing": "Vänder",
           "released": "Frisläppt",
-          "passing": "Vidarebefordrar sol",
           "blocked": "Blockerad",
           "protecting": "Skyddar",
           "error": "Fel",
-          "secondary": "Secondary"
+          "secondary": "Secondary",
+          "passing": "Vidarebefordrar sol"
         },
         "name": "Regulatorstatus",
         "state_attributes": {
@@ -430,6 +440,7 @@
           "charge": "Ladda",
           "discharge": "Urladda",
           "idle": "Däremellan",
+          "follow": "Följ mätaren",
           "none": "Ingen dagsplan"
         },
         "name": "Plan"
@@ -744,6 +755,9 @@
       },
       "control_cost": {
         "name": "Regleringskostnad"
+      },
+      "solar_forecast": {
+        "name": "Solprognos"
       }
     },
     "binary_sensor": {

@@ -142,6 +142,7 @@
           "rebuild_dashboard": "Rebuild dashboard (your own changes to it are lost)"
         },
         "data_description": {
+          "scan_interval": "Battery: keep the default of 10. With a shorter interval its power can start to swing, and it does not respond faster. Zendure P1 meter: use 1, the default since v1.10.0.",
           "solar_power_entity": "A smart plug on a micro inverter or a second inverter. The dashboard's PV series show it: instead of the battery's own PV when that is not in use, beside it otherwise. Control does not need it, the grid meter already sees this power.",
           "solar_energy_entity": "Its kWh counter, for the daily totals on the History tab.",
           "reset_settings": "Buffers, thresholds, waiting times, minimum powers and trim strength back to their defaults (see the documentation). Operation mode, Max charge power and Max discharge power, SOC protection, the meter and Price Control stay as they are. In a cluster the group's settings apply."
@@ -258,6 +259,7 @@
         "state": {
           "price_bands": "Price bands",
           "day_plan": "Day plan",
+          "day_plan_solar": "Day plan with solar",
           "fixed_tariff": "Fixed tariff"
         },
         "name": "Decision"
@@ -290,6 +292,14 @@
       },
       "sunset_mode": {
         "name": "Sunset mode"
+      },
+      "solar_forecast_source": {
+        "state": {
+          "energy_dashboard": "Energy dashboard",
+          "solcast": "Solcast",
+          "none": "None"
+        },
+        "name": "Solar forecast source"
       }
     },
     "sensor": {
@@ -368,11 +378,11 @@
           "holding": "Settling",
           "reversing": "Reversing",
           "released": "Released",
-          "passing": "Passing solar",
           "blocked": "Blocked",
           "protecting": "Protecting",
           "error": "Error",
-          "secondary": "Secondary"
+          "secondary": "Secondary",
+          "passing": "Passing solar"
         },
         "name": "Controller status",
         "state_attributes": {
@@ -430,6 +440,7 @@
           "charge": "Charge",
           "discharge": "Discharge",
           "idle": "In between",
+          "follow": "Follow the meter",
           "none": "No day plan"
         },
         "name": "Plan"
@@ -744,6 +755,9 @@
       },
       "control_cost": {
         "name": "Control cost"
+      },
+      "solar_forecast": {
+        "name": "Solar forecast"
       }
     },
     "binary_sensor": {

@@ -1,4 +1,4 @@
-# ❓ FAQ & Troubleshooting
+# Zendure RestAPI – FAQ & Troubleshooting
 
 *Part of the [technical reference](../README2.md). The short version is in the [README](../README.md).*
 
@@ -16,13 +16,26 @@ Start from what you see: a status text, a notification, a number on the dashboar
 | An entity goes unavailable for a moment | ✅ yes, after a minute without an answer | [No answer](#an-entity-goes-unavailable-for-a-moment) |
 | The cluster changes primary after a timeout | ✅ only after two polls without an answer | [No answer](#an-entity-goes-unavailable-for-a-moment) |
 | `… restarted (messageId)` in the log | ✅ usually | [Lost connection](#the-log-shows-a-lost-connection-or-a-restart) |
+| What the battery does when Home Assistant stops | ✅ it keeps its last limit | [Home Assistant stops](#what-does-the-battery-do-when-home-assistant-stops) |
+| An espresso machine makes the battery start and stop | ✅ short bursts come from the grid | [Short bursts](#an-espresso-machine-makes-the-battery-start-and-stop) |
 | The relay clicks | ✅ usually | [The relay](#the-relay-clicks) |
 | `Blocked: no valid meter reading` | ⚠️ no | [The meter](#the-battery-stops-no-valid-meter-reading) |
+| *External meter* shows only `none` | ⚠️ the meter is not added yet | [Adding it](#external-meter-shows-only-none) |
+| The battery power swings although the meter is fast | ⚠️ check *Seconds between polls* | [Poll interval](#the-battery-power-swings-with-a-fast-meter) |
+| The state of charge dropped to 0 % and the battery charged from the grid | ⚠️ the battery's report | [Dropped to 0 %](#the-state-of-charge-dropped-to-0--and-the-battery-charged-from-the-grid) |
 | The battery does not start at all | ⚠️ no | [Three checks](#the-battery-does-not-start-at-all) |
+| The battery does not charge while the backup outlet is in use | ⚠️ it comes from the battery itself | [The backup outlet](#the-battery-does-not-charge-while-the-backup-outlet-is-in-use) |
 | *Lost writes* keeps rising | ⚠️ no | [Lost writes](#lost-writes-keeps-rising) |
 | Most cards are missing from the dashboard | ⚠️ no | [Entity IDs](#the-dashboard-misses-most-cards-after-a-fresh-installation) |
+| Every entity of the battery goes unavailable for a moment | ⚠️ a weak connection | [The connection](#everything-goes-unavailable-for-a-moment) |
+| The pack says discharging while nothing goes to the house | ✅ yes | [The converter](#the-pack-says-discharging-while-nothing-goes-to-the-house) |
+| A second home battery behind the same meter | 🔋 one steers at a time | [Two batteries](#a-second-home-battery-behind-the-same-meter) |
 | A notification in Home Assistant | 🔔 | [Notifications](#notifications) |
 | Price Control does nothing | 💶 | [Its status](#price-control-does-nothing) |
+| No day plan with the Nord Pool integration of Home Assistant | 💶 use the one from HACS | [Its status](#price-control-does-nothing) |
+| *Day plan with solar* plans as *Day plan* | 💶 yes, without a forecast | [The forecast](#day-plan-with-solar-plans-as-day-plan) |
+| A setting is gone from the first tab of the dashboard | ✅ yes, since v1.10.0 | [The tabs](#a-setting-is-gone-from-the-first-tab-of-the-dashboard) |
+| The relays of the cluster switch often | 🔋 two settings help | [Relay switches](#how-do-i-limit-relay-switches-in-a-cluster) |
 | Only one battery of the cluster runs | 🔋 yes, at a low demand | [Clusters](#only-one-battery-of-my-cluster-runs) |
 | The other batteries of the cluster start on every short peak | 🔋 only with *Concentrate below* at 0 | [Peaks](#the-other-batteries-start-on-every-short-peak) |
 
@@ -60,7 +73,7 @@ Applies to: the smart modes, from rest. See [Stopping at low demand](controller.
 
 ### A kettle comes from the grid while the battery is discharging
 
-**This is normal.** A running discharge goes up for a rise only after *Raise after*. With Price Control and *Net metering* off, that is 60 s; with *Net metering* on, 15 s; without Price Control, what you set. The battery takes 2 to 3 seconds to follow a lower limit, so following a peak of a few seconds sends battery energy to the grid as soon as the peak ends. Without net metering that export is sold for far less than the import it replaced. A lower demand is followed at once. See [Raise after](controller.md#raise-after).
+**This is normal.** A running discharge goes up for a rise only after *Raise after*. It is 15 s by default; Price Control sets it to 60 s when *Net metering* goes off and to 15 s when it goes on, and you can change it afterwards. The battery takes 2 to 3 seconds to follow a lower limit, so following a peak of a few seconds sends battery energy to the grid as soon as the peak ends. Without net metering that export is sold for far less than the import it replaced. A lower demand is followed at once. See [Raise after](controller.md#raise-after).
 
 ### A short peak while charging does not turn the battery to discharging
 
@@ -76,7 +89,7 @@ Applies to: the smart modes, from rest. See [Stopping at low demand](controller.
 
 ### Settling: no valid meter reading for x of 30 s
 
-**This is normal** for a short gap. The meter the battery steers on had no valid reading for a moment, for example a Zendure P1 meter that restarts. After the quiet time above, a running battery holds 30 W with the relay closed for up to 30 seconds and follows the meter again on its first reading. After 30 seconds without a reading both limits go to 0, and the status reads *no valid meter reading for … s*.
+**This is normal** for a short gap. The meter the battery steers on had no valid reading for a moment, for example a Zendure P1 meter that restarts. After the quiet time above, a running battery holds 30 W with the relay closed until 30 seconds after the last reading, and follows the meter again on its first reading. After 30 seconds without a reading both limits go to 0, and the status reads *no valid meter reading for … s*.
 
 If it happens often, see [The battery stops: `no valid meter reading`](#the-battery-stops-no-valid-meter-reading).
 
@@ -108,19 +121,59 @@ The same holds for "… restarted (smartMode)", and for a power cut. In standby 
 
 If the relay clicks every few minutes in a smart mode, check for a second controller (see [Notifications](#notifications)) and record a trace.
 
+<a id="what-does-the-battery-do-when-home-assistant-stops"></a>
+
+### What does the battery do when Home Assistant stops?
+
+**It keeps the last limit it was given.** It stops only at its own *Lower SOC limit* or *Upper SOC limit*, or when Home Assistant is back and takes over again. Do not leave a quick mode running unattended where an outage would cost you, and keep *Max charge power* and *Max discharge power* at values you accept. See [When the connection drops](controller.md#when-the-connection-drops).
+
+<a id="an-espresso-machine-makes-the-battery-start-and-stop"></a>
+
+### An espresso machine makes the battery start and stop
+
+**Short bursts of heat are meant to come from the grid.** An idle battery waits *Start after*, a running one *Raise after*. If the battery still answers each burst, raise the one that applies above the length of a burst, and leave *Keep converter ready* on. *Skipped peaks* and *Followed peaks* show the next day what changed. See [Short peaks and hunting](low_demand.md#short-peaks-and-hunting).
+
 ### The battery is full and the surplus goes to the grid
 
 **This is normal.** At full the device stops accepting charge and the relay opens; the surplus goes to the grid until a demand starts the battery again. The status reads `charging blocked: battery full`. Whether to fill the battery from the grid earlier in the day is the day plan's choice, see [Price control](price_control.md).
 
+How much sun is lost? With panels outside the battery, the surplus is not lost but sold. With panels on the device and export not allowed, the device limits the panels to what the house takes. What they could have produced is not reported, so the integration cannot show it.
+
 ### The status says secondary on one of my batteries
 
 **This is normal** in a battery cluster. A secondary holds the limit the cluster gives it and writes nothing of its own; without an order it stays at 0 W. See [Battery cluster](cluster.md).
+
+<a id="the-pack-says-discharging-while-nothing-goes-to-the-house"></a>
+
+### The pack says discharging while nothing goes to the house
+
+**This is normal** in `smart_charge_only` and the other smart modes. The converter stays awake to start at once, and that costs roughly 15 to 60 W, taken from the cells. The pack reports it as discharging; *Battery power* and *Home output power*, the AC side, stay at 0 W. In `standby` the battery rests and the draw drops to a few watts.
+
+<a id="a-setting-is-gone-from-the-first-tab-of-the-dashboard"></a>
+
+### A setting is gone from the first tab of the dashboard
+
+**It moved to another tab.** Since v1.10.0 the dashboard has seven tabs: what the controller does is on *Battery*, its settings on *Settings*, what the device itself has on *Device*, the measurements on *Profiling* and the amounts on *Economics*. Use *Rebuild dashboard* under *Configure* after updating; your own edits to the dashboard are replaced. On a cluster the group's settings are on its *Settings* tab.
 
 ---
 
 <a id="something-is-wrong"></a>
 
 ## 🛠️ Something is wrong
+
+<a id="everything-goes-unavailable-for-a-moment"></a>
+
+### Every entity of the battery goes unavailable for a moment
+
+**The battery did not answer for a minute or more.** A single missed poll does not show since v1.9.13. The log says `timeout after 8s on /properties/report`; the first answer brings everything back. It happens on a weak Wi-Fi connection, or when the device is busy answering others.
+
+What you do:
+1. Look at *Signal strength* on the battery: below about −80 dBm the connection is weak. An access point near the battery, or a cable where the model has one, helps most.
+2. Make sure nothing else polls the battery: another integration, a script or a dashboard that reads `/properties/report` itself.
+3. Set a calmer *Seconds between polls* under the battery's **Configure**, for example 10 instead of 1 to 5.
+4. If it stays, attach the diagnostics and the log lines around a timeout to an issue.
+
+Applies to every model.
 
 <a id="the-battery-stops-no-valid-meter-reading"></a>
 
@@ -136,7 +189,7 @@ What you do:
 3. Look at *Meter source*: `auto` falls back from the external meter to the Zendure meter after 5 seconds without a reading; `zendure` and `external` use their one meter only.
 4. After a restart of the meter the battery picks up again on its own at the first valid reading.
 
-Why: a reading older than 60 seconds, missing, not a number, or beyond the 17.25 kW of a 3×25 A connection counts as no reading. A running battery first holds 30 W for up to 30 seconds; after that it stops. See [An external P1 meter](../README2.md#an-external-p1-meter).
+Why: a reading that is too old, missing, not a number, or beyond the 17.25 kW of a 3×25 A connection is treated as no reading. With the Zendure meter or `auto`, a running battery then holds 30 W until 30 seconds after the last reading, and stops after that. With `external` a reading counts for up to 60 seconds; after that the battery stops at once. See [An external P1 meter](../README2.md#an-external-p1-meter).
 
 <a id="the-battery-does-not-start-at-all"></a>
 
@@ -155,7 +208,7 @@ Why: a reading older than 60 seconds, missing, not a number, or beyond the 17.25
 **A few per day are normal; a steady rise is not.** *Lost writes* counts limit writes the device's report does not show 3 seconds or more after the write.
 
 What you do:
-1. Check for a second controller: the Zendure app on an energy plan of its own, or another automation that writes to the battery.
+1. Check for a second controller: the Zendure app on an energy plan of its own, or another automation that writes to the battery. Another integration that only reads the battery every few seconds counts too: its requests keep the device busy, also when it is set to standby. Disable its polling, or the integration itself.
 2. Look at the attribute `by_gap`: losses in `under_1_3_s` mean writes came too fast after each other.
 3. Turn on debug logging and *Trace recording* for an hour, and attach both to an issue.
 
@@ -169,6 +222,17 @@ What you do:
 
 See [What happens with a Zendure firmware upgrade](../README2.md#what-happens-with-a-zendure-firmware-upgrade).
 
+### The battery does not charge while the backup outlet is in use
+
+**This comes from the battery itself.** Users of a SolarFlow 2400 AC+ and a 2400 Pro report that, with *Add to HEMS* off, the battery accepts a charge command but does not charge while a load draws power from the backup outlet. It only passes grid power on to that load. When the load stops, charging starts; when the load returns, charging stops again. A fridge or freezer therefore gives short, irregular charging blocks. According to one of these reports, Zendure support calls this the current design.
+
+How you recognise it: *Backup output power* shows the load, *Grid input power* is about the same, and the state of charge does not rise.
+
+What you do:
+1. Move the load to a normal socket, at least during the hours in which the battery should charge.
+
+The Zendure app shows the same with *Add to HEMS* off, so no setting of the integration changes it.
+
 ### Energy charged and discharged do not match the Energy dashboard of the Zendure app
 
 **They measure on different sides.** This integration counts on the AC side, the side the meter is on, so the conversion loss shows as the gap between the grid figures and the battery figures. Totals persist across restarts. See [The Energy dashboard](../README2.md#the-energy-dashboard).
@@ -178,6 +242,44 @@ See [What happens with a Zendure firmware upgrade](../README2.md#what-happens-wi
 ### The dashboard misses most cards after a fresh installation
 
 Compare the entity ID of *Controller status* with that of *Data ready* on the battery's device page. If one starts with the name of an area and the other does not, see *Missing cards or Entity not found* in README2: give all entities of the battery the same start, then tick *Rebuild dashboard* under **Configure**.
+
+<a id="the-state-of-charge-dropped-to-0--and-the-battery-charged-from-the-grid"></a>
+
+### The state of charge dropped to 0 % and the battery charged from the grid
+
+**The 0 % comes from the battery itself.** Some batteries report 0 % now and then while they are not empty: for a moment, or because they recalibrate their state of charge. The Zendure app shows the same value. *SOC protection* then charges from the grid at once; in a battery cluster only when every battery is under its limit.
+
+1. Rather no charging from the grid? Set *SOC protection* to `off`: the battery still keeps its own *Lower SOC limit*.
+2. Look at *Min cell voltage* of the pack at that moment. Close to its usual value: the 0 % was probably a wrong reading. Far below it: one battery cell probably was almost empty, and the percentage before the drop was too high. One user saw the lowest cell at 2.77 V while the battery had shown 16 % just before.
+3. Let the battery charge to 100 % once. That gives it the chance to correct its count.
+4. It keeps happening? Report it to Zendure with the model, the firmware and a screenshot of *State of charge*.
+
+**It charges although *SOC protection* is `off`, or harder than you set?** The operation modes never ask for more than the lower of *Max charge power* and *Charge power limit*. A battery that charges harder almost certainly does so by itself, and these settings do not stop that. Check that *Add to HEMS* is off and the energy plan is on *Custom Mode* in the Zendure app, and report it to Zendure.
+
+The details are under [SOC protection](controller.md#soc-protection-when-and-at-what-price).
+
+<a id="the-battery-power-swings-with-a-fast-meter"></a>
+
+### The battery power swings with a fast meter
+
+**Check *Seconds between polls* on the battery: 10 is the default and works best.** Open **Settings → Devices & services → Zendure RestAPI** and choose **Configure** on the battery.
+
+A shorter interval does not make the battery follow your usage faster. The integration already responds to every reading of the grid meter, whatever this setting is. The battery needs a few seconds to follow a new limit, so with a poll every second the controller works with a battery power that has not caught up yet, and the power can start to swing.
+
+A Zendure P1 meter has a setting with the same name, under the meter's own **Configure**. There 1 is the right value, and the default for a new meter. A meter added before v1.10.0 is still read every 10 s: set it to 1, and the battery follows the house more closely. Use 1 as well when your smart meter brings a new value only every 10 s, as a DSMR 4 meter does: the integration then reads each new value within about a second.
+
+The measurements are under [Does the trim loop earn its place](controller.md#does-the-trim-loop-earn-its-place).
+
+<a id="external-meter-shows-only-none"></a>
+
+### *External meter* shows only `none`
+
+**The meter has not been added yet.** The list holds the external meters of this integration, not every power sensor in Home Assistant.
+
+1. Choose **Add integration → Zendure RestAPI → External grid meter from Home Assistant** and pick the device or the power sensor (import positive).
+2. *Meter source* `auto` then uses it. With more than one external meter, choose it under *External meter*.
+
+See [A meter from Home Assistant](../README2.md#a-meter-from-home-assistant).
 
 ---
 
@@ -201,12 +303,17 @@ What you do:
 What you do:
 1. Set *Backup mode* to **closed**.
 2. Wait a day: the notification disappears by itself once the draw is back below 12 W.
+3. Still there with *Backup mode* on **closed**, after an upgrade to firmware 2.2.0? You can ignore it, see [Known limitations](../README2.md#known-limitations).
 
 ### "… reports every … s"
 
 **The meter is too slow to steer on.** The control loops accept a grid reading for 5 seconds.
 
-What you do: read the meter over IP where this integration can (HomeWizard, YouLess, EcoTracker, Shelly Pro 3EM), or steer on the Zendure meter with *Meter source*.
+What you do, one of three:
+
+1. Read the meter over IP where this integration can (HomeWizard, YouLess, EcoTracker, Shelly Pro 3EM).
+2. Set *Meter source* to `external`: a reading then counts for 60 seconds, so the battery keeps using this meter. It follows the house less closely than with a meter that reports every second. The notification stays, and needs no action.
+3. Use the Zendure meter: *Meter source* `zendure`.
 
 ### "… restarted holding a limit" or "… keeps a limit in standby"
 
@@ -216,7 +323,7 @@ What you do: to stop the battery, choose `standby` again or another *Operation m
 
 ### "… reports new properties"
 
-**Usually after a firmware upgrade.** The device reports keys this version has no entity for yet. Download the diagnostics (device page → *Download diagnostics*) and attach them to an issue. See [Reporting an unsupported property](../README2.md#reporting-an-unsupported-property).
+**Usually after a firmware upgrade.** The device reports keys this version has no entity for yet. After firmware 2.2.0 it can name 43 fields of the battery pack at once: those are known, the controller does not use them, and you can ignore the repair. For other names, download the diagnostics (device page → *Download diagnostics*) and attach them to an issue. See [Reporting an unsupported property](../README2.md#reporting-an-unsupported-property).
 
 ---
 
@@ -236,7 +343,7 @@ What you do: to stop the battery, choose `standby` again or another *Operation m
 |---|---|---|
 | `off` | the switch *Price Control* is off | switch it on |
 | `paused` | the battery takes part in a cluster; the cluster's own Price Control steers | set up Price Control on the cluster instead |
-| `no_price` | the price sensor has no price list | choose a sensor with a list of prices, see [Price control](price_control.md) |
+| `no_price` | the price sensor has no price list | choose a sensor with a list of prices, see [Price control](price_control.md). The Nord Pool integration that is built into Home Assistant has no price list; the one from HACS does, see [Nord Pool instead of EPEX Spot](price_control.md#nord-pool-instead-of-epex-spot) |
 | `no_plan` | the battery reports no state of charge yet | wait for the battery; check that it is online |
 
 See [When the day plan does not plan](price_control.md#when-the-day-plan-does-not-plan).
@@ -244,6 +351,18 @@ See [When the day plan does not plan](price_control.md#when-the-day-plan-does-no
 ### The day plan does not charge or discharge today
 
 **It found no margin.** The plan charges and discharges only where the difference between the prices pays for the conversion loss, the wear and *Minimum margin*. On a day with a small spread it keeps the battery in the in-between mode. See [How the day plan decides](price_control.md#how-the-day-plan-decides).
+
+<a id="day-plan-with-solar-plans-as-day-plan"></a>
+
+### *Day plan with solar* plans as *Day plan*
+
+**Then it has no forecast.** Look at *Solar forecast* on the *Price Control* tab: without a value the day plan counts no sun.
+
+1. Set up a solar forecast in the Energy dashboard (*Settings → Dashboards → Energy → Solar panels → Forecast production*), for example Forecast.Solar or Solcast.
+2. Or choose `solcast` under *Solar forecast source* when the Solcast integration is installed.
+3. Check that *Solar forecast source* is not `none`.
+
+Applies to a battery and to a cluster with a Price Control of its own. See [Day plan with solar](price_control.md#day-plan-with-solar).
 
 ### Should I turn *Net metering* on or off?
 
@@ -254,6 +373,20 @@ See [When the day plan does not plan](price_control.md#when-the-day-plan-does-no
 <a id="clusters"></a>
 
 ## 🔋 Clusters
+
+<a id="a-second-home-battery-behind-the-same-meter"></a>
+
+### A second home battery behind the same meter
+
+**Let one steer at a time.** This integration steers on the grid meter and does not see what another battery does, for example one of a solar inverter. When both react to the same grid reading they work against each other. An automation that keeps the Zendure battery in `standby` while the other battery has charge, and switches it to `smart_matching` once that one is empty, is a simple way. For a reserve against a power cut, look at *Lower SOC limit*.
+
+A second Zendure battery belongs in a [battery cluster](cluster.md) instead: one controller then shares the grid over both.
+
+<a id="how-do-i-limit-relay-switches-in-a-cluster"></a>
+
+### How do I limit relay switches in a cluster?
+
+Only the primary keeps its relay closed at 30 W; the relay of another battery opens whenever it has no share. Two settings of the cluster make the others start less often: a higher *Concentrate below*, so the primary works alone up to a higher demand, and a longer *Start after*, so they join only for a demand that lasts. Leave *Keep converter ready* on. Change one setting at a time and compare *Relay switches* over a few days.
 
 <a id="only-one-battery-of-my-cluster-runs"></a>
 

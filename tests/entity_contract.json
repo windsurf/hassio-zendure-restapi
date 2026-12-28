@@ -1,0 +1,2424 @@
+{
+ "descriptions": {
+  "binary_sensor.DEVICE_BINARY_SENSORS[dataReady]": {
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": true,
+   "key": "dataReady",
+   "name": "Data ready"
+  },
+  "binary_sensor.DEVICE_BINARY_SENSORS[dryNodeState]": {
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": true,
+   "key": "dryNodeState",
+   "name": "Dry contact"
+  },
+  "binary_sensor.DEVICE_BINARY_SENSORS[fanSwitch]": {
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": true,
+   "key": "fanSwitch",
+   "name": "Fan"
+  },
+  "binary_sensor.DEVICE_BINARY_SENSORS[gridState]": {
+   "device_class": "connectivity",
+   "entity_registry_enabled_default": true,
+   "key": "gridState",
+   "name": "Grid connected"
+  },
+  "binary_sensor.DEVICE_BINARY_SENSORS[heatState]": {
+   "device_class": "heat",
+   "entity_registry_enabled_default": true,
+   "key": "heatState",
+   "name": "Heating"
+  },
+  "binary_sensor.DEVICE_BINARY_SENSORS[hvBatCtrlSwitch]": {
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": false,
+   "key": "hvBatCtrlSwitch",
+   "name": "HV battery control"
+  },
+  "binary_sensor.DEVICE_BINARY_SENSORS[is_error]": {
+   "device_class": "problem",
+   "entity_registry_enabled_default": true,
+   "key": "is_error",
+   "name": "Error"
+  },
+  "binary_sensor.DEVICE_BINARY_SENSORS[lampSwitch]": {
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": true,
+   "key": "lampSwitch",
+   "name": "Lamp"
+  },
+  "binary_sensor.DEVICE_BINARY_SENSORS[pass]": {
+   "entity_registry_enabled_default": true,
+   "key": "pass",
+   "name": "Pass-through"
+  },
+  "binary_sensor.DEVICE_BINARY_SENSORS[pvacSwitch]": {
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": false,
+   "key": "pvacSwitch",
+   "name": "PV-AC coupling"
+  },
+  "binary_sensor.DEVICE_BINARY_SENSORS[reverseState]": {
+   "entity_registry_enabled_default": true,
+   "key": "reverseState",
+   "name": "Reverse flow"
+  },
+  "binary_sensor.DEVICE_BINARY_SENSORS[socCompSwitch]": {
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": false,
+   "key": "socCompSwitch",
+   "name": "SOC compensation"
+  },
+  "binary_sensor.PACK_BINARY_SENSORS[heatState]": {
+   "device_class": "heat",
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": true,
+   "key": "heatState",
+   "name": "Heating"
+  },
+  "binary_sensor.SECOND_CONTROLLER_DESCRIPTION[second_controller]": {
+   "device_class": "problem",
+   "entity_registry_enabled_default": true,
+   "key": "second_controller",
+   "name": "Second controller"
+  },
+  "cluster_entities.CLUSTER_NUMBERS[charge_buffer]": {
+   "device_class": "power",
+   "entity_category": "config",
+   "entity_registry_enabled_default": true,
+   "key": "charge_buffer",
+   "name": "Charge buffer",
+   "native_unit_of_measurement": "W",
+   "option": "charge_buffer"
+  },
+  "cluster_entities.CLUSTER_NUMBERS[concentrate_below]": {
+   "device_class": "power",
+   "entity_registry_enabled_default": true,
+   "key": "concentrate_below",
+   "name": "Concentrate below",
+   "native_unit_of_measurement": "W",
+   "option": "concentrate_below"
+  },
+  "cluster_entities.CLUSTER_NUMBERS[discharge_buffer]": {
+   "device_class": "power",
+   "entity_category": "config",
+   "entity_registry_enabled_default": true,
+   "key": "discharge_buffer",
+   "name": "Discharge buffer",
+   "native_unit_of_measurement": "W",
+   "option": "discharge_buffer"
+  },
+  "cluster_entities.CLUSTER_NUMBERS[raise_after]": {
+   "entity_category": "config",
+   "entity_registry_enabled_default": true,
+   "key": "raise_after",
+   "name": "Raise after",
+   "native_unit_of_measurement": "s",
+   "option": "raise_after"
+  },
+  "cluster_entities.CLUSTER_NUMBERS[redistribute_every]": {
+   "entity_category": "config",
+   "entity_registry_enabled_default": true,
+   "key": "redistribute_every",
+   "name": "Redistribute every",
+   "native_unit_of_measurement": "s",
+   "option": "redistribute_every"
+  },
+  "cluster_entities.CLUSTER_NUMBERS[soc_balance]": {
+   "entity_category": "config",
+   "entity_registry_enabled_default": true,
+   "key": "soc_balance",
+   "name": "SoC balance",
+   "native_unit_of_measurement": "%",
+   "option": "soc_balance"
+  },
+  "cluster_entities.CLUSTER_NUMBERS[soft_start_above]": {
+   "device_class": "power",
+   "entity_category": "config",
+   "entity_registry_enabled_default": true,
+   "key": "soft_start_above",
+   "name": "Soft start above",
+   "native_unit_of_measurement": "W",
+   "option": "soft_start_above"
+  },
+  "cluster_entities.CLUSTER_NUMBERS[soft_start_after]": {
+   "entity_category": "config",
+   "entity_registry_enabled_default": true,
+   "key": "soft_start_after",
+   "name": "Soft start after",
+   "native_unit_of_measurement": "s",
+   "option": "soft_start_after"
+  },
+  "cluster_entities.CLUSTER_NUMBERS[start_after]": {
+   "entity_category": "config",
+   "entity_registry_enabled_default": true,
+   "key": "start_after",
+   "name": "Start after",
+   "native_unit_of_measurement": "s",
+   "option": "start_after"
+  },
+  "cluster_entities.CLUSTER_NUMBERS[start_charge_at]": {
+   "device_class": "power",
+   "entity_category": "config",
+   "entity_registry_enabled_default": true,
+   "key": "start_charge_at",
+   "name": "Start charging at export",
+   "native_unit_of_measurement": "W",
+   "option": "start_charge_at"
+  },
+  "cluster_entities.CLUSTER_NUMBERS[start_discharge_at]": {
+   "device_class": "power",
+   "entity_category": "config",
+   "entity_registry_enabled_default": true,
+   "key": "start_discharge_at",
+   "name": "Start discharging at import",
+   "native_unit_of_measurement": "W",
+   "option": "start_discharge_at"
+  },
+  "cluster_entities.CLUSTER_NUMBERS[stop_after]": {
+   "entity_category": "config",
+   "entity_registry_enabled_default": true,
+   "key": "stop_after",
+   "name": "Stop after",
+   "native_unit_of_measurement": "s",
+   "option": "stop_after"
+  },
+  "cluster_entities.CLUSTER_NUMBERS[stop_charge_below]": {
+   "device_class": "power",
+   "entity_category": "config",
+   "entity_registry_enabled_default": true,
+   "key": "stop_charge_below",
+   "name": "Stop charging below",
+   "native_unit_of_measurement": "W",
+   "option": "stop_charge_below"
+  },
+  "cluster_entities.CLUSTER_NUMBERS[stop_discharge_below]": {
+   "device_class": "power",
+   "entity_category": "config",
+   "entity_registry_enabled_default": true,
+   "key": "stop_discharge_below",
+   "name": "Stop discharging below",
+   "native_unit_of_measurement": "W",
+   "option": "stop_discharge_below"
+  },
+  "cluster_entities.CLUSTER_SELECTS[meter_source]": {
+   "entity_category": "config",
+   "entity_registry_enabled_default": true,
+   "key": "meter_source",
+   "name": "Meter source",
+   "option": "meter_source",
+   "translation_key": "meter_source"
+  },
+  "cluster_entities.CLUSTER_SELECTS[operation_mode]": {
+   "entity_registry_enabled_default": true,
+   "key": "operation_mode",
+   "name": "Operation mode",
+   "option": "operation_mode"
+  },
+  "cluster_entities.CLUSTER_SELECTS[soc_protection]": {
+   "entity_category": "config",
+   "entity_registry_enabled_default": true,
+   "key": "soc_protection",
+   "name": "SOC protection",
+   "option": "soc_protection",
+   "translation_key": "soc_protection"
+  },
+  "cluster_entities.CONTROL_COST_DESCRIPTION[control_cost]": {
+   "entity_registry_enabled_default": true,
+   "key": "control_cost",
+   "name": "Control cost",
+   "state_class": "measurement"
+  },
+  "cluster_entities.KEEP_READY_DESCRIPTION[keep_ready]": {
+   "entity_category": "config",
+   "entity_registry_enabled_default": true,
+   "key": "keep_ready",
+   "name": "Keep converter ready"
+  },
+  "cluster_entities.MEMBERS_DESCRIPTION[members]": {
+   "entity_registry_enabled_default": true,
+   "key": "members",
+   "name": "Batteries taking part",
+   "state_class": "measurement"
+  },
+  "cluster_entities.POWER_DESCRIPTION[group_power]": {
+   "device_class": "power",
+   "entity_registry_enabled_default": true,
+   "key": "group_power",
+   "name": "Battery power",
+   "native_unit_of_measurement": "W",
+   "state_class": "measurement"
+  },
+  "cluster_entities.REBUILD_DESCRIPTION[rebuild_dashboard]": {
+   "entity_category": "config",
+   "entity_registry_enabled_default": true,
+   "key": "rebuild_dashboard",
+   "name": "Rebuild dashboard"
+  },
+  "cluster_entities.SOC_DESCRIPTION[group_state_of_charge]": {
+   "device_class": "battery",
+   "entity_registry_enabled_default": true,
+   "key": "group_state_of_charge",
+   "name": "State of charge",
+   "native_unit_of_measurement": "%",
+   "state_class": "measurement"
+  },
+  "cluster_entities.STATUS_DESCRIPTION[cluster_status]": {
+   "device_class": "enum",
+   "entity_registry_enabled_default": true,
+   "key": "cluster_status",
+   "name": "Status",
+   "translation_key": "cluster_status"
+  },
+  "cluster_entities.TRACE_DESCRIPTION[trace_recording]": {
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": true,
+   "key": "trace_recording",
+   "name": "Trace recording"
+  },
+  "number.NUMBERS[batCalTime]": {
+   "entity_category": "config",
+   "entity_registry_enabled_default": false,
+   "key": "batCalTime",
+   "name": "Calibration interval",
+   "native_unit_of_measurement": "min"
+  },
+  "number.NUMBERS[chargeMaxLimit]": {
+   "device_class": "power",
+   "entity_category": "config",
+   "entity_registry_enabled_default": true,
+   "key": "chargeMaxLimit",
+   "name": "Charge power limit",
+   "native_unit_of_measurement": "W"
+  },
+  "number.NUMBERS[inputLimit]": {
+   "device_class": "power",
+   "entity_registry_enabled_default": true,
+   "key": "inputLimit",
+   "name": "Charge limit (AC)",
+   "native_unit_of_measurement": "W"
+  },
+  "number.NUMBERS[inverseMaxPower]": {
+   "device_class": "power",
+   "entity_category": "config",
+   "entity_registry_enabled_default": true,
+   "key": "inverseMaxPower",
+   "name": "Inverter power limit",
+   "native_unit_of_measurement": "W"
+  },
+  "number.NUMBERS[minSoc]": {
+   "entity_category": "config",
+   "entity_registry_enabled_default": true,
+   "key": "minSoc",
+   "name": "Lower SOC limit",
+   "native_unit_of_measurement": "%"
+  },
+  "number.NUMBERS[outputLimit]": {
+   "device_class": "power",
+   "entity_registry_enabled_default": true,
+   "key": "outputLimit",
+   "name": "Discharge limit",
+   "native_unit_of_measurement": "W"
+  },
+  "number.NUMBERS[socSet]": {
+   "entity_category": "config",
+   "entity_registry_enabled_default": true,
+   "key": "socSet",
+   "name": "Upper SOC limit",
+   "native_unit_of_measurement": "%"
+  },
+  "number.SETTING_NUMBERS[charge_buffer]": {
+   "device_class": "power",
+   "entity_category": "config",
+   "entity_registry_enabled_default": true,
+   "key": "charge_buffer",
+   "name": "Charge buffer",
+   "native_unit_of_measurement": "W",
+   "option": "charge_buffer"
+  },
+  "number.SETTING_NUMBERS[cost_price]": {
+   "entity_category": "config",
+   "entity_registry_enabled_default": true,
+   "key": "cost_price",
+   "name": "Cost price",
+   "option": "cost_price"
+  },
+  "number.SETTING_NUMBERS[direction_change_delay]": {
+   "entity_category": "config",
+   "entity_registry_enabled_default": true,
+   "key": "direction_change_delay",
+   "name": "Direction change delay",
+   "native_unit_of_measurement": "s",
+   "option": "direction_change_delay"
+  },
+  "number.SETTING_NUMBERS[discharge_buffer]": {
+   "device_class": "power",
+   "entity_category": "config",
+   "entity_registry_enabled_default": true,
+   "key": "discharge_buffer",
+   "name": "Discharge buffer",
+   "native_unit_of_measurement": "W",
+   "option": "discharge_buffer"
+  },
+  "number.SETTING_NUMBERS[manual_power]": {
+   "device_class": "power",
+   "entity_registry_enabled_default": true,
+   "key": "manual_power",
+   "name": "Manual power",
+   "native_unit_of_measurement": "W",
+   "option": "manual_power"
+  },
+  "number.SETTING_NUMBERS[max_charge_power]": {
+   "device_class": "power",
+   "entity_category": "config",
+   "entity_registry_enabled_default": true,
+   "key": "max_charge_power",
+   "name": "Max charge power",
+   "native_unit_of_measurement": "W",
+   "option": "max_charge_power"
+  },
+  "number.SETTING_NUMBERS[max_discharge_power]": {
+   "device_class": "power",
+   "entity_category": "config",
+   "entity_registry_enabled_default": true,
+   "key": "max_discharge_power",
+   "name": "Max discharge power",
+   "native_unit_of_measurement": "W",
+   "option": "max_discharge_power"
+  },
+  "number.SETTING_NUMBERS[min_charge_power]": {
+   "device_class": "power",
+   "entity_category": "config",
+   "entity_registry_enabled_default": true,
+   "key": "min_charge_power",
+   "name": "Min charge power",
+   "native_unit_of_measurement": "W",
+   "option": "min_charge_power"
+  },
+  "number.SETTING_NUMBERS[min_discharge_power]": {
+   "device_class": "power",
+   "entity_category": "config",
+   "entity_registry_enabled_default": true,
+   "key": "min_discharge_power",
+   "name": "Min discharge power",
+   "native_unit_of_measurement": "W",
+   "option": "min_discharge_power"
+  },
+  "number.SETTING_NUMBERS[mode_threshold]": {
+   "device_class": "power",
+   "entity_category": "config",
+   "entity_registry_enabled_default": true,
+   "key": "mode_threshold",
+   "name": "Mode threshold",
+   "native_unit_of_measurement": "W",
+   "option": "mode_threshold"
+  },
+  "number.SETTING_NUMBERS[raise_after]": {
+   "entity_category": "config",
+   "entity_registry_enabled_default": true,
+   "key": "raise_after",
+   "name": "Raise after",
+   "native_unit_of_measurement": "s",
+   "option": "raise_after"
+  },
+  "number.SETTING_NUMBERS[relay_cost]": {
+   "entity_category": "config",
+   "entity_registry_enabled_default": true,
+   "key": "relay_cost",
+   "name": "Relay cost",
+   "option": "relay_cost"
+  },
+  "number.SETTING_NUMBERS[soft_start_above]": {
+   "entity_category": "config",
+   "entity_registry_enabled_default": true,
+   "key": "soft_start_above",
+   "name": "Soft start above",
+   "native_unit_of_measurement": "W",
+   "option": "soft_start_above"
+  },
+  "number.SETTING_NUMBERS[soft_start_after]": {
+   "entity_category": "config",
+   "entity_registry_enabled_default": true,
+   "key": "soft_start_after",
+   "name": "Soft start after",
+   "native_unit_of_measurement": "s",
+   "option": "soft_start_after"
+  },
+  "number.SETTING_NUMBERS[start_after]": {
+   "entity_category": "config",
+   "entity_registry_enabled_default": true,
+   "key": "start_after",
+   "name": "Start after",
+   "native_unit_of_measurement": "s",
+   "option": "start_after"
+  },
+  "number.SETTING_NUMBERS[start_charge_at]": {
+   "entity_category": "config",
+   "entity_registry_enabled_default": true,
+   "key": "start_charge_at",
+   "name": "Start charging at export",
+   "native_unit_of_measurement": "W",
+   "option": "start_charge_at"
+  },
+  "number.SETTING_NUMBERS[start_discharge_at]": {
+   "entity_category": "config",
+   "entity_registry_enabled_default": true,
+   "key": "start_discharge_at",
+   "name": "Start discharging at import",
+   "native_unit_of_measurement": "W",
+   "option": "start_discharge_at"
+  },
+  "number.SETTING_NUMBERS[stop_after]": {
+   "entity_category": "config",
+   "entity_registry_enabled_default": true,
+   "key": "stop_after",
+   "name": "Stop after",
+   "native_unit_of_measurement": "s",
+   "option": "stop_after"
+  },
+  "number.SETTING_NUMBERS[stop_charge_below]": {
+   "entity_category": "config",
+   "entity_registry_enabled_default": true,
+   "key": "stop_charge_below",
+   "name": "Stop charging below",
+   "native_unit_of_measurement": "W",
+   "option": "stop_charge_below"
+  },
+  "number.SETTING_NUMBERS[stop_discharge_below]": {
+   "entity_category": "config",
+   "entity_registry_enabled_default": true,
+   "key": "stop_discharge_below",
+   "name": "Stop discharging below",
+   "native_unit_of_measurement": "W",
+   "option": "stop_discharge_below"
+  },
+  "number.SETTING_NUMBERS[trim_factor]": {
+   "entity_category": "config",
+   "entity_registry_enabled_default": true,
+   "key": "trim_factor",
+   "name": "Trim strength",
+   "native_unit_of_measurement": "%",
+   "option": "trim_factor"
+  },
+  "number.SETTING_NUMBERS[trim_threshold]": {
+   "device_class": "power",
+   "entity_category": "config",
+   "entity_registry_enabled_default": true,
+   "key": "trim_threshold",
+   "name": "Trim threshold",
+   "native_unit_of_measurement": "W",
+   "option": "trim_threshold"
+  },
+  "price_entities.PRICE_NUMBERS[charge_efficiency]": {
+   "entity_registry_enabled_default": true,
+   "key": "charge_efficiency",
+   "name": "Charge efficiency",
+   "native_unit_of_measurement": "%",
+   "option": "charge_efficiency"
+  },
+  "price_entities.PRICE_NUMBERS[cheap_price]": {
+   "entity_registry_enabled_default": true,
+   "key": "cheap_price",
+   "name": "Cheap price",
+   "option": "price_cheap"
+  },
+  "price_entities.PRICE_NUMBERS[discharge_efficiency]": {
+   "entity_registry_enabled_default": true,
+   "key": "discharge_efficiency",
+   "name": "Discharge efficiency",
+   "native_unit_of_measurement": "%",
+   "option": "discharge_efficiency"
+  },
+  "price_entities.PRICE_NUMBERS[expected_house_load]": {
+   "entity_registry_enabled_default": true,
+   "key": "expected_house_load",
+   "name": "Expected house load",
+   "native_unit_of_measurement": "W",
+   "option": "expected_house_load"
+  },
+  "price_entities.PRICE_NUMBERS[expensive_price]": {
+   "entity_registry_enabled_default": true,
+   "key": "expensive_price",
+   "name": "Expensive price",
+   "option": "price_expensive"
+  },
+  "price_entities.PRICE_NUMBERS[export_factor]": {
+   "entity_registry_enabled_default": true,
+   "key": "export_factor",
+   "name": "Export factor",
+   "option": "export_factor"
+  },
+  "price_entities.PRICE_NUMBERS[export_surcharge]": {
+   "entity_registry_enabled_default": true,
+   "key": "export_surcharge",
+   "name": "Export surcharge",
+   "option": "export_surcharge"
+  },
+  "price_entities.PRICE_NUMBERS[fixed_export_price]": {
+   "entity_registry_enabled_default": true,
+   "key": "fixed_export_price",
+   "name": "Fixed export price",
+   "option": "fixed_export_price"
+  },
+  "price_entities.PRICE_NUMBERS[fixed_import_price]": {
+   "entity_registry_enabled_default": true,
+   "key": "fixed_import_price",
+   "name": "Fixed import price",
+   "option": "fixed_import_price"
+  },
+  "price_entities.PRICE_NUMBERS[import_factor]": {
+   "entity_registry_enabled_default": true,
+   "key": "import_factor",
+   "name": "Import factor",
+   "option": "import_factor"
+  },
+  "price_entities.PRICE_NUMBERS[import_surcharge]": {
+   "entity_registry_enabled_default": true,
+   "key": "import_surcharge",
+   "name": "Import surcharge",
+   "option": "import_surcharge"
+  },
+  "price_entities.PRICE_NUMBERS[minimum_margin]": {
+   "entity_registry_enabled_default": true,
+   "key": "minimum_margin",
+   "name": "Minimum margin",
+   "option": "minimum_margin"
+  },
+  "price_entities.PRICE_NUMBERS[sunrise_offset]": {
+   "entity_registry_enabled_default": true,
+   "key": "sunrise_offset",
+   "name": "Sunrise offset",
+   "native_unit_of_measurement": "min",
+   "option": "sunrise_offset"
+  },
+  "price_entities.PRICE_NUMBERS[sunset_offset]": {
+   "entity_registry_enabled_default": true,
+   "key": "sunset_offset",
+   "name": "Sunset offset",
+   "native_unit_of_measurement": "min",
+   "option": "sunset_offset"
+  },
+  "price_entities.PRICE_NUMBERS[wear_cost]": {
+   "entity_registry_enabled_default": true,
+   "key": "wear_cost",
+   "name": "Wear cost",
+   "option": "wear_cost"
+  },
+  "price_entities.PRICE_SELECTS[cheap_price_mode]": {
+   "entity_registry_enabled_default": true,
+   "key": "cheap_price_mode",
+   "name": "Cheap price mode",
+   "option": "price_cheap_mode"
+  },
+  "price_entities.PRICE_SELECTS[expensive_price_mode]": {
+   "entity_registry_enabled_default": true,
+   "key": "expensive_price_mode",
+   "name": "Expensive price mode",
+   "option": "price_expensive_mode"
+  },
+  "price_entities.PRICE_SELECTS[in_between_mode]": {
+   "entity_registry_enabled_default": true,
+   "key": "in_between_mode",
+   "name": "In-between mode",
+   "option": "price_between_mode"
+  },
+  "price_entities.PRICE_SELECTS[price_decision]": {
+   "entity_registry_enabled_default": true,
+   "key": "price_decision",
+   "name": "Decision",
+   "option": "price_decision",
+   "translation_key": "price_decision"
+  },
+  "price_entities.PRICE_SELECTS[sunrise_mode]": {
+   "entity_registry_enabled_default": true,
+   "key": "sunrise_mode",
+   "name": "Sunrise mode",
+   "option": "sunrise_mode"
+  },
+  "price_entities.PRICE_SELECTS[sunset_mode]": {
+   "entity_registry_enabled_default": true,
+   "key": "sunset_mode",
+   "name": "Sunset mode",
+   "option": "sunset_mode"
+  },
+  "price_entities.PRICE_SENSORS[electricity_price]": {
+   "entity_registry_enabled_default": true,
+   "key": "electricity_price",
+   "name": "Electricity price",
+   "state_class": "measurement"
+  },
+  "price_entities.PRICE_SENSORS[expected_margin]": {
+   "device_class": "monetary",
+   "entity_registry_enabled_default": true,
+   "key": "expected_margin",
+   "name": "Expected margin"
+  },
+  "price_entities.PRICE_SENSORS[export_price]": {
+   "entity_registry_enabled_default": true,
+   "key": "export_price",
+   "name": "Export price",
+   "state_class": "measurement"
+  },
+  "price_entities.PRICE_SENSORS[import_price]": {
+   "entity_registry_enabled_default": true,
+   "key": "import_price",
+   "name": "Import price",
+   "state_class": "measurement"
+  },
+  "price_entities.PRICE_SENSORS[plan]": {
+   "device_class": "enum",
+   "entity_registry_enabled_default": true,
+   "key": "plan",
+   "name": "Plan",
+   "translation_key": "plan"
+  },
+  "price_entities.PRICE_SENSORS[price_control_status]": {
+   "device_class": "enum",
+   "entity_registry_enabled_default": true,
+   "key": "price_control_status",
+   "name": "Status",
+   "translation_key": "price_control_status"
+  },
+  "price_entities.PRICE_SWITCHES[net_metering]": {
+   "entity_registry_enabled_default": true,
+   "key": "net_metering",
+   "name": "Net metering (export = import price)",
+   "option": "net_metering"
+  },
+  "price_entities.PRICE_SWITCHES[price_control]": {
+   "entity_registry_enabled_default": true,
+   "key": "price_control",
+   "option": "price_control"
+  },
+  "price_entities.REALIZED_MARGIN_DESCRIPTION[realized_margin]": {
+   "device_class": "monetary",
+   "entity_registry_enabled_default": true,
+   "key": "realized_margin",
+   "name": "Realized margin",
+   "state_class": "total"
+  },
+  "price_entities.SOLAR_FORECAST_SELECT[solar_forecast_source]": {
+   "entity_registry_enabled_default": true,
+   "key": "solar_forecast_source",
+   "name": "Solar forecast source",
+   "translation_key": "solar_forecast_source"
+  },
+  "price_entities.SOLAR_FORECAST_SENSOR[solar_forecast]": {
+   "device_class": "energy",
+   "entity_registry_enabled_default": true,
+   "key": "solar_forecast",
+   "name": "Solar forecast",
+   "native_unit_of_measurement": "kWh",
+   "translation_key": "solar_forecast"
+  },
+  "select.EXTERNAL_METER_DESCRIPTION[external_meter]": {
+   "entity_category": "config",
+   "entity_registry_enabled_default": true,
+   "key": "external_meter",
+   "name": "External meter",
+   "translation_key": "external_meter"
+  },
+  "select.METER_SOURCE_DESCRIPTION[meter_source]": {
+   "entity_category": "config",
+   "entity_registry_enabled_default": true,
+   "key": "meter_source",
+   "name": "Meter source",
+   "translation_key": "meter_source"
+  },
+  "select.OPERATION_MODE_DESCRIPTION[operation_mode]": {
+   "entity_registry_enabled_default": true,
+   "key": "operation_mode",
+   "name": "Operation mode"
+  },
+  "select.SELECTS[Fanspeed]": {
+   "entity_category": "config",
+   "entity_registry_enabled_default": false,
+   "key": "Fanspeed",
+   "name": "Fan speed mode",
+   "translation_key": "fan_speed_mode"
+  },
+  "select.SELECTS[acMode]": {
+   "entity_registry_enabled_default": true,
+   "key": "acMode",
+   "name": "Converter mode",
+   "translation_key": "converter_mode"
+  },
+  "select.SELECTS[gridOffMode]": {
+   "entity_category": "config",
+   "entity_registry_enabled_default": true,
+   "key": "gridOffMode",
+   "name": "Backup mode",
+   "translation_key": "backup_mode"
+  },
+  "select.SELECTS[gridReverse]": {
+   "entity_category": "config",
+   "entity_registry_enabled_default": true,
+   "key": "gridReverse",
+   "name": "PV export",
+   "translation_key": "pv_export"
+  },
+  "select.SELECTS[gridStandard]": {
+   "entity_category": "config",
+   "entity_registry_enabled_default": false,
+   "key": "gridStandard",
+   "name": "Grid standard"
+  },
+  "select.SOC_PROTECTION_MODE_DESCRIPTION[soc_protection]": {
+   "entity_category": "config",
+   "entity_registry_enabled_default": true,
+   "key": "soc_protection",
+   "name": "SOC protection",
+   "translation_key": "soc_protection"
+  },
+  "sensor.BATTERY_ENERGY_SENSORS[energy_charged]": {
+   "device_class": "energy",
+   "entity_registry_enabled_default": true,
+   "key": "energy_charged",
+   "name": "Energy charged",
+   "native_unit_of_measurement": "kWh",
+   "state_class": "total_increasing"
+  },
+  "sensor.BATTERY_ENERGY_SENSORS[energy_discharged]": {
+   "device_class": "energy",
+   "entity_registry_enabled_default": true,
+   "key": "energy_discharged",
+   "name": "Energy discharged",
+   "native_unit_of_measurement": "kWh",
+   "state_class": "total_increasing"
+  },
+  "sensor.BATTERY_ENERGY_SENSORS[energy_pv]": {
+   "device_class": "energy",
+   "entity_registry_enabled_default": true,
+   "key": "energy_pv",
+   "name": "PV energy",
+   "native_unit_of_measurement": "kWh",
+   "state_class": "total_increasing"
+  },
+  "sensor.BATTERY_POWER_DESCRIPTION[battery_power]": {
+   "device_class": "power",
+   "entity_registry_enabled_default": true,
+   "key": "battery_power",
+   "name": "Battery power",
+   "native_unit_of_measurement": "W",
+   "state_class": "measurement"
+  },
+  "sensor.CONTROLLER_DESCRIPTION[controller_status]": {
+   "entity_registry_enabled_default": true,
+   "key": "controller_status",
+   "name": "Controller status",
+   "translation_key": "controller_status"
+  },
+  "sensor.DEVICE_SENSORS[BatVolt]": {
+   "device_class": "voltage",
+   "entity_registry_enabled_default": true,
+   "key": "BatVolt",
+   "name": "DC bus voltage",
+   "native_unit_of_measurement": "V",
+   "state_class": "measurement"
+  },
+  "sensor.DEVICE_SENSORS[FMVolt]": {
+   "device_class": "voltage",
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": false,
+   "key": "FMVolt",
+   "name": "Activation voltage",
+   "native_unit_of_measurement": "V"
+  },
+  "sensor.DEVICE_SENSORS[Fanspeed]": {
+   "device_class": "enum",
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": true,
+   "key": "Fanspeed",
+   "name": "Fan speed step",
+   "translation_key": "fan_speed_step"
+  },
+  "sensor.DEVICE_SENSORS[IOTState]": {
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": false,
+   "key": "IOTState",
+   "name": "IoT connection state"
+  },
+  "sensor.DEVICE_SENSORS[LCNState]": {
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": false,
+   "key": "LCNState",
+   "name": "LCN state"
+  },
+  "sensor.DEVICE_SENSORS[OTAState]": {
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": false,
+   "key": "OTAState",
+   "name": "OTA state"
+  },
+  "sensor.DEVICE_SENSORS[VoltWakeup]": {
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": false,
+   "key": "VoltWakeup",
+   "name": "Voltage wake-up"
+  },
+  "sensor.DEVICE_SENSORS[acCouplingState]": {
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": true,
+   "key": "acCouplingState",
+   "name": "AC coupling status"
+  },
+  "sensor.DEVICE_SENSORS[acStatus]": {
+   "device_class": "enum",
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": true,
+   "key": "acStatus",
+   "name": "AC state",
+   "translation_key": "ac_state"
+  },
+  "sensor.DEVICE_SENSORS[bindstate]": {
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": false,
+   "key": "bindstate",
+   "name": "Bind state"
+  },
+  "sensor.DEVICE_SENSORS[dcStatus]": {
+   "device_class": "enum",
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": true,
+   "key": "dcStatus",
+   "name": "DC state",
+   "translation_key": "dc_state"
+  },
+  "sensor.DEVICE_SENSORS[electricLevel]": {
+   "device_class": "battery",
+   "entity_registry_enabled_default": true,
+   "key": "electricLevel",
+   "name": "State of charge",
+   "native_unit_of_measurement": "%",
+   "state_class": "measurement"
+  },
+  "sensor.DEVICE_SENSORS[factoryModeState]": {
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": false,
+   "key": "factoryModeState",
+   "name": "Factory mode state"
+  },
+  "sensor.DEVICE_SENSORS[fanSpeed]": {
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": true,
+   "key": "fanSpeed",
+   "name": "Fan level"
+  },
+  "sensor.DEVICE_SENSORS[faultLevel]": {
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": true,
+   "key": "faultLevel",
+   "name": "Fault level"
+  },
+  "sensor.DEVICE_SENSORS[gridHdStatus]": {
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": false,
+   "key": "gridHdStatus",
+   "name": "Grid HD status"
+  },
+  "sensor.DEVICE_SENSORS[gridInputPower]": {
+   "device_class": "power",
+   "entity_registry_enabled_default": true,
+   "key": "gridInputPower",
+   "name": "Grid input power",
+   "native_unit_of_measurement": "W",
+   "state_class": "measurement"
+  },
+  "sensor.DEVICE_SENSORS[gridOffPower2]": {
+   "device_class": "power",
+   "entity_registry_enabled_default": true,
+   "key": "gridOffPower2",
+   "name": "Backup output power 2",
+   "native_unit_of_measurement": "W",
+   "state_class": "measurement"
+  },
+  "sensor.DEVICE_SENSORS[gridOffPower]": {
+   "device_class": "power",
+   "entity_registry_enabled_default": true,
+   "key": "gridOffPower",
+   "name": "Backup output power",
+   "native_unit_of_measurement": "W",
+   "state_class": "measurement"
+  },
+  "sensor.DEVICE_SENSORS[hvBatVolt]": {
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": false,
+   "key": "hvBatVolt",
+   "name": "HV battery voltage (raw)"
+  },
+  "sensor.DEVICE_SENSORS[hyperTmp]": {
+   "device_class": "temperature",
+   "entity_registry_enabled_default": true,
+   "key": "hyperTmp",
+   "name": "Enclosure temperature",
+   "native_unit_of_measurement": "°C",
+   "state_class": "measurement"
+  },
+  "sensor.DEVICE_SENSORS[messageId]": {
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": false,
+   "key": "messageId",
+   "name": "Message id"
+  },
+  "sensor.DEVICE_SENSORS[offGridState]": {
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": false,
+   "key": "offGridState",
+   "name": "Off-grid state"
+  },
+  "sensor.DEVICE_SENSORS[oldMode]": {
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": false,
+   "key": "oldMode",
+   "name": "Legacy mode"
+  },
+  "sensor.DEVICE_SENSORS[outputHomePower]": {
+   "device_class": "power",
+   "entity_registry_enabled_default": true,
+   "key": "outputHomePower",
+   "name": "Home output power",
+   "native_unit_of_measurement": "W",
+   "state_class": "measurement"
+  },
+  "sensor.DEVICE_SENSORS[outputPackPower]": {
+   "device_class": "power",
+   "entity_registry_enabled_default": true,
+   "key": "outputPackPower",
+   "name": "Battery charge power",
+   "native_unit_of_measurement": "W",
+   "state_class": "measurement"
+  },
+  "sensor.DEVICE_SENSORS[packInputPower]": {
+   "device_class": "power",
+   "entity_registry_enabled_default": true,
+   "key": "packInputPower",
+   "name": "Battery discharge power",
+   "native_unit_of_measurement": "W",
+   "state_class": "measurement"
+  },
+  "sensor.DEVICE_SENSORS[packNum]": {
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": true,
+   "key": "packNum",
+   "name": "Pack count"
+  },
+  "sensor.DEVICE_SENSORS[packState]": {
+   "device_class": "enum",
+   "entity_registry_enabled_default": true,
+   "key": "packState",
+   "name": "Battery state",
+   "translation_key": "battery_state"
+  },
+  "sensor.DEVICE_SENSORS[phaseSwitch]": {
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": false,
+   "key": "phaseSwitch",
+   "name": "Phase switch"
+  },
+  "sensor.DEVICE_SENSORS[powerhubStatus]": {
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": false,
+   "key": "powerhubStatus",
+   "name": "Powerhub status"
+  },
+  "sensor.DEVICE_SENSORS[pvStatus]": {
+   "device_class": "enum",
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": true,
+   "key": "pvStatus",
+   "name": "PV state",
+   "translation_key": "pv_state"
+  },
+  "sensor.DEVICE_SENSORS[remainOutTime]": {
+   "device_class": "duration",
+   "entity_registry_enabled_default": true,
+   "key": "remainOutTime",
+   "name": "Remaining discharge time",
+   "native_unit_of_measurement": "min"
+  },
+  "sensor.DEVICE_SENSORS[rssi]": {
+   "device_class": "signal_strength",
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": true,
+   "key": "rssi",
+   "name": "Signal strength",
+   "native_unit_of_measurement": "dBm",
+   "state_class": "measurement"
+  },
+  "sensor.DEVICE_SENSORS[slaveAddr]": {
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": false,
+   "key": "slaveAddr",
+   "name": "Slave address"
+  },
+  "sensor.DEVICE_SENSORS[socLimit]": {
+   "device_class": "enum",
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": true,
+   "key": "socLimit",
+   "name": "SOC limit status",
+   "translation_key": "soc_limit_status"
+  },
+  "sensor.DEVICE_SENSORS[socStatus]": {
+   "device_class": "enum",
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": true,
+   "key": "socStatus",
+   "name": "SOC calibration status",
+   "translation_key": "soc_calibration_status"
+  },
+  "sensor.DEVICE_SENSORS[solarInputPower]": {
+   "device_class": "power",
+   "entity_registry_enabled_default": true,
+   "key": "solarInputPower",
+   "name": "PV input power",
+   "native_unit_of_measurement": "W",
+   "state_class": "measurement"
+  },
+  "sensor.DEVICE_SENSORS[solarPower1]": {
+   "device_class": "power",
+   "entity_registry_enabled_default": true,
+   "key": "solarPower1",
+   "name": "PV string 1",
+   "native_unit_of_measurement": "W",
+   "state_class": "measurement"
+  },
+  "sensor.DEVICE_SENSORS[solarPower2]": {
+   "device_class": "power",
+   "entity_registry_enabled_default": true,
+   "key": "solarPower2",
+   "name": "PV string 2",
+   "native_unit_of_measurement": "W",
+   "state_class": "measurement"
+  },
+  "sensor.DEVICE_SENSORS[solarPower3]": {
+   "device_class": "power",
+   "entity_registry_enabled_default": true,
+   "key": "solarPower3",
+   "name": "PV string 3",
+   "native_unit_of_measurement": "W",
+   "state_class": "measurement"
+  },
+  "sensor.DEVICE_SENSORS[solarPower4]": {
+   "device_class": "power",
+   "entity_registry_enabled_default": true,
+   "key": "solarPower4",
+   "name": "PV string 4",
+   "native_unit_of_measurement": "W",
+   "state_class": "measurement"
+  },
+  "sensor.DEVICE_SENSORS[solarPower5]": {
+   "device_class": "power",
+   "entity_registry_enabled_default": true,
+   "key": "solarPower5",
+   "name": "PV string 5",
+   "native_unit_of_measurement": "W",
+   "state_class": "measurement"
+  },
+  "sensor.DEVICE_SENSORS[solarPower6]": {
+   "device_class": "power",
+   "entity_registry_enabled_default": true,
+   "key": "solarPower6",
+   "name": "PV string 6",
+   "native_unit_of_measurement": "W",
+   "state_class": "measurement"
+  },
+  "sensor.DEVICE_SENSORS[timeZone]": {
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": false,
+   "key": "timeZone",
+   "name": "Timezone"
+  },
+  "sensor.DEVICE_SENSORS[timestamp]": {
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": false,
+   "key": "timestamp",
+   "name": "Report timestamp"
+  },
+  "sensor.DEVICE_SENSORS[tsZone]": {
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": false,
+   "key": "tsZone",
+   "name": "Timezone offset"
+  },
+  "sensor.DEVICE_SENSORS[ts]": {
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": false,
+   "key": "ts",
+   "name": "Device timestamp"
+  },
+  "sensor.DEVICE_SENSORS[writeRsp]": {
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": false,
+   "key": "writeRsp",
+   "name": "Write response"
+  },
+  "sensor.EFFICIENCY_SENSORS[charge_efficiency]": {
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": true,
+   "key": "charge_efficiency",
+   "name": "Charge efficiency",
+   "native_unit_of_measurement": "%",
+   "state_class": "measurement"
+  },
+  "sensor.EFFICIENCY_SENSORS[discharge_efficiency]": {
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": true,
+   "key": "discharge_efficiency",
+   "name": "Discharge efficiency",
+   "native_unit_of_measurement": "%",
+   "state_class": "measurement"
+  },
+  "sensor.EXTERNAL_SENSORS[energy_exported]": {
+   "device_class": "energy",
+   "entity_registry_enabled_default": true,
+   "key": "energy_exported",
+   "name": "Energy exported",
+   "native_unit_of_measurement": "kWh",
+   "state_class": "total_increasing"
+  },
+  "sensor.EXTERNAL_SENSORS[energy_imported]": {
+   "device_class": "energy",
+   "entity_registry_enabled_default": true,
+   "key": "energy_imported",
+   "name": "Energy imported",
+   "native_unit_of_measurement": "kWh",
+   "state_class": "total_increasing"
+  },
+  "sensor.EXTERNAL_SENSORS[power]": {
+   "device_class": "power",
+   "entity_registry_enabled_default": true,
+   "key": "power",
+   "name": "Power",
+   "native_unit_of_measurement": "W",
+   "state_class": "measurement"
+  },
+  "sensor.EXTERNAL_SENSORS[status]": {
+   "device_class": "enum",
+   "entity_registry_enabled_default": true,
+   "key": "status",
+   "name": "Status",
+   "translation_key": "external_status"
+  },
+  "sensor.MEASURE_SENSORS[control_cost]": {
+   "entity_registry_enabled_default": true,
+   "key": "control_cost",
+   "name": "Control cost",
+   "state_class": "measurement"
+  },
+  "sensor.MEASURE_SENSORS[followed_peaks]": {
+   "entity_registry_enabled_default": true,
+   "key": "followed_peaks",
+   "name": "Followed peaks",
+   "state_class": "total_increasing"
+  },
+  "sensor.MEASURE_SENSORS[full_cycles]": {
+   "entity_registry_enabled_default": true,
+   "key": "full_cycles",
+   "name": "Full cycles",
+   "state_class": "total_increasing"
+  },
+  "sensor.MEASURE_SENSORS[grid_tracking_error]": {
+   "device_class": "power",
+   "entity_registry_enabled_default": true,
+   "key": "grid_tracking_error",
+   "name": "Grid tracking error",
+   "native_unit_of_measurement": "W",
+   "state_class": "measurement"
+  },
+  "sensor.MEASURE_SENSORS[house_load_profile]": {
+   "device_class": "power",
+   "entity_registry_enabled_default": true,
+   "key": "house_load_profile",
+   "name": "House load profile",
+   "native_unit_of_measurement": "W",
+   "state_class": "measurement"
+  },
+  "sensor.MEASURE_SENSORS[lost_writes]": {
+   "entity_registry_enabled_default": true,
+   "key": "lost_writes",
+   "name": "Lost writes",
+   "state_class": "total_increasing"
+  },
+  "sensor.MEASURE_SENSORS[measured_charge_efficiency]": {
+   "entity_registry_enabled_default": true,
+   "key": "measured_charge_efficiency",
+   "name": "Measured charge efficiency",
+   "native_unit_of_measurement": "%",
+   "state_class": "measurement"
+  },
+  "sensor.MEASURE_SENSORS[measured_discharge_efficiency]": {
+   "entity_registry_enabled_default": true,
+   "key": "measured_discharge_efficiency",
+   "name": "Measured discharge efficiency",
+   "native_unit_of_measurement": "%",
+   "state_class": "measurement"
+  },
+  "sensor.MEASURE_SENSORS[relay_switches]": {
+   "entity_registry_enabled_default": true,
+   "key": "relay_switches",
+   "name": "Relay switches",
+   "state_class": "total_increasing"
+  },
+  "sensor.MEASURE_SENSORS[response_time]": {
+   "device_class": "duration",
+   "entity_registry_enabled_default": true,
+   "key": "response_time",
+   "name": "Response time",
+   "native_unit_of_measurement": "s",
+   "state_class": "measurement"
+  },
+  "sensor.MEASURE_SENSORS[round_trip_ac]": {
+   "entity_registry_enabled_default": true,
+   "key": "round_trip_ac",
+   "name": "Round trip efficiency AC",
+   "native_unit_of_measurement": "%",
+   "state_class": "measurement"
+  },
+  "sensor.MEASURE_SENSORS[round_trip_dc]": {
+   "entity_registry_enabled_default": true,
+   "key": "round_trip_dc",
+   "name": "Round trip efficiency DC",
+   "native_unit_of_measurement": "%",
+   "state_class": "measurement"
+  },
+  "sensor.MEASURE_SENSORS[skipped_peaks]": {
+   "entity_registry_enabled_default": true,
+   "key": "skipped_peaks",
+   "name": "Skipped peaks",
+   "state_class": "total_increasing"
+  },
+  "sensor.MEASURE_SENSORS[standby_draw]": {
+   "device_class": "power",
+   "entity_registry_enabled_default": true,
+   "key": "standby_draw",
+   "name": "Standby draw",
+   "native_unit_of_measurement": "W",
+   "state_class": "measurement"
+  },
+  "sensor.MEASURE_SENSORS[usable_capacity]": {
+   "device_class": "energy_storage",
+   "entity_registry_enabled_default": true,
+   "key": "usable_capacity",
+   "name": "Usable capacity",
+   "native_unit_of_measurement": "kWh",
+   "state_class": "measurement"
+  },
+  "sensor.MEASURE_SENSORS[usage_profile]": {
+   "device_class": "energy",
+   "entity_registry_enabled_default": true,
+   "key": "usage_profile",
+   "name": "Usage profile",
+   "native_unit_of_measurement": "kWh",
+   "state_class": "total"
+  },
+  "sensor.METER_ENERGY_SENSORS[energy_exported]": {
+   "device_class": "energy",
+   "entity_registry_enabled_default": true,
+   "key": "energy_exported",
+   "name": "Energy exported",
+   "native_unit_of_measurement": "kWh",
+   "state_class": "total_increasing"
+  },
+  "sensor.METER_ENERGY_SENSORS[energy_imported]": {
+   "device_class": "energy",
+   "entity_registry_enabled_default": true,
+   "key": "energy_imported",
+   "name": "Energy imported",
+   "native_unit_of_measurement": "kWh",
+   "state_class": "total_increasing"
+  },
+  "sensor.METER_SENSORS[a_aprt_power]": {
+   "device_class": "apparent_power",
+   "entity_registry_enabled_default": true,
+   "key": "a_aprt_power",
+   "name": "Phase A apparent power",
+   "native_unit_of_measurement": "VA",
+   "state_class": "measurement"
+  },
+  "sensor.METER_SENSORS[b_aprt_power]": {
+   "device_class": "apparent_power",
+   "entity_registry_enabled_default": true,
+   "key": "b_aprt_power",
+   "name": "Phase B apparent power",
+   "native_unit_of_measurement": "VA",
+   "state_class": "measurement"
+  },
+  "sensor.METER_SENSORS[c_aprt_power]": {
+   "device_class": "apparent_power",
+   "entity_registry_enabled_default": true,
+   "key": "c_aprt_power",
+   "name": "Phase C apparent power",
+   "native_unit_of_measurement": "VA",
+   "state_class": "measurement"
+  },
+  "sensor.METER_SENSORS[meterType]": {
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": true,
+   "key": "meterType",
+   "name": "Meter type"
+  },
+  "sensor.METER_SENSORS[protocolType]": {
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": false,
+   "key": "protocolType",
+   "name": "Protocol type"
+  },
+  "sensor.METER_SENSORS[total_power]": {
+   "device_class": "power",
+   "entity_registry_enabled_default": true,
+   "key": "total_power",
+   "name": "Grid power total",
+   "native_unit_of_measurement": "W",
+   "state_class": "measurement"
+  },
+  "sensor.PACK_MODEL_DESCRIPTION[model]": {
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": true,
+   "key": "model",
+   "name": "Model"
+  },
+  "sensor.PACK_SENSORS[batcur]": {
+   "device_class": "current",
+   "entity_registry_enabled_default": true,
+   "key": "batcur",
+   "name": "Current",
+   "native_unit_of_measurement": "A",
+   "state_class": "measurement"
+  },
+  "sensor.PACK_SENSORS[maxTemp]": {
+   "device_class": "temperature",
+   "entity_registry_enabled_default": true,
+   "key": "maxTemp",
+   "name": "Temperature",
+   "native_unit_of_measurement": "°C",
+   "state_class": "measurement"
+  },
+  "sensor.PACK_SENSORS[maxVol]": {
+   "device_class": "voltage",
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": true,
+   "key": "maxVol",
+   "name": "Max cell voltage",
+   "native_unit_of_measurement": "V"
+  },
+  "sensor.PACK_SENSORS[minVol]": {
+   "device_class": "voltage",
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": true,
+   "key": "minVol",
+   "name": "Min cell voltage",
+   "native_unit_of_measurement": "V"
+  },
+  "sensor.PACK_SENSORS[packType]": {
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": false,
+   "key": "packType",
+   "name": "Type"
+  },
+  "sensor.PACK_SENSORS[power]": {
+   "device_class": "power",
+   "entity_registry_enabled_default": true,
+   "key": "power",
+   "name": "Power",
+   "native_unit_of_measurement": "W",
+   "state_class": "measurement"
+  },
+  "sensor.PACK_SENSORS[sn]": {
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": false,
+   "key": "sn",
+   "name": "Serial number"
+  },
+  "sensor.PACK_SENSORS[socLevel]": {
+   "device_class": "battery",
+   "entity_registry_enabled_default": true,
+   "key": "socLevel",
+   "name": "State of charge",
+   "native_unit_of_measurement": "%",
+   "state_class": "measurement"
+  },
+  "sensor.PACK_SENSORS[softVersion]": {
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": false,
+   "key": "softVersion",
+   "name": "Firmware version"
+  },
+  "sensor.PACK_SENSORS[state]": {
+   "device_class": "enum",
+   "entity_registry_enabled_default": true,
+   "key": "state",
+   "name": "State",
+   "translation_key": "pack_state"
+  },
+  "sensor.PACK_SENSORS[totalVol]": {
+   "device_class": "voltage",
+   "entity_registry_enabled_default": true,
+   "key": "totalVol",
+   "name": "Voltage",
+   "native_unit_of_measurement": "V",
+   "state_class": "measurement"
+  },
+  "switch.SETTING_SWITCHES[keep_ready]": {
+   "entity_category": "config",
+   "entity_registry_enabled_default": true,
+   "key": "keep_ready",
+   "name": "Keep converter ready",
+   "option": "keep_ready"
+  },
+  "switch.SWITCHES[Fanmode]": {
+   "entity_category": "config",
+   "entity_registry_enabled_default": false,
+   "key": "Fanmode",
+   "name": "Fan forced on"
+  },
+  "switch.SWITCHES[smartMode]": {
+   "entity_category": "config",
+   "entity_registry_enabled_default": true,
+   "key": "smartMode",
+   "name": "Skip flash write"
+  },
+  "switch.TAKE_PART_SWITCH[take_part]": {
+   "entity_registry_enabled_default": true,
+   "key": "take_part",
+   "name": "Take part"
+  },
+  "switch.TRACE_SWITCH[trace_recording]": {
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": true,
+   "key": "trace_recording",
+   "name": "Trace recording"
+  },
+  "virtual.entities.CLUSTER_NUMBERS[charge_buffer]": {
+   "device_class": "power",
+   "entity_category": "config",
+   "entity_registry_enabled_default": true,
+   "key": "charge_buffer",
+   "name": "Charge buffer",
+   "native_unit_of_measurement": "W",
+   "option": "charge_buffer"
+  },
+  "virtual.entities.CLUSTER_NUMBERS[concentrate_below]": {
+   "device_class": "power",
+   "entity_registry_enabled_default": true,
+   "key": "concentrate_below",
+   "name": "Concentrate below",
+   "native_unit_of_measurement": "W",
+   "option": "concentrate_below"
+  },
+  "virtual.entities.CLUSTER_NUMBERS[discharge_buffer]": {
+   "device_class": "power",
+   "entity_category": "config",
+   "entity_registry_enabled_default": true,
+   "key": "discharge_buffer",
+   "name": "Discharge buffer",
+   "native_unit_of_measurement": "W",
+   "option": "discharge_buffer"
+  },
+  "virtual.entities.CLUSTER_NUMBERS[raise_after]": {
+   "entity_category": "config",
+   "entity_registry_enabled_default": true,
+   "key": "raise_after",
+   "name": "Raise after",
+   "native_unit_of_measurement": "s",
+   "option": "raise_after"
+  },
+  "virtual.entities.CLUSTER_NUMBERS[redistribute_every]": {
+   "entity_category": "config",
+   "entity_registry_enabled_default": true,
+   "key": "redistribute_every",
+   "name": "Redistribute every",
+   "native_unit_of_measurement": "s",
+   "option": "redistribute_every"
+  },
+  "virtual.entities.CLUSTER_NUMBERS[soc_balance]": {
+   "entity_category": "config",
+   "entity_registry_enabled_default": true,
+   "key": "soc_balance",
+   "name": "SoC balance",
+   "native_unit_of_measurement": "%",
+   "option": "soc_balance"
+  },
+  "virtual.entities.CLUSTER_NUMBERS[soft_start_above]": {
+   "device_class": "power",
+   "entity_category": "config",
+   "entity_registry_enabled_default": true,
+   "key": "soft_start_above",
+   "name": "Soft start above",
+   "native_unit_of_measurement": "W",
+   "option": "soft_start_above"
+  },
+  "virtual.entities.CLUSTER_NUMBERS[soft_start_after]": {
+   "entity_category": "config",
+   "entity_registry_enabled_default": true,
+   "key": "soft_start_after",
+   "name": "Soft start after",
+   "native_unit_of_measurement": "s",
+   "option": "soft_start_after"
+  },
+  "virtual.entities.CLUSTER_NUMBERS[start_after]": {
+   "entity_category": "config",
+   "entity_registry_enabled_default": true,
+   "key": "start_after",
+   "name": "Start after",
+   "native_unit_of_measurement": "s",
+   "option": "start_after"
+  },
+  "virtual.entities.CLUSTER_NUMBERS[start_charge_at]": {
+   "device_class": "power",
+   "entity_category": "config",
+   "entity_registry_enabled_default": true,
+   "key": "start_charge_at",
+   "name": "Start charging at export",
+   "native_unit_of_measurement": "W",
+   "option": "start_charge_at"
+  },
+  "virtual.entities.CLUSTER_NUMBERS[start_discharge_at]": {
+   "device_class": "power",
+   "entity_category": "config",
+   "entity_registry_enabled_default": true,
+   "key": "start_discharge_at",
+   "name": "Start discharging at import",
+   "native_unit_of_measurement": "W",
+   "option": "start_discharge_at"
+  },
+  "virtual.entities.CLUSTER_NUMBERS[stop_after]": {
+   "entity_category": "config",
+   "entity_registry_enabled_default": true,
+   "key": "stop_after",
+   "name": "Stop after",
+   "native_unit_of_measurement": "s",
+   "option": "stop_after"
+  },
+  "virtual.entities.CLUSTER_NUMBERS[stop_charge_below]": {
+   "device_class": "power",
+   "entity_category": "config",
+   "entity_registry_enabled_default": true,
+   "key": "stop_charge_below",
+   "name": "Stop charging below",
+   "native_unit_of_measurement": "W",
+   "option": "stop_charge_below"
+  },
+  "virtual.entities.CLUSTER_NUMBERS[stop_discharge_below]": {
+   "device_class": "power",
+   "entity_category": "config",
+   "entity_registry_enabled_default": true,
+   "key": "stop_discharge_below",
+   "name": "Stop discharging below",
+   "native_unit_of_measurement": "W",
+   "option": "stop_discharge_below"
+  },
+  "virtual.entities.CLUSTER_SELECTS[meter_source]": {
+   "entity_category": "config",
+   "entity_registry_enabled_default": true,
+   "key": "meter_source",
+   "name": "Meter source",
+   "option": "meter_source",
+   "translation_key": "meter_source"
+  },
+  "virtual.entities.CLUSTER_SELECTS[operation_mode]": {
+   "entity_registry_enabled_default": true,
+   "key": "operation_mode",
+   "name": "Operation mode",
+   "option": "operation_mode"
+  },
+  "virtual.entities.CLUSTER_SELECTS[soc_protection]": {
+   "entity_category": "config",
+   "entity_registry_enabled_default": true,
+   "key": "soc_protection",
+   "name": "SOC protection",
+   "option": "soc_protection",
+   "translation_key": "soc_protection"
+  },
+  "virtual.entities.CONTROL_COST_DESCRIPTION[control_cost]": {
+   "entity_registry_enabled_default": true,
+   "key": "control_cost",
+   "name": "Control cost",
+   "state_class": "measurement"
+  },
+  "virtual.entities.KEEP_READY_DESCRIPTION[keep_ready]": {
+   "entity_category": "config",
+   "entity_registry_enabled_default": true,
+   "key": "keep_ready",
+   "name": "Keep converter ready"
+  },
+  "virtual.entities.LIMIT_DESCRIPTIONS[inputLimit]": {
+   "device_class": "power",
+   "entity_registry_enabled_default": true,
+   "key": "inputLimit",
+   "name": "Charge limit",
+   "native_unit_of_measurement": "W",
+   "state_class": "measurement"
+  },
+  "virtual.entities.LIMIT_DESCRIPTIONS[outputLimit]": {
+   "device_class": "power",
+   "entity_registry_enabled_default": true,
+   "key": "outputLimit",
+   "name": "Discharge limit",
+   "native_unit_of_measurement": "W",
+   "state_class": "measurement"
+  },
+  "virtual.entities.MEMBERS_DESCRIPTION[members]": {
+   "entity_registry_enabled_default": true,
+   "key": "members",
+   "name": "Batteries taking part",
+   "state_class": "measurement"
+  },
+  "virtual.entities.MODE_DESCRIPTION[operation_mode]": {
+   "entity_registry_enabled_default": true,
+   "key": "operation_mode",
+   "name": "Operation mode"
+  },
+  "virtual.entities.POWER_DESCRIPTION[group_power]": {
+   "device_class": "power",
+   "entity_registry_enabled_default": true,
+   "key": "group_power",
+   "name": "Battery power",
+   "native_unit_of_measurement": "W",
+   "state_class": "measurement"
+  },
+  "virtual.entities.REBUILD_DESCRIPTION[rebuild_dashboard]": {
+   "entity_category": "config",
+   "entity_registry_enabled_default": true,
+   "key": "rebuild_dashboard",
+   "name": "Rebuild dashboard"
+  },
+  "virtual.entities.RESET_DESCRIPTION[reset]": {
+   "entity_registry_enabled_default": true,
+   "key": "reset",
+   "name": "Reset"
+  },
+  "virtual.entities.SOC_DESCRIPTION[group_state_of_charge]": {
+   "device_class": "battery",
+   "entity_registry_enabled_default": true,
+   "key": "group_state_of_charge",
+   "name": "State of charge",
+   "native_unit_of_measurement": "%",
+   "state_class": "measurement"
+  },
+  "virtual.entities.STATUS_DESCRIPTION[cluster_status]": {
+   "device_class": "enum",
+   "entity_registry_enabled_default": true,
+   "key": "cluster_status",
+   "name": "Status",
+   "translation_key": "cluster_status"
+  },
+  "virtual.entities.TEST_NUMBERS[clones]": {
+   "entity_registry_enabled_default": true,
+   "key": "clones",
+   "name": "Copies",
+   "option": "clones"
+  },
+  "virtual.entities.TEST_NUMBERS[load_factor]": {
+   "entity_registry_enabled_default": true,
+   "key": "load_factor",
+   "name": "Load factor",
+   "option": "load_factor"
+  },
+  "virtual.entities.TRACE_DESCRIPTION[trace_recording]": {
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": true,
+   "key": "trace_recording",
+   "name": "Trace recording"
+  },
+  "virtual.entities.VIRTUAL_P1_DESCRIPTIONS[virtual_p1_house_load]": {
+   "device_class": "power",
+   "entity_registry_enabled_default": true,
+   "key": "virtual_p1_house_load",
+   "name": "House load",
+   "native_unit_of_measurement": "W",
+   "option": "house",
+   "state_class": "measurement"
+  },
+  "virtual.entities.VIRTUAL_P1_DESCRIPTIONS[virtual_p1_power]": {
+   "device_class": "power",
+   "entity_registry_enabled_default": true,
+   "key": "virtual_p1_power",
+   "name": "Grid power",
+   "native_unit_of_measurement": "W",
+   "option": "power",
+   "state_class": "measurement"
+  },
+  "virtual.entities.VIRTUAL_P1_DESCRIPTIONS[virtual_p1_real_grid]": {
+   "device_class": "power",
+   "entity_registry_enabled_default": true,
+   "key": "virtual_p1_real_grid",
+   "name": "Real grid power",
+   "native_unit_of_measurement": "W",
+   "option": "real_grid",
+   "state_class": "measurement"
+  }
+ },
+ "entities": {
+  "cluster:reference_cluster_charge_buffer": {
+   "device_class": "power",
+   "entity_category": "config",
+   "entity_id": "number.battery_cluster_charge_buffer",
+   "entity_registry_enabled_default": true,
+   "key": "charge_buffer",
+   "name": "Charge buffer",
+   "native_unit_of_measurement": "W"
+  },
+  "cluster:reference_cluster_cluster_status": {
+   "device_class": "enum",
+   "entity_id": "sensor.battery_cluster_status",
+   "entity_registry_enabled_default": true,
+   "key": "cluster_status",
+   "name": "Status",
+   "translation_key": "cluster_status"
+  },
+  "cluster:reference_cluster_concentrate_below": {
+   "device_class": "power",
+   "entity_id": "number.battery_cluster_concentrate_below",
+   "entity_registry_enabled_default": true,
+   "key": "concentrate_below",
+   "name": "Concentrate below",
+   "native_unit_of_measurement": "W"
+  },
+  "cluster:reference_cluster_control_cost": {
+   "entity_id": "sensor.battery_cluster_control_cost",
+   "entity_registry_enabled_default": true,
+   "key": "control_cost",
+   "name": "Control cost",
+   "state_class": "measurement"
+  },
+  "cluster:reference_cluster_discharge_buffer": {
+   "device_class": "power",
+   "entity_category": "config",
+   "entity_id": "number.battery_cluster_discharge_buffer",
+   "entity_registry_enabled_default": true,
+   "key": "discharge_buffer",
+   "name": "Discharge buffer",
+   "native_unit_of_measurement": "W"
+  },
+  "cluster:reference_cluster_group_power": {
+   "device_class": "power",
+   "entity_id": "sensor.battery_cluster_battery_power",
+   "entity_registry_enabled_default": true,
+   "key": "group_power",
+   "name": "Battery power",
+   "native_unit_of_measurement": "W",
+   "state_class": "measurement"
+  },
+  "cluster:reference_cluster_group_state_of_charge": {
+   "device_class": "battery",
+   "entity_id": "sensor.battery_cluster_state_of_charge",
+   "entity_registry_enabled_default": true,
+   "key": "group_state_of_charge",
+   "name": "State of charge",
+   "native_unit_of_measurement": "%",
+   "state_class": "measurement"
+  },
+  "cluster:reference_cluster_keep_ready": {
+   "entity_category": "config",
+   "entity_id": "switch.battery_cluster_keep_converter_ready",
+   "entity_registry_enabled_default": true,
+   "key": "keep_ready",
+   "name": "Keep converter ready"
+  },
+  "cluster:reference_cluster_members": {
+   "entity_id": "sensor.battery_cluster_batteries_taking_part",
+   "entity_registry_enabled_default": true,
+   "key": "members",
+   "name": "Batteries taking part",
+   "state_class": "measurement"
+  },
+  "cluster:reference_cluster_meter_source": {
+   "entity_category": "config",
+   "entity_id": "select.battery_cluster_meter_source",
+   "entity_registry_enabled_default": true,
+   "key": "meter_source",
+   "name": "Meter source",
+   "translation_key": "meter_source"
+  },
+  "cluster:reference_cluster_operation_mode": {
+   "entity_id": "select.battery_cluster_operation_mode",
+   "entity_registry_enabled_default": true,
+   "key": "operation_mode",
+   "name": "Operation mode"
+  },
+  "cluster:reference_cluster_raise_after": {
+   "entity_category": "config",
+   "entity_id": "number.battery_cluster_raise_after",
+   "entity_registry_enabled_default": true,
+   "key": "raise_after",
+   "name": "Raise after",
+   "native_unit_of_measurement": "s"
+  },
+  "cluster:reference_cluster_rebuild_dashboard": {
+   "entity_category": "config",
+   "entity_id": "button.battery_cluster_rebuild_dashboard",
+   "entity_registry_enabled_default": true,
+   "key": "rebuild_dashboard",
+   "name": "Rebuild dashboard"
+  },
+  "cluster:reference_cluster_redistribute_every": {
+   "entity_category": "config",
+   "entity_id": "number.battery_cluster_redistribute_every",
+   "entity_registry_enabled_default": true,
+   "key": "redistribute_every",
+   "name": "Redistribute every",
+   "native_unit_of_measurement": "s"
+  },
+  "cluster:reference_cluster_soc_balance": {
+   "entity_category": "config",
+   "entity_id": "number.battery_cluster_soc_balance",
+   "entity_registry_enabled_default": true,
+   "key": "soc_balance",
+   "name": "SoC balance",
+   "native_unit_of_measurement": "%"
+  },
+  "cluster:reference_cluster_soc_protection": {
+   "entity_category": "config",
+   "entity_id": "select.battery_cluster_soc_protection",
+   "entity_registry_enabled_default": true,
+   "key": "soc_protection",
+   "name": "SOC protection",
+   "translation_key": "soc_protection"
+  },
+  "cluster:reference_cluster_soft_start_above": {
+   "device_class": "power",
+   "entity_category": "config",
+   "entity_id": "number.battery_cluster_soft_start_above",
+   "entity_registry_enabled_default": true,
+   "key": "soft_start_above",
+   "name": "Soft start above",
+   "native_unit_of_measurement": "W"
+  },
+  "cluster:reference_cluster_soft_start_after": {
+   "entity_category": "config",
+   "entity_id": "number.battery_cluster_soft_start_after",
+   "entity_registry_enabled_default": true,
+   "key": "soft_start_after",
+   "name": "Soft start after",
+   "native_unit_of_measurement": "s"
+  },
+  "cluster:reference_cluster_start_after": {
+   "entity_category": "config",
+   "entity_id": "number.battery_cluster_start_after",
+   "entity_registry_enabled_default": true,
+   "key": "start_after",
+   "name": "Start after",
+   "native_unit_of_measurement": "s"
+  },
+  "cluster:reference_cluster_start_charge_at": {
+   "device_class": "power",
+   "entity_category": "config",
+   "entity_id": "number.battery_cluster_start_charging_at_export",
+   "entity_registry_enabled_default": true,
+   "key": "start_charge_at",
+   "name": "Start charging at export",
+   "native_unit_of_measurement": "W"
+  },
+  "cluster:reference_cluster_start_discharge_at": {
+   "device_class": "power",
+   "entity_category": "config",
+   "entity_id": "number.battery_cluster_start_discharging_at_import",
+   "entity_registry_enabled_default": true,
+   "key": "start_discharge_at",
+   "name": "Start discharging at import",
+   "native_unit_of_measurement": "W"
+  },
+  "cluster:reference_cluster_stop_after": {
+   "entity_category": "config",
+   "entity_id": "number.battery_cluster_stop_after",
+   "entity_registry_enabled_default": true,
+   "key": "stop_after",
+   "name": "Stop after",
+   "native_unit_of_measurement": "s"
+  },
+  "cluster:reference_cluster_stop_charge_below": {
+   "device_class": "power",
+   "entity_category": "config",
+   "entity_id": "number.battery_cluster_stop_charging_below",
+   "entity_registry_enabled_default": true,
+   "key": "stop_charge_below",
+   "name": "Stop charging below",
+   "native_unit_of_measurement": "W"
+  },
+  "cluster:reference_cluster_stop_discharge_below": {
+   "device_class": "power",
+   "entity_category": "config",
+   "entity_id": "number.battery_cluster_stop_discharging_below",
+   "entity_registry_enabled_default": true,
+   "key": "stop_discharge_below",
+   "name": "Stop discharging below",
+   "native_unit_of_measurement": "W"
+  },
+  "cluster:reference_cluster_trace_recording": {
+   "entity_category": "diagnostic",
+   "entity_id": "switch.battery_cluster_trace_recording",
+   "entity_registry_enabled_default": true,
+   "key": "trace_recording",
+   "name": "Trace recording"
+  },
+  "virtual:reference_cluster_charge_buffer": {
+   "device_class": "power",
+   "entity_category": "config",
+   "entity_id": "number.virtual_cluster_charge_buffer",
+   "entity_registry_enabled_default": true,
+   "key": "charge_buffer",
+   "name": "Charge buffer",
+   "native_unit_of_measurement": "W"
+  },
+  "virtual:reference_cluster_clones": {
+   "entity_id": "number.virtual_cluster_copies",
+   "entity_registry_enabled_default": true,
+   "key": "clones",
+   "name": "Copies"
+  },
+  "virtual:reference_cluster_cluster_status": {
+   "device_class": "enum",
+   "entity_id": "sensor.virtual_cluster_status",
+   "entity_registry_enabled_default": true,
+   "key": "cluster_status",
+   "name": "Status",
+   "translation_key": "cluster_status"
+  },
+  "virtual:reference_cluster_concentrate_below": {
+   "device_class": "power",
+   "entity_id": "number.virtual_cluster_concentrate_below",
+   "entity_registry_enabled_default": true,
+   "key": "concentrate_below",
+   "name": "Concentrate below",
+   "native_unit_of_measurement": "W"
+  },
+  "virtual:reference_cluster_control_cost": {
+   "entity_id": "sensor.virtual_cluster_control_cost",
+   "entity_registry_enabled_default": true,
+   "key": "control_cost",
+   "name": "Control cost",
+   "state_class": "measurement"
+  },
+  "virtual:reference_cluster_discharge_buffer": {
+   "device_class": "power",
+   "entity_category": "config",
+   "entity_id": "number.virtual_cluster_discharge_buffer",
+   "entity_registry_enabled_default": true,
+   "key": "discharge_buffer",
+   "name": "Discharge buffer",
+   "native_unit_of_measurement": "W"
+  },
+  "virtual:reference_cluster_group_power": {
+   "device_class": "power",
+   "entity_id": "sensor.virtual_cluster_battery_power",
+   "entity_registry_enabled_default": true,
+   "key": "group_power",
+   "name": "Battery power",
+   "native_unit_of_measurement": "W",
+   "state_class": "measurement"
+  },
+  "virtual:reference_cluster_group_state_of_charge": {
+   "device_class": "battery",
+   "entity_id": "sensor.virtual_cluster_state_of_charge",
+   "entity_registry_enabled_default": true,
+   "key": "group_state_of_charge",
+   "name": "State of charge",
+   "native_unit_of_measurement": "%",
+   "state_class": "measurement"
+  },
+  "virtual:reference_cluster_keep_ready": {
+   "entity_category": "config",
+   "entity_id": "switch.virtual_cluster_keep_converter_ready",
+   "entity_registry_enabled_default": true,
+   "key": "keep_ready",
+   "name": "Keep converter ready"
+  },
+  "virtual:reference_cluster_load_factor": {
+   "entity_id": "number.virtual_cluster_load_factor",
+   "entity_registry_enabled_default": true,
+   "key": "load_factor",
+   "name": "Load factor"
+  },
+  "virtual:reference_cluster_max_share_clone_1": {
+   "entity_id": "number.virtual_copy_1_max_share",
+   "entity_registry_enabled_default": true,
+   "key": "max_share_clone_1",
+   "name": "Max share",
+   "native_unit_of_measurement": "W",
+   "translation_key": "copy_max_share"
+  },
+  "virtual:reference_cluster_max_share_clone_2": {
+   "entity_id": "number.virtual_copy_2_max_share",
+   "entity_registry_enabled_default": true,
+   "key": "max_share_clone_2",
+   "name": "Max share",
+   "native_unit_of_measurement": "W",
+   "translation_key": "copy_max_share"
+  },
+  "virtual:reference_cluster_max_share_clone_3": {
+   "entity_id": "number.virtual_copy_3_max_share",
+   "entity_registry_enabled_default": true,
+   "key": "max_share_clone_3",
+   "name": "Max share",
+   "native_unit_of_measurement": "W",
+   "translation_key": "copy_max_share"
+  },
+  "virtual:reference_cluster_members": {
+   "entity_id": "sensor.virtual_cluster_batteries_taking_part",
+   "entity_registry_enabled_default": true,
+   "key": "members",
+   "name": "Batteries taking part",
+   "state_class": "measurement"
+  },
+  "virtual:reference_cluster_operation_mode": {
+   "entity_id": "select.virtual_cluster_operation_mode",
+   "entity_registry_enabled_default": true,
+   "key": "operation_mode",
+   "name": "Operation mode"
+  },
+  "virtual:reference_cluster_raise_after": {
+   "entity_category": "config",
+   "entity_id": "number.virtual_cluster_raise_after",
+   "entity_registry_enabled_default": true,
+   "key": "raise_after",
+   "name": "Raise after",
+   "native_unit_of_measurement": "s"
+  },
+  "virtual:reference_cluster_rebuild_dashboard": {
+   "entity_category": "config",
+   "entity_id": "button.virtual_cluster_rebuild_dashboard",
+   "entity_registry_enabled_default": true,
+   "key": "rebuild_dashboard",
+   "name": "Rebuild dashboard"
+  },
+  "virtual:reference_cluster_redistribute_every": {
+   "entity_category": "config",
+   "entity_id": "number.virtual_cluster_redistribute_every",
+   "entity_registry_enabled_default": true,
+   "key": "redistribute_every",
+   "name": "Redistribute every",
+   "native_unit_of_measurement": "s"
+  },
+  "virtual:reference_cluster_reset": {
+   "entity_id": "button.virtual_cluster_reset",
+   "entity_registry_enabled_default": true,
+   "key": "reset",
+   "name": "Reset"
+  },
+  "virtual:reference_cluster_response_offset_1": {
+   "entity_id": "number.virtual_copy_1_extra_response_time",
+   "entity_registry_enabled_default": true,
+   "key": "response_offset_1",
+   "name": "Extra response time",
+   "native_unit_of_measurement": "s",
+   "translation_key": "copy_response_offset"
+  },
+  "virtual:reference_cluster_response_offset_2": {
+   "entity_id": "number.virtual_copy_2_extra_response_time",
+   "entity_registry_enabled_default": true,
+   "key": "response_offset_2",
+   "name": "Extra response time",
+   "native_unit_of_measurement": "s",
+   "translation_key": "copy_response_offset"
+  },
+  "virtual:reference_cluster_response_offset_3": {
+   "entity_id": "number.virtual_copy_3_extra_response_time",
+   "entity_registry_enabled_default": true,
+   "key": "response_offset_3",
+   "name": "Extra response time",
+   "native_unit_of_measurement": "s",
+   "translation_key": "copy_response_offset"
+  },
+  "virtual:reference_cluster_soc_balance": {
+   "entity_category": "config",
+   "entity_id": "number.virtual_cluster_soc_balance",
+   "entity_registry_enabled_default": true,
+   "key": "soc_balance",
+   "name": "SoC balance",
+   "native_unit_of_measurement": "%"
+  },
+  "virtual:reference_cluster_soc_offset_1": {
+   "entity_id": "number.virtual_copy_1_soc_offset",
+   "entity_registry_enabled_default": true,
+   "key": "soc_offset_1",
+   "name": "SoC offset",
+   "native_unit_of_measurement": "%",
+   "translation_key": "copy_soc_offset"
+  },
+  "virtual:reference_cluster_soc_offset_2": {
+   "entity_id": "number.virtual_copy_2_soc_offset",
+   "entity_registry_enabled_default": true,
+   "key": "soc_offset_2",
+   "name": "SoC offset",
+   "native_unit_of_measurement": "%",
+   "translation_key": "copy_soc_offset"
+  },
+  "virtual:reference_cluster_soc_offset_3": {
+   "entity_id": "number.virtual_copy_3_soc_offset",
+   "entity_registry_enabled_default": true,
+   "key": "soc_offset_3",
+   "name": "SoC offset",
+   "native_unit_of_measurement": "%",
+   "translation_key": "copy_soc_offset"
+  },
+  "virtual:reference_cluster_soc_protection": {
+   "entity_category": "config",
+   "entity_id": "select.virtual_cluster_soc_protection",
+   "entity_registry_enabled_default": true,
+   "key": "soc_protection",
+   "name": "SOC protection",
+   "translation_key": "soc_protection"
+  },
+  "virtual:reference_cluster_soft_start_above": {
+   "device_class": "power",
+   "entity_category": "config",
+   "entity_id": "number.virtual_cluster_soft_start_above",
+   "entity_registry_enabled_default": true,
+   "key": "soft_start_above",
+   "name": "Soft start above",
+   "native_unit_of_measurement": "W"
+  },
+  "virtual:reference_cluster_soft_start_after": {
+   "entity_category": "config",
+   "entity_id": "number.virtual_cluster_soft_start_after",
+   "entity_registry_enabled_default": true,
+   "key": "soft_start_after",
+   "name": "Soft start after",
+   "native_unit_of_measurement": "s"
+  },
+  "virtual:reference_cluster_start_after": {
+   "entity_category": "config",
+   "entity_id": "number.virtual_cluster_start_after",
+   "entity_registry_enabled_default": true,
+   "key": "start_after",
+   "name": "Start after",
+   "native_unit_of_measurement": "s"
+  },
+  "virtual:reference_cluster_start_charge_at": {
+   "device_class": "power",
+   "entity_category": "config",
+   "entity_id": "number.virtual_cluster_start_charging_at_export",
+   "entity_registry_enabled_default": true,
+   "key": "start_charge_at",
+   "name": "Start charging at export",
+   "native_unit_of_measurement": "W"
+  },
+  "virtual:reference_cluster_start_discharge_at": {
+   "device_class": "power",
+   "entity_category": "config",
+   "entity_id": "number.virtual_cluster_start_discharging_at_import",
+   "entity_registry_enabled_default": true,
+   "key": "start_discharge_at",
+   "name": "Start discharging at import",
+   "native_unit_of_measurement": "W"
+  },
+  "virtual:reference_cluster_stop_after": {
+   "entity_category": "config",
+   "entity_id": "number.virtual_cluster_stop_after",
+   "entity_registry_enabled_default": true,
+   "key": "stop_after",
+   "name": "Stop after",
+   "native_unit_of_measurement": "s"
+  },
+  "virtual:reference_cluster_stop_charge_below": {
+   "device_class": "power",
+   "entity_category": "config",
+   "entity_id": "number.virtual_cluster_stop_charging_below",
+   "entity_registry_enabled_default": true,
+   "key": "stop_charge_below",
+   "name": "Stop charging below",
+   "native_unit_of_measurement": "W"
+  },
+  "virtual:reference_cluster_stop_discharge_below": {
+   "device_class": "power",
+   "entity_category": "config",
+   "entity_id": "number.virtual_cluster_stop_discharging_below",
+   "entity_registry_enabled_default": true,
+   "key": "stop_discharge_below",
+   "name": "Stop discharging below",
+   "native_unit_of_measurement": "W"
+  },
+  "virtual:reference_cluster_trace_recording": {
+   "entity_category": "diagnostic",
+   "entity_id": "switch.virtual_cluster_trace_recording",
+   "entity_registry_enabled_default": true,
+   "key": "trace_recording",
+   "name": "Trace recording"
+  },
+  "virtual:reference_cluster_virtual_p1_house_load": {
+   "device_class": "power",
+   "entity_id": "sensor.virtual_p1_meter_house_load",
+   "entity_registry_enabled_default": true,
+   "key": "virtual_p1_house_load",
+   "name": "House load",
+   "native_unit_of_measurement": "W",
+   "state_class": "measurement"
+  },
+  "virtual:reference_cluster_virtual_p1_power": {
+   "device_class": "power",
+   "entity_id": "sensor.virtual_p1_meter_grid_power",
+   "entity_registry_enabled_default": true,
+   "key": "virtual_p1_power",
+   "name": "Grid power",
+   "native_unit_of_measurement": "W",
+   "state_class": "measurement"
+  },
+  "virtual:reference_cluster_virtual_p1_real_grid": {
+   "device_class": "power",
+   "entity_id": "sensor.virtual_p1_meter_real_grid_power",
+   "entity_registry_enabled_default": true,
+   "key": "virtual_p1_real_grid",
+   "name": "Real grid power",
+   "native_unit_of_measurement": "W",
+   "state_class": "measurement"
+  },
+  "virtual:reference_copy_1_battery_power": {
+   "device_class": "power",
+   "entity_id": "sensor.virtual_copy_1_battery_power",
+   "entity_registry_enabled_default": true,
+   "key": "battery_power",
+   "name": "Battery power",
+   "native_unit_of_measurement": "W",
+   "state_class": "measurement"
+  },
+  "virtual:reference_copy_1_controller_status": {
+   "entity_id": "sensor.virtual_copy_1_controller_status",
+   "entity_registry_enabled_default": true,
+   "key": "controller_status",
+   "name": "Controller status",
+   "translation_key": "controller_status"
+  },
+  "virtual:reference_copy_1_electricLevel": {
+   "device_class": "battery",
+   "entity_id": "sensor.virtual_copy_1_state_of_charge",
+   "entity_registry_enabled_default": true,
+   "key": "electricLevel",
+   "name": "State of charge",
+   "native_unit_of_measurement": "%",
+   "state_class": "measurement"
+  },
+  "virtual:reference_copy_1_inputLimit": {
+   "device_class": "power",
+   "entity_id": "sensor.virtual_copy_1_charge_limit",
+   "entity_registry_enabled_default": true,
+   "key": "inputLimit",
+   "name": "Charge limit",
+   "native_unit_of_measurement": "W",
+   "state_class": "measurement"
+  },
+  "virtual:reference_copy_1_outputLimit": {
+   "device_class": "power",
+   "entity_id": "sensor.virtual_copy_1_discharge_limit",
+   "entity_registry_enabled_default": true,
+   "key": "outputLimit",
+   "name": "Discharge limit",
+   "native_unit_of_measurement": "W",
+   "state_class": "measurement"
+  },
+  "virtual:reference_copy_1_response_time": {
+   "device_class": "duration",
+   "entity_id": "sensor.virtual_copy_1_response_time",
+   "entity_registry_enabled_default": true,
+   "key": "response_time",
+   "name": "Response time",
+   "native_unit_of_measurement": "s",
+   "state_class": "measurement"
+  },
+  "virtual:reference_copy_2_battery_power": {
+   "device_class": "power",
+   "entity_id": "sensor.virtual_copy_2_battery_power",
+   "entity_registry_enabled_default": true,
+   "key": "battery_power",
+   "name": "Battery power",
+   "native_unit_of_measurement": "W",
+   "state_class": "measurement"
+  },
+  "virtual:reference_copy_2_controller_status": {
+   "entity_id": "sensor.virtual_copy_2_controller_status",
+   "entity_registry_enabled_default": true,
+   "key": "controller_status",
+   "name": "Controller status",
+   "translation_key": "controller_status"
+  },
+  "virtual:reference_copy_2_electricLevel": {
+   "device_class": "battery",
+   "entity_id": "sensor.virtual_copy_2_state_of_charge",
+   "entity_registry_enabled_default": true,
+   "key": "electricLevel",
+   "name": "State of charge",
+   "native_unit_of_measurement": "%",
+   "state_class": "measurement"
+  },
+  "virtual:reference_copy_2_inputLimit": {
+   "device_class": "power",
+   "entity_id": "sensor.virtual_copy_2_charge_limit",
+   "entity_registry_enabled_default": true,
+   "key": "inputLimit",
+   "name": "Charge limit",
+   "native_unit_of_measurement": "W",
+   "state_class": "measurement"
+  },
+  "virtual:reference_copy_2_outputLimit": {
+   "device_class": "power",
+   "entity_id": "sensor.virtual_copy_2_discharge_limit",
+   "entity_registry_enabled_default": true,
+   "key": "outputLimit",
+   "name": "Discharge limit",
+   "native_unit_of_measurement": "W",
+   "state_class": "measurement"
+  },
+  "virtual:reference_copy_2_response_time": {
+   "device_class": "duration",
+   "entity_id": "sensor.virtual_copy_2_response_time",
+   "entity_registry_enabled_default": true,
+   "key": "response_time",
+   "name": "Response time",
+   "native_unit_of_measurement": "s",
+   "state_class": "measurement"
+  },
+  "virtual:reference_copy_3_battery_power": {
+   "device_class": "power",
+   "entity_id": "sensor.virtual_copy_3_battery_power",
+   "entity_registry_enabled_default": true,
+   "key": "battery_power",
+   "name": "Battery power",
+   "native_unit_of_measurement": "W",
+   "state_class": "measurement"
+  },
+  "virtual:reference_copy_3_controller_status": {
+   "entity_id": "sensor.virtual_copy_3_controller_status",
+   "entity_registry_enabled_default": true,
+   "key": "controller_status",
+   "name": "Controller status",
+   "translation_key": "controller_status"
+  },
+  "virtual:reference_copy_3_electricLevel": {
+   "device_class": "battery",
+   "entity_id": "sensor.virtual_copy_3_state_of_charge",
+   "entity_registry_enabled_default": true,
+   "key": "electricLevel",
+   "name": "State of charge",
+   "native_unit_of_measurement": "%",
+   "state_class": "measurement"
+  },
+  "virtual:reference_copy_3_inputLimit": {
+   "device_class": "power",
+   "entity_id": "sensor.virtual_copy_3_charge_limit",
+   "entity_registry_enabled_default": true,
+   "key": "inputLimit",
+   "name": "Charge limit",
+   "native_unit_of_measurement": "W",
+   "state_class": "measurement"
+  },
+  "virtual:reference_copy_3_outputLimit": {
+   "device_class": "power",
+   "entity_id": "sensor.virtual_copy_3_discharge_limit",
+   "entity_registry_enabled_default": true,
+   "key": "outputLimit",
+   "name": "Discharge limit",
+   "native_unit_of_measurement": "W",
+   "state_class": "measurement"
+  },
+  "virtual:reference_copy_3_response_time": {
+   "device_class": "duration",
+   "entity_id": "sensor.virtual_copy_3_response_time",
+   "entity_registry_enabled_default": true,
+   "key": "response_time",
+   "name": "Response time",
+   "native_unit_of_measurement": "s",
+   "state_class": "measurement"
+  }
+ }
+}

@@ -30,6 +30,16 @@ the energy still stored at the end worth the median import price ahead. The
 first step of the best path is what price control does now; every quarter
 of an hour it plans again with the actual state of charge.
 
+**With the solar forecast** (v1.10.0, Day plan with solar). Given the
+expected sun per period, the plan counts what the grid does: the house load
+minus the sun, plus what the battery takes or gives. In between it chooses
+from two: rest (standby), or follow the meter (smart_matching), which stores
+a surplus of sun and covers the house up to the battery's power. A sunny
+afternoon then fills the battery in the plan as it does in reality, and the
+plan buys less at night. Without a forecast the plan is the one above:
+replayed, four choices without the sun rest through a sunny afternoon and
+send the surplus to the grid.
+
 Replayed on 30 consecutive days of a real installation (quarter
 prices, measured house load, net metering), selling at full power earned
 EUR 1.58 a day, the same as the home-energy planner that ran there; the two
@@ -62,6 +72,9 @@ PRICE_CONTAINS = (CONTAINS_SPOT_VAT, CONTAINS_SPOT, CONTAINS_IMPORT)
 ACTION_CHARGE = "charge"
 ACTION_DISCHARGE = "discharge"
 ACTION_IDLE = "idle"
+# With the solar forecast (v1.10.0): follow the meter (smart_matching), which
+# stores a solar surplus and covers the house; idle is then standby.
+ACTION_FOLLOW = "follow"
 
 
 
@@ -162,7 +175,9 @@ class Plan:
             if last_end is not None and period.start == last_end and out:
                 out[-1]["end"] = period.end.isoformat()
             else:
-                power = -self.charge_w if action == ACTION_CHARGE else self.discharge_w
+                # Following the meter has no power of its own (v1.10.0).
+                power = (-self.charge_w if action == ACTION_CHARGE
+                         else 0 if action == ACTION_FOLLOW else self.discharge_w)
                 out.append(
                     {"start": period.start.isoformat(), "end": period.end.isoformat(), "power": power}
                 )
@@ -393,13 +408,18 @@ def make_plan(
     wear: float,
     min_margin: float,
     keep_value: float | None = None,
+    sun_kwh: list[float] | None = None,
 ) -> Plan:
     """The best action per period, by dynamic programming over the energy stored.
 
     `periods` are the periods ahead, the first one being the current one.
     `keep_value` is what a kWh still in the cells at the end of the plan is
     worth; None: the median import price ahead after discharge loss and wear.
+    `sun_kwh`, the expected sun per period (AC, kWh), plans with the sun
+    (see make_solar_plan); None plans without it.
     """
+    if sun_kwh is not None:
+        return make_solar_plan(periods, tariff, battery, wear, min_margin, sun_kwh, keep_value)
     n = len(periods)
     spot = [tariff.spot(p.value) for p in periods]
     imp = [tariff.import_price(s) for s in spot]
@@ -477,6 +497,122 @@ def make_plan(
             discharge_kwh.append(0.0)
         x = to
     # What is left over counts at what it is worth to keep.
+    margin += (x - start) * step * keep_value
+    return Plan(
+        periods=periods,
+        actions=actions,
+        charge_kwh=charge_kwh,
+        discharge_kwh=discharge_kwh,
+        import_price=imp,
+        export_value=exp,
+        margin=margin,
+        stored_kwh=start * step,
+        usable_kwh=e_max,
+        charge_w=round(battery.charge_kw * 1000) if battery.grid_charge else 0,
+        discharge_w=round(out_kw * 1000),
+    )
+
+
+def make_solar_plan(
+    periods: list[Period],
+    tariff: Tariff,
+    battery: Battery,
+    wear: float,
+    min_margin: float,
+    sun_kwh: list[float],
+    keep_value: float | None = None,
+) -> Plan:
+    """The day plan with the expected sun (v1.10.0).
+
+    Per period the grid takes the house load minus the sun plus what the
+    battery takes (charging) or minus what it gives (discharging); a kWh from
+    the grid costs the import price, a kWh to the grid earns the export
+    value. Four choices: charge at full power from the grid (the cheap mode),
+    discharge at full power or the house load (the expensive mode), rest, or
+    follow the meter: store what the sun leaves over and cover the rest of
+    the house, within the battery's power. Every kWh out of the cells carries
+    the wear and the minimum margin, as in the plan without the sun; what is
+    left at the end counts at keep_value, as there.
+    """
+    n = len(periods)
+    spot = [tariff.spot(p.value) for p in periods]
+    imp = [tariff.import_price(s) for s in spot]
+    exp = [tariff.export_value(s) for s in spot]
+    eta_c = max(0.01, min(1.0, battery.eta_charge))
+    eta_d = max(0.01, min(1.0, battery.eta_discharge))
+    e_max = max(0.0, battery.usable_kwh)
+    sun = [max(0.0, float(sun_kwh[k])) if k < len(sun_kwh) else 0.0 for k in range(n)]
+    if n == 0 or e_max <= 0:
+        return Plan(periods, [ACTION_IDLE] * n, [0.0] * n, [0.0] * n, imp, exp, 0.0, 0.0, e_max)
+    step = e_max / LEVELS
+    if keep_value is None:
+        keep_value = eta_d * median(imp) - wear
+    hurdle = wear + min_margin
+    house = max(0.0, min(battery.discharge_kw, battery.house_kw))
+    out_kw = battery.discharge_kw if battery.sell else house
+    load = [house * p.hours - sun[k] for k, p in enumerate(periods)]   # AC kWh the grid takes without the battery
+
+    def grid_cost(k: int, net: float) -> float:
+        return imp[k] * net if net > 0 else exp[k] * net
+
+    def move(k: int, x: float, ac: float) -> tuple[float, float]:
+        """Level after `ac` kWh AC into (+) or out of (-) the battery, and the AC that fits."""
+        if ac > 0:
+            room = (LEVELS - x) * step / eta_c
+            ac = min(ac, room)
+            return x + ac * eta_c / step, ac
+        if ac < 0:
+            avail = x * step * eta_d
+            ac = max(ac, -avail)
+            return x + ac / eta_d / step, ac
+        return x, 0.0
+
+    def options(k: int, x: float, after: list[float]) -> list[tuple[float, int, float, float]]:
+        """(value, action, level after, AC) for rest, charge, discharge and follow."""
+        hours = periods[k].hours
+        choices = [(0, 0.0)]
+        if battery.grid_charge and battery.charge_kw > 0:
+            choices.append((1, battery.charge_kw * hours))
+        if out_kw > 0:
+            choices.append((2, -out_kw * hours))
+        follow = max(-battery.discharge_kw * hours, min(battery.charge_kw * hours, -load[k]))
+        choices.append((3, follow))
+        out = []
+        for act, want in choices:
+            to, ac = move(k, x, want)
+            value = -grid_cost(k, load[k] + ac) - hurdle * max(0.0, -ac) / eta_d   # per kWh out of the cells
+            out.append((_at(after, to) + value, act, to, ac))
+        return out
+
+    def pick(choices: list[tuple[float, int, float, float]]) -> tuple[float, int, float, float]:
+        top = max(c[0] for c in choices)
+        # Resting wins a tie; then following the meter; then the rest in order.
+        for act in (0, 3, 1, 2):
+            for c in choices:
+                if c[1] == act and c[0] >= top - TIE:
+                    return c
+        return choices[0]
+
+    tables: list[list[float]] = [[]] * (n + 1)
+    tables[n] = [keep_value * level * step for level in range(LEVELS + 1)]
+    for k in range(n - 1, -1, -1):
+        after = tables[k + 1]
+        tables[k] = [max(c[0] for c in options(k, float(level), after)) for level in range(LEVELS + 1)]
+
+    x = start = min(float(LEVELS), max(0.0, battery.stored_kwh / step))
+    names = {0: ACTION_IDLE, 1: ACTION_CHARGE, 2: ACTION_DISCHARGE, 3: ACTION_FOLLOW}
+    actions: list[str] = []
+    charge_kwh: list[float] = []
+    discharge_kwh: list[float] = []
+    margin = 0.0
+    for k in range(n):
+        _, act, to, ac = pick(options(k, x, tables[k + 1]))
+        actions.append(names[act])
+        charge_kwh.append(max(0.0, ac) if act == 1 else 0.0)
+        discharge_kwh.append(max(0.0, -ac) if act in (2, 3) else 0.0)
+        # What the battery saves against the grid without it, after wear.
+        margin += grid_cost(k, load[k]) - grid_cost(k, load[k] + ac) - wear * max(0.0, -ac) / eta_d
+        x = to
     margin += (x - start) * step * keep_value
     return Plan(
         periods=periods,

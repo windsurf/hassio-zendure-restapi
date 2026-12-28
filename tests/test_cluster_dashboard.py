@@ -90,7 +90,7 @@ def test_tabs_carry_titles_and_numbered_icons():
     views = virtual_views()
     assert [v["title"] for v in views] == ["Cluster", "Virtual copy 1", "Virtual copy 2", "Virtual copy 3"]
     assert [v["icon"] for v in views] == [
-        "mdi:home-battery-outline", "mdi:numeric-1-box-outline", "mdi:numeric-2-box-outline", "mdi:numeric-3-box-outline"]
+        "mdi:home-battery", "mdi:numeric-1-box-outline", "mdi:numeric-2-box-outline", "mdi:numeric-3-box-outline"]
     assert CD.tab_icon(4) == "mdi:numeric-4-box-outline"
 
 
@@ -179,7 +179,7 @@ def test_battery_cluster_member_tab_is_headed_with_its_name():
 def test_cluster_tab_order():
     cluster = virtual_views()[0]
     assert [s["cards"][0]["heading"] for s in cluster["sections"]] == [
-        "Virtual Cluster (simulated)", "Operation mode", "Overview", "Distribution", "Cluster settings"]
+        "Virtual Cluster (simulated)", "Operation mode", "Overview", "Battery and grid", "Distribution"]
     real = CD.cluster_view(group(), [], [], False)
     assert real["sections"][0]["cards"][0]["heading"] == "Cluster"
 
@@ -191,8 +191,11 @@ def test_copy_sliders_are_six_columns_wide():
 
 
 def test_settings_are_sliders():
-    cluster = virtual_views()[0]
-    settings = next(s for s in cluster["sections"] if s["cards"][0].get("heading") == "Cluster settings")
+    # On a tab of their own since v1.10.0, as on a battery.
+    view = CD.settings_view(group())
+    assert [s["cards"][0]["heading"] for s in view["sections"]] == ["Controller settings", "Cluster settings"]
+    assert (view["path"], view["icon"]) == ("settings", "mdi:tune")
+    settings = next(s for s in view["sections"] if s["cards"][0].get("heading") == "Cluster settings")
     numbers = [c for c in settings["cards"][1:] if c["entity"].startswith("number.")]
     styles = {c["entity"]: c["features"][0]["style"] for c in numbers}
     assert "number.virtual_cluster_copies" in styles and "number.virtual_cluster_load_factor" in styles
@@ -251,7 +254,7 @@ def test_integration_version_and_meter_source_on_the_cluster_tab():
     top = real["sections"][0]["cards"]
     version = next(c for c in top if c.get("name") == "Integration")
     assert version["entity"] == g["status"] and version["state_content"] == "integration_version"
-    settings = next(s for s in real["sections"] if s["cards"][0].get("heading") == "Cluster settings")
+    settings = next(s for s in CD.settings_view(g)["sections"] if s["cards"][0].get("heading") == "Cluster settings")
     meter = settings["cards"][1]
     assert meter["entity"] == "select.battery_cluster_meter_source"
     assert meter["features"] == [{"type": "select-options"}] and meter["grid_options"] == {"columns": 12, "rows": 2}
@@ -419,14 +422,15 @@ def test_short_history_draws_raw_samples_with_straight_lines():
     assert all(s["curve"] == "monotoneCubic" and s["statistics"]["period"] == "5minute" for s in day["series"])
 
 
-def test_thirty_days_as_energy_bars_per_battery():
-    view = CD.history_view(group(), MEMBERS, [], False)
-    charged, discharged = history_cards(view)["Last 30 days"]
-    for card, key in ((charged, "charged"), (discharged, "discharged")):
-        assert card["stacked"] is True and card["graph_span"] == "30d"
-        assert [s["entity"] for s in card["series"]] == [m[key] for m in MEMBERS]
-        assert all(s["type"] == "column" and s["statistics"] == {"type": "change", "period": "day", "align": "middle"}
-                   for s in card["series"])
+def test_thirty_days_of_a_battery_cluster_as_on_a_battery():
+    """Power per hour over 30 days, as on a battery and a Virtual cluster: no energy bars."""
+    view = CD.history_view(group(), MEMBERS, [{"entity": "sensor.grid", "name": "Grid"}], False)
+    (card,) = history_cards(view)["Last 30 days"]
+    assert card["graph_span"] == "30d" and "stacked" not in card
+    assert all(s["statistics"]["period"] == "hour" and s.get("type") != "column" for s in card["series"])
+    names = [s["name"] for s in card["series"]]
+    assert names[0] == "Grid" and "SoC cluster" in names
+    assert [n for n in names if n.startswith("SoC ") and n != "SoC cluster"] == ["SoC Battery A", "SoC Battery B"]
 
 
 def test_thirty_days_without_energy_counters_stays_power_per_hour():

@@ -69,6 +69,7 @@ class ZendureMember:
         self.controller.start_check = lambda direction: start_check(self.key, direction)
 
     def leave(self) -> None:
+        self.controller.house_group = None
         self.view.group = None
         self.view.group_name = None
         self.view.role = None
@@ -76,6 +77,27 @@ class ZendureMember:
         self.controller.start_check = None
         self.controller.follow_direction = NONE
         self.controller.follow_limit = 0
+
+    def house_from(self, members: list["ZendureMember"]) -> None:
+        """Measure the house as the cluster sees it (v1.10.0): while this battery
+        takes part, the grid plus every member taking part plus their solar
+        sensors; on its own otherwise. Each member then keeps the same profile:
+        the house's."""
+        def group(_controller: Any) -> tuple[float, list[str]]:
+            if not self.taking_part():
+                return 0.0, []
+            others, solar = 0.0, []
+            for other in members:
+                if other is self or not other.taking_part():
+                    continue
+                c = other.controller
+                data = c.coordinator.data or {}
+                if data and not c._unloaded:
+                    others += float(c._battery_power(data))
+                solar.extend(c.solar_entities)
+            return others, solar
+
+        self.controller.house_group = group
 
     # ── The contract ─────────────────────────────────────────────────────
 

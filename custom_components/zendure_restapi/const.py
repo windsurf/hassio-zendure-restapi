@@ -1,7 +1,7 @@
 """Constants for the Zendure RestAPI integration."""
 
 DOMAIN = "zendure_restapi"
-INTEGRATION_VERSION = "1.9.14"
+INTEGRATION_VERSION = "1.10.0"
 MANUFACTURER = "Zendure"
 
 # ── Config entry keys ────────────────────────────────────────────────────
@@ -38,7 +38,8 @@ CONF_DEVICE_NAME = "device_name"
 
 # ── Defaults ─────────────────────────────────────────────────────────────
 DEFAULT_PORT = 80
-DEFAULT_SCAN_INTERVAL = 10
+DEFAULT_SCAN_INTERVAL = 10       # battery
+DEFAULT_METER_SCAN_INTERVAL = 1  # Zendure P1 meter, Smart Meter 3CT: a new reading about once a second
 MIN_SCAN_INTERVAL = 1
 MAX_SCAN_INTERVAL = 60
 
@@ -499,7 +500,17 @@ DECISION_BANDS = "price_bands"
 DECISION_PLAN = "day_plan"
 DECISION_TARIFF = "fixed_tariff"
 DECISION_BANDS_OLD = "fixed_prices"
-PRICE_DECISIONS = (DECISION_BANDS, DECISION_PLAN, DECISION_TARIFF)
+# The day plan with the solar forecast (v1.10.0): the plan counts the expected
+# sun per period and chooses in between from standby and smart_matching.
+# Without a forecast it plans as the day plan.
+DECISION_PLAN_SOLAR = "day_plan_solar"
+PRICE_DECISIONS = (DECISION_BANDS, DECISION_PLAN, DECISION_PLAN_SOLAR, DECISION_TARIFF)
+PLAN_DECISIONS = (DECISION_PLAN, DECISION_PLAN_SOLAR)
+
+
+def is_plan(decision: object) -> bool:
+    """Whether a Decision plans over the prices ahead: Day plan, with or without solar."""
+    return decision in PLAN_DECISIONS
 
 
 def decision_choice(value: object) -> str:
@@ -527,7 +538,16 @@ OPT_CHARGE_EFFICIENCY = "charge_efficiency"
 OPT_DISCHARGE_EFFICIENCY = "discharge_efficiency"
 # "none" (v1.8.10): no day plan, with the reason as attribute.
 PLAN_NONE = "none"
-PLAN_ACTIONS = ("charge", "discharge", "idle", PLAN_NONE)
+PLAN_ACTIONS = ("charge", "discharge", "idle", "follow", PLAN_NONE)
+# Where Day plan with solar reads the expected sun (v1.10.0): the forecast of
+# Home Assistant's Energy dashboard, the Solcast integration directly when it
+# is installed, or none.
+OPT_SOLAR_FORECAST = "solar_forecast"
+SOLAR_FORECAST_ENERGY = "energy_dashboard"
+SOLAR_FORECAST_SOLCAST = "solcast"
+SOLAR_FORECAST_NONE = "none"
+SOLAR_FORECAST_OPTIONS = (SOLAR_FORECAST_ENERGY, SOLAR_FORECAST_SOLCAST, SOLAR_FORECAST_NONE)
+SOLCAST_DOMAIN = "solcast_solar"
 
 # The three modes per band, filled in once whenever Decision or Net metering
 # is switched (v1.6.1); they can be changed freely until the next switch.
@@ -550,7 +570,7 @@ def price_presets(decision: str, net_metering: bool) -> dict[str, str]:
             OPT_SUNRISE_MODE: MODE_STANDBY if net_metering else MODE_SMART_CHARGE,
             OPT_SUNSET_MODE: MODE_STANDBY if net_metering else MODE_SMART_MATCHING,
         }
-    plan = decision == DECISION_PLAN
+    plan = is_plan(decision)
     return {
         OPT_PRICE_CHEAP_MODE: MODE_QUICK_CHARGE,
         OPT_PRICE_EXPENSIVE_MODE: MODE_QUICK_DISCHARGE if plan else MODE_SMART_DISCHARGE,
@@ -642,6 +662,7 @@ DEFAULTS = {
     # export = spot + 0.02 (no VAT) once net metering has ended; contract
     # bonuses are left out of the plan.
     OPT_PRICE_DECISION: DECISION_BANDS,
+    OPT_SOLAR_FORECAST: SOLAR_FORECAST_ENERGY,
     OPT_PRICE_CONTAINS: "spot_vat",     # the Nord Pool sensor's own default
     OPT_NET_METERING: False,
     OPT_IMPORT_FACTOR: 1.21,
@@ -716,31 +737,6 @@ SOC_REARM_POINTS = 5
 # A charge limit the device sets itself at its lower bound (its own SOC
 # protection, ~27 W measured on a SolarFlow 800 Plus) is left alone up to this.
 DEVICE_SELF_CHARGE_W = 50
-# Solar at the SOC bounds. A battery with its own PV inputs reaches the house
-# only through its output. At the lower bound that output opens once the
-# device reports PV_PASS_MIN_W of solar and lets go only under PV_PASS_STOP_W,
-# so solar that hovers around one value does not switch the output - and the
-# device's relay - on every cloud.
-PV_PASS_MIN_W = 50
-PV_PASS_STOP_W = 20
-# A pack that keeps discharging above PV_PASS_DRAIN_W for PV_PASS_DRAIN_FOR_S
-# means this firmware does not keep the pack out: the pass-through stands down
-# for PV_PASS_DRAIN_HOLD_S. Right after the output opens the device settles,
-# so the pack is not judged for PV_PASS_SETTLE_S.
-PV_PASS_DRAIN_W = 20
-PV_PASS_DRAIN_FOR_S = 20
-PV_PASS_DRAIN_HOLD_S = 300
-PV_PASS_SETTLE_S = 45
-# A running pass-through rides out a gap this long: the device may report no
-# solar and close its output by itself for a few seconds, and resume on its own.
-PV_PASS_GAP_S = 30
-# Between the lower bound and the point where discharging opens again the
-# device serves a demand from the pack, so there the output stays this far
-# under the reported solar: enough for the device's own conversion loss.
-PV_PASS_BAND_MARGIN_W = 30
-# How long a device counts as having solar after it last reported some. At the
-# upper bound a closed output also closes the reading this waits for.
-PV_PASS_SEEN_S = 600
 # Lowest limit a running direction is brought to in one step (v1.7.5).
 # After a short peak the grid shows a large export while the measured battery
 # power still lags the device by a sample; net + battery − buffer then comes
@@ -1022,3 +1018,28 @@ STALE_LIMIT_S = 300
 # leaves standby.
 OPT_STALE_IGNORED = "stale_limit_ignored"
 
+# Solar at the SOC bounds. A battery with its own PV inputs reaches the house
+# only through its output. At the lower bound that output opens once the
+# device reports PV_PASS_MIN_W of solar and lets go only under PV_PASS_STOP_W,
+# so solar that hovers around one value does not switch the output - and the
+# device's relay - on every cloud.
+PV_PASS_MIN_W = 50
+PV_PASS_STOP_W = 20
+# A pack that keeps discharging above PV_PASS_DRAIN_W for PV_PASS_DRAIN_FOR_S
+# means this firmware does not keep the pack out: the pass-through stands down
+# for PV_PASS_DRAIN_HOLD_S. Right after the output opens the device settles,
+# so the pack is not judged for PV_PASS_SETTLE_S.
+PV_PASS_DRAIN_W = 20
+PV_PASS_DRAIN_FOR_S = 20
+PV_PASS_DRAIN_HOLD_S = 300
+PV_PASS_SETTLE_S = 45
+# A running pass-through rides out a gap this long: the device may report no
+# solar and close its output by itself for a few seconds, and resume on its own.
+PV_PASS_GAP_S = 30
+# Between the lower bound and the point where discharging opens again the
+# device serves a demand from the pack, so there the output stays this far
+# under the reported solar: enough for the device's own conversion loss.
+PV_PASS_BAND_MARGIN_W = 30
+# How long a device counts as having solar after it last reported some. At the
+# upper bound a closed output also closes the reading this waits for.
+PV_PASS_SEEN_S = 600

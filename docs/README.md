@@ -1,4 +1,4 @@
-# Documentation
+# Zendure RestAPI – Documentation
 
 The pages that go deeper than the README. The technical reference is [README2.md](../README2.md); every release is in the [changelog](../CHANGELOG.md).
 

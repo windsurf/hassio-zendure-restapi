@@ -39,6 +39,7 @@ from .const import (
     DEFAULTS,
     DEFAULT_EXTERNAL_INTERVAL,
     DEFAULT_EXTERNAL_TYPE,
+    DEFAULT_METER_SCAN_INTERVAL,
     DEFAULT_PORT,
     DEFAULT_SCAN_INTERVAL,
     DEVICE_TYPE_BATTERY,
@@ -293,7 +294,9 @@ class ZendureConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         something for a battery; a meter has no dashboard of its own."""
         result = self._result
         assert result is not None
-        options: dict[str, Any] = {CONF_SCAN_INTERVAL: DEFAULT_SCAN_INTERVAL}
+        options: dict[str, Any] = {
+            CONF_SCAN_INTERVAL: DEFAULT_METER_SCAN_INTERVAL if result.is_meter else DEFAULT_SCAN_INTERVAL
+        }
         if dashboard and not result.is_meter:
             options[OPT_CREATE_DASHBOARD] = True
         elif not result.is_meter:

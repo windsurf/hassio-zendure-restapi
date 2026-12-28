@@ -61,6 +61,7 @@ limits contradict each other, so neither applies.
 from __future__ import annotations
 
 import dataclasses
+import functools
 import logging
 from collections.abc import Mapping
 from typing import Any
@@ -75,6 +76,7 @@ from homeassistant.helpers.event import (
     async_track_state_change_event,
     async_track_time_change,
 )
+from homeassistant.helpers.storage import Store
 from homeassistant.helpers.sun import get_astral_event_date
 from homeassistant.util import dt as dt_util
 
@@ -87,13 +89,15 @@ from .const import (
     OPT_RAISE_AFTER,
     DECISION_BANDS,
     DECISION_BANDS_OLD,
-    DECISION_PLAN,
+    DECISION_PLAN_SOLAR,
     DECISION_TARIFF,
     decision_choice,
+    is_plan,
     DOMAIN,
     MODE_FOLLOW_SOURCE,
     MODE_QUICK_CHARGE,
     MODE_QUICK_DISCHARGE,
+    MODE_SMART_MATCHING,
     MODE_STANDBY,
     OPT_CHARGE_EFFICIENCY,
     OPT_DISCHARGE_EFFICIENCY,
@@ -118,6 +122,7 @@ from .const import (
     OPT_PRICE_ENTITY,
     OPT_PRICE_EXPENSIVE,
     OPT_PRICE_EXPENSIVE_MODE,
+    OPT_SOLAR_FORECAST,
     OPT_SUNRISE_MODE,
     OPT_SUNRISE_OFFSET,
     OPT_SUNSET_MODE,
@@ -139,6 +144,7 @@ from .const import (
 from .dayplan import (
     ACTION_CHARGE,
     ACTION_DISCHARGE,
+    ACTION_FOLLOW,
     Battery,
     Period,
     Plan,
@@ -152,6 +158,7 @@ from .dayplan import (
 from .measure import BatteryMeasure, Prices
 from .registry import pack_model
 from .settings import ZendureSettings
+from .solarforecast import SolarForecast
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -390,6 +397,10 @@ class PriceControl:
         # Decision and Net metering as last seen; None until the first update,
         # so a restart never overwrites the modes.
         self._stand: tuple[str, bool] | None = None
+        # Day plan with solar (v1.10.0): the forecast, and how good it has
+        # been, kept across a restart once that decision is used.
+        self.solar = SolarForecast()
+        self._solar_store: Store | None = None
 
     # ── Life cycle ───────────────────────────────────────────────────────
 
@@ -579,7 +590,7 @@ class PriceControl:
         if options.get(MIGRATED_V161):
             return False
         old = options.pop(OLD_NET_METERING_MODE, MODE_STANDBY)
-        if options.get(OPT_PRICE_DECISION) == DECISION_PLAN:
+        if is_plan(options.get(OPT_PRICE_DECISION)):
             options[OPT_PRICE_CHEAP_MODE] = MODE_QUICK_CHARGE
             options[OPT_PRICE_EXPENSIVE_MODE] = MODE_QUICK_DISCHARGE
         if options.get(OPT_NET_METERING) and old in PRICE_MODE_OPTIONS[OPT_PRICE_BETWEEN_MODE]:
@@ -741,8 +752,9 @@ class PriceControl:
         ]
 
         self._generation += 1
-        if self._settings.get(OPT_PRICE_DECISION) != DECISION_PLAN:
+        if not is_plan(self._settings.get(OPT_PRICE_DECISION)):
             self.plan = None
+            self.solar.off()
             self._apply(
                 decide(
                     self.price,
@@ -810,16 +822,39 @@ class PriceControl:
         self._apply(band)
 
     async def _async_plan(self, generation: int, inputs: tuple) -> None:
-        plan = await self.hass.async_add_executor_job(make_plan, *inputs)
+        sun = None
+        if self._settings.get(OPT_PRICE_DECISION) == DECISION_PLAN_SOLAR:
+            sun = await self._async_sun(inputs[0])
+        else:
+            self.solar.off()
+        plan = await self.hass.async_add_executor_job(functools.partial(make_plan, *inputs, sun_kwh=sun))
         if generation != self._generation:
             return  # overtaken by a newer evaluation
         self.plan = plan
-        self._apply(
-            {
-                ACTION_CHARGE: PRICE_STATUS_CHEAP,
-                ACTION_DISCHARGE: PRICE_STATUS_EXPENSIVE,
-            }.get(plan.action, PRICE_STATUS_BETWEEN),
-        )
+        band = {
+            ACTION_CHARGE: PRICE_STATUS_CHEAP,
+            ACTION_DISCHARGE: PRICE_STATUS_EXPENSIVE,
+        }.get(plan.action, PRICE_STATUS_BETWEEN)
+        mode = None
+        if sun is not None and band == PRICE_STATUS_BETWEEN:
+            # With the sun the plan chooses in between itself (v1.10.0).
+            mode = MODE_SMART_MATCHING if plan.action == ACTION_FOLLOW else MODE_STANDBY
+        self._apply(band, mode)
+
+    async def _async_sun(self, periods: list[Period]) -> list[float] | None:
+        """The expected sun per period for Day plan with solar, or None (v1.10.0)."""
+        if self._solar_store is None:
+            self._solar_store = Store(self.hass, 1, f"{DOMAIN}.solar_forecast.{self._entry.entry_id}")
+            try:
+                self.solar.accuracy.load(await self._solar_store.async_load())
+            except Exception as err:  # noqa: BLE001 - a fresh start is fine
+                _LOGGER.debug("Solar forecast accuracy not loaded: %s", err)
+        await self.solar.async_update(self.hass, str(self._settings.get(OPT_SOLAR_FORECAST)))
+        try:
+            self._solar_store.async_delay_save(self.solar.accuracy.to_dict, 600)
+        except Exception as err:  # noqa: BLE001
+            _LOGGER.debug("Solar forecast accuracy not saved: %s", err)
+        return self.solar.for_periods([(p.start, p.end) for p in periods])
 
     def _release(self) -> None:
         """Switched off: a Virtual cluster follows the real battery again (v1.8.0).
@@ -869,12 +904,13 @@ class PriceControl:
         ]
 
     @callback
-    def _apply(self, band: str) -> None:
+    def _apply(self, band: str, mode: str | None = None) -> None:
         """The mode for a band, written when price control is on and it changed.
 
         Both ways of deciding take the mode chosen for each band: the cheap
         price mode, the expensive price mode, and the in-between mode for
-        everything else, including no price or no plan.
+        everything else, including no price or no plan. Day plan with solar
+        chooses the mode in between itself (`mode`, v1.10.0).
         """
         mode_key = {
             PRICE_STATUS_CHEAP: OPT_PRICE_CHEAP_MODE,
@@ -882,7 +918,7 @@ class PriceControl:
             PRICE_STATUS_SUN_UP: OPT_SUNRISE_MODE,
             PRICE_STATUS_SUN_DOWN: OPT_SUNSET_MODE,
         }.get(band, OPT_PRICE_BETWEEN_MODE)
-        self.target = str(self._settings.get(mode_key))
+        self.target = mode or str(self._settings.get(mode_key))
 
         if not self._enabled:
             self.status = PRICE_STATUS_OFF
@@ -937,6 +973,8 @@ class PriceControl:
                 self._held[-1].end.isoformat() if self.prices_held and self._held else None
             ),
         }
+        if self._settings.get(OPT_PRICE_DECISION) == DECISION_PLAN_SOLAR:
+            attributes["solar_forecast"] = self.solar.status
         if self._settings.get(OPT_PRICE_DECISION) == DECISION_TARIFF:
             # Fixed tariff (v1.8.2): the day window, and from the two prices
             # the lowest charging power at which storing beats exporting.
@@ -969,6 +1007,8 @@ class PriceControl:
         return {
             "charge_periods": plan.ranges(ACTION_CHARGE),
             "discharge_periods": plan.ranges(ACTION_DISCHARGE),
+            # Day plan with solar (v1.10.0): when it follows the meter.
+            "follow_periods": plan.ranges(ACTION_FOLLOW),
             "next_change": change.isoformat() if change else None,
             "charge_kwh": round(sum(plan.charge_kwh), 2),
             "discharge_kwh": round(sum(plan.discharge_kwh), 2),

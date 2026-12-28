@@ -1,7 +1,8 @@
 """The Zendure RestAPI dashboard: created on request, never overwritten.
 
-The template is templates/dashboard_zendure_restapi.json — three views,
-Zendure RestAPI, Price Control and History — inside the integration, because
+The template is templates/dashboard_zendure_restapi.json — seven views since
+v1.10.0: Battery, Economics, Price Control, History, Profiling, Settings and
+Device — inside the integration, because
 HACS installs only this folder. dashboard/zendure_restapi.yaml in the
 repository is generated from it by scripts/build_dashboard_yaml.py for the
 reference devices (v1.8.2); a test keeps the two the same. Before
@@ -248,6 +249,9 @@ def build_config(
                 section["cards"] = cards
                 sections.append(section)
         view["sections"] = sections
+    # A tab left without a section goes too (v1.10.0): the dashboard has
+    # seven tabs, and what a device lacks should not leave an empty one.
+    config["views"] = [v for v in config.get("views", []) if v.get("sections") or "cards" in v]
     return config
 
 

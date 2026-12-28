@@ -1,6 +1,6 @@
-# Low demand, short peaks and hunting
+# Zendure RestAPI – Low demand, short peaks and hunting
 
-How the integration decides when a battery stops and starts at low demand, why it waits on both sides, how it avoids hunting after short peaks, why it runs two control loops instead of one, and where the conversion loss is taken into account. Measured on a SolarFlow 3000 Mix AC+; the reference is [README2](controller.md#stopping-at-low-demand).
+How the integration decides when a battery stops and starts at low demand, why it waits on both sides, how it avoids hunting after short peaks, why it runs two control loops instead of one, and where the conversion loss is taken into account. Measured on a SolarFlow 3000 Mix AC+; the reference is [How the controller works](controller.md#stopping-at-low-demand).
 
 ## Contents
 
@@ -13,6 +13,7 @@ How the integration decides when a battery stops and starts at low demand, why i
 - [Why 50 W both ways](#why-50-w-both-ways)
 - [Two loops instead of one](#two-loops-instead-of-one)
 - [Short peaks and hunting](#short-peaks-and-hunting)
+- [A peak on a running battery](#a-peak-on-a-running-battery)
 - [Not flooding the battery](#not-flooding-the-battery)
 
 ---
@@ -67,7 +68,7 @@ Since v1.9.5 the timers above guard only a cold start. While a smart mode steers
 
 The two directions then behave as the costs ask. A surplus is taken at once: charging goes up from the floor on the next trim step. A peak is left to the grid: discharging goes up only after `Raise after`, so a 10-second tap or the pulse of an oven gets no battery energy and leaves no export behind when it ends. An oven that pulses for half an hour under a cloudy sky no longer starts and stops the battery ten times; it turns at the floor instead, with the relay closed.
 
-The price is the floor itself: some 20 to 45 W of conversion loss while nothing else is asked, which is why the relay still opens when the battery is full or empty and when the Operation mode changes. With *Keep converter ready* off, the stop rule and the timers work as described above.
+The price is the floor itself: some 20 to 45 W of conversion loss while nothing else is asked, which is why the relay still opens when the battery is full or empty and when a mode sets both limits to 0. With *Keep converter ready* off, the stop rule and the timers work as described above.
 
 ---
 

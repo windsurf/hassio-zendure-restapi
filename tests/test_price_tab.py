@@ -40,11 +40,16 @@ def test_the_day_plan_cards_join_the_price_control_section_on_one_row():
     assert [(c.get("entity"), c.get("grid_options", {}).get("columns", 6)) for c in block["cards"][1:]] == [
         ("switch.price_control", 6), ("sensor.price_control_status", 6), ("select.price_control_decision", 12),
         ("switch.price_control_net_metering", 12), ("sensor.price_control_plan", 6),
-        ("sensor.price_control_expected_margin", 6)]
+        ("sensor.price_control_expected_margin", 6), ("sensor.price_control_solar_forecast", 6),
+        ("select.price_control_solar_forecast_source", 6)]
     assert "visibility" not in block and "visibility" not in block["cards"][1]
-    only_plan = [{"condition": "state", "entity": DEC, "state": "day_plan"}]
+    only_plan = [{"condition": "state", "entity": DEC, "state": ["day_plan", "day_plan_solar"]}]
     for entity in ("sensor.price_control_plan", "sensor.price_control_expected_margin"):
         assert card(block, entity)["visibility"] == only_plan
+    # The solar forecast only with Day plan with solar.
+    only_solar = [{"condition": "state", "entity": DEC, "state": "day_plan_solar"}]
+    for entity in ("sensor.price_control_solar_forecast", "select.price_control_solar_forecast_source"):
+        assert card(block, entity)["visibility"] == only_solar
     # No badges of the day plan left: the heading keeps the status and the mode.
     assert [b["entity"] for b in block["cards"][0]["badges"]] == [
         "sensor.price_control_status", "select.zendure_solarflow_3000_mix_ac_operation_mode"]
@@ -75,14 +80,14 @@ def test_each_decision_shows_its_own_cards():
     assert card(losses, "sensor.price_control_electricity_price")["visibility"] == [
         {"condition": "state", "entity": DEC, "state_not": "fixed_tariff"}]
     for entity in ("number.price_control_minimum_margin", "number.price_control_expected_house_load"):
-        assert card(losses, entity)["visibility"] == [{"condition": "state", "entity": DEC, "state": "day_plan"}]
+        assert card(losses, entity)["visibility"] == [{"condition": "state", "entity": DEC, "state": ["day_plan", "day_plan_solar"]}]
 
 
 def test_the_plan_text_only_with_the_day_plan_and_without_the_old_name():
     view = price_tab()
     text = next(c for s in view["sections"] for c in s["cards"]
                 if c.get("type") == "markdown" and "sensor.price_control_plan" in c.get("content", ""))
-    assert text["visibility"] == [{"condition": "state", "entity": DEC, "state": "day_plan"}]
+    assert text["visibility"] == [{"condition": "state", "entity": DEC, "state": ["day_plan", "day_plan_solar"]}]
     assert "Fixed prices" not in text["content"] and "No day plan yet" in text["content"]
 
 
