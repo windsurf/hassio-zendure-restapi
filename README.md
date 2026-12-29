@@ -192,6 +192,7 @@ Everything this page leaves out is in **[README2.md – Technical reference](./R
 - [Device support](./README2.md#device-support) — what differs between models, and why solar panels on the device are experimental
 - [How the controller works](docs/controller.md) — the two loops, the bookkeeping, the safeguards, solar at the SOC bounds
 - [Price control](./docs/price_control.md) — the day plan, the modes per band, the tariff and the price sources
+- [Economics](./docs/economics.md) — what the battery moved and what it was worth
 - [External meters](./README2.md#an-external-p1-meter) — HomeWizard, YouLess, EcoTracker, Shelly Pro 3EM, Zendure 3CT
 - [Languages](./README2.md#languages) — eleven, corrections welcome
 - [Supported entities](./README2.md#supported-entities) and [The Energy dashboard](./README2.md#the-energy-dashboard) — every entity per category, and how the kilowatt-hours are counted
@@ -205,7 +206,9 @@ Everything this page leaves out is in **[README2.md – Technical reference](./R
 
 **The 1.10 series** is about **use**: what you see, set and understand. It builds on how the battery is controlled in the 1.9 series and leaves that as it is: a version that changes how the battery is controlled changes one rule and is replayed on recorded days before release. New are a dashboard in tabs, in a fixed order and with the icons of its entities; a day plan that takes the sun into account and a house load that includes every source; economics figures for a battery, a battery cluster and a Virtual cluster, with the result per day, week and month and plan and result side by side on the *Price Control* tab; each pack as a device of its own; and both meters in one section on the *Device* tab.
 
-**Latest release – v1.10.0:** Use: the dashboard in tabs, a day plan with solar, the whole house load. The battery dashboard in seven tabs, *Day plan with solar* as a fourth Price Control decision, and a house load that includes solar power from outside the battery.
+**Latest release – v1.10.1:** Economics: what the battery moved and what it was worth. Every battery shows what it charged from the grid and from solar, what went to the house and to the grid, and what that was worth.
+
+- **v1.10.0:** Use: the dashboard in tabs, a day plan with solar, the whole house load. The battery dashboard in seven tabs, *Day plan with solar* as a fourth Price Control decision, and a house load that includes solar power from outside the battery.
 
 <a id="more"></a>
 

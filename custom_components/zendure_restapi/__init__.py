@@ -152,6 +152,8 @@ PLATFORMS: list[Platform] = [
     Platform.NUMBER,
     Platform.SELECT,
     Platform.SWITCH,
+    # Reset economics on a battery (v1.10.1).
+    Platform.BUTTON,
 ]
 
 # An external meter entry has no switches, selects or numbers of its own.

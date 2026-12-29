@@ -497,6 +497,8 @@ class ZendureController(TrimMixin, ProtectionMixin, LowDemandMixin):
         self.solar_entities: list[str] = []
         self.house_group: Any = None
         self.measure.house_extra = self._house_extra
+        # The books without a Price Control (v1.10.1): Cost price both ways.
+        self.measure.cost_price = lambda: max(0.0, float(self.settings.get_float(OPT_COST_PRICE)))
         self._standby_alert = False
 
     # ── Wiring ───────────────────────────────────────────────────────────

@@ -24,14 +24,17 @@ from typing import Any
 from homeassistant.components.button import ButtonEntity, ButtonEntityDescription
 from homeassistant.components.number import NumberEntityDescription, NumberMode
 from homeassistant.components.select import SelectEntityDescription
+import time
+
 from homeassistant.components.sensor import (
+    RestoreSensor,
     SensorDeviceClass,
     SensorEntity,
     SensorEntityDescription,
     SensorStateClass,
 )
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.const import PERCENTAGE, EntityCategory, Platform, UnitOfPower, UnitOfTime
+from homeassistant.const import PERCENTAGE, EntityCategory, Platform, UnitOfEnergy, UnitOfPower, UnitOfTime
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.device_registry import DeviceInfo
 
@@ -53,6 +56,7 @@ from ..const import (
     VIRTUAL_MODEL,
     VIRTUAL_MODES,
 )
+from ..energy import WriteGate
 from ..cluster_entities import (
     CLUSTER_NUMBERS,
     CONTROL_COST_DESCRIPTION,
@@ -73,6 +77,7 @@ from ..cluster_entities import (
     ClusterSwitch,
     ClusterTraceSwitch,
     ClusterValue,
+    book_sensors,
 )
 from .cluster import Clone, VirtualCluster
 
@@ -131,10 +136,22 @@ VIRTUAL_P1_DESCRIPTIONS = (
     (SensorEntityDescription(key="virtual_p1_power", name="Grid power", icon="mdi:transmission-tower", **_W), "power"),
     (SensorEntityDescription(key="virtual_p1_house_load", name="House load", icon="mdi:home-lightning-bolt", **_W), "house"),
     (SensorEntityDescription(
-        key="virtual_p1_real_grid", name="Real grid power", icon="mdi:transmission-tower-import", **_W,
+        key="virtual_p1_real_grid", name="Real grid power", icon="mdi:transmission-tower", **_W,
     ), "real_grid"),
 )
 RESET_DESCRIPTION = ButtonEntityDescription(key="reset", name="Reset", icon="mdi:restart")
+# The books of the cluster start afresh (v1.10.1), as Reset economics on a battery.
+RESET_ECONOMICS_DESCRIPTION = ButtonEntityDescription(
+    key="reset_economics", name="Reset economics", icon="mdi:cash-refund")
+# What a cluster would have taken from and given to the grid (v1.10.1).
+_KWH = dict(native_unit_of_measurement=UnitOfEnergy.KILO_WATT_HOUR, device_class=SensorDeviceClass.ENERGY,
+            state_class=SensorStateClass.TOTAL_INCREASING, suggested_display_precision=2)
+VIRTUAL_P1_ENERGY = (
+    (SensorEntityDescription(key="virtual_p1_energy_imported", name="Energy imported",
+                             icon="mdi:transmission-tower-export", **_KWH), "imported"),
+    (SensorEntityDescription(key="virtual_p1_energy_exported", name="Energy exported",
+                             icon="mdi:transmission-tower-import", **_KWH), "exported"),
+)
 
 LIMIT_DESCRIPTIONS = (
     SensorEntityDescription(
@@ -201,7 +218,8 @@ def virtual_entities(platform: Platform, hass: HomeAssistant, entry: ConfigEntry
                     copies.append(cls(entry, vc, description, vc.settings, key))
                 _on_copy(copies[-1], clone)
     elif platform == Platform.BUTTON:
-        entities = [ResetButton(entry, vc, RESET_DESCRIPTION), RebuildButton(entry, vc, REBUILD_DESCRIPTION)]
+        entities = [ResetButton(entry, vc, RESET_DESCRIPTION), RebuildButton(entry, vc, REBUILD_DESCRIPTION),
+                    ResetEconomicsButton(entry, vc, RESET_ECONOMICS_DESCRIPTION)]
     elif platform == Platform.SWITCH:
         entities = [
             ClusterTraceSwitch(entry, vc, TRACE_DESCRIPTION, vc.cluster.trace),
@@ -218,8 +236,11 @@ def virtual_entities(platform: Platform, hass: HomeAssistant, entry: ConfigEntry
                 entry, vc, MEMBERS_DESCRIPTION, lambda f: sum(1 for r in f.readings if r.available),
                 {"configured": lambda f: len(f.members)},
             ),
+            # v1.10.1: the books of the cluster, against its virtual P1.
+            *book_sensors(entry, vc),
         ]
         p1 = [VirtualP1Sensor(entry, vc, d, field) for d, field in VIRTUAL_P1_DESCRIPTIONS]
+        p1 += [VirtualP1Energy(entry, vc, d, field) for d, field in VIRTUAL_P1_ENERGY]
         entities += _clone_sensors(vc)
     for entity in entities:
         if isinstance(entity, ClusterEntity):
@@ -377,6 +398,48 @@ class VirtualP1Sensor(ClusterEntity, SensorEntity):
         return True
 
 
+class VirtualP1Energy(VirtualP1Sensor, RestoreSensor):
+    """kWh imported or exported at the virtual P1 (v1.10.1): what a cluster would
+    have taken from and given to the grid, next to the real meter's counters.
+    Kept across a restart; Reset of the Virtual cluster does not clear it."""
+
+    _base = 0.0
+    _gate: Any = None
+
+    async def async_added_to_hass(self) -> None:
+        await super().async_added_to_hass()
+        last = await self.async_get_last_sensor_data()
+        try:
+            self._base = float(last.native_value) if last is not None and last.native_value is not None else 0.0
+        except (TypeError, ValueError):
+            self._base = 0.0
+        self._gate = WriteGate(0.01, 60)
+
+    @property
+    def available(self) -> bool:
+        return self._cluster.meter is not None
+
+    @property
+    def native_value(self) -> float | None:
+        meter = self._cluster.meter
+        if meter is None:
+            return None
+        return round(max(0.0, self._base + meter.energy.get(self._field, 0.0)), 3)
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any] | None:
+        return None
+
+    def _due(self) -> bool:
+        if self._gate is None:
+            return True
+        value, now = self.native_value, time.monotonic()
+        if self._gate.due(value, value is not None, now):
+            self._gate.mark(value, value is not None, now)
+            return True
+        return False
+
+
 class ResetButton(ClusterEntity, ButtonEntity):
     """Every clone back to the start; the twin on the real state of charge."""
 
@@ -384,6 +447,15 @@ class ResetButton(ClusterEntity, ButtonEntity):
 
     async def async_press(self) -> None:
         await self._cluster.async_reset()
+
+
+class ResetEconomicsButton(ClusterEntity, ButtonEntity):
+    """The books of the cluster start afresh (v1.10.1)."""
+
+    _attr_entity_category = EntityCategory.CONFIG
+
+    async def async_press(self) -> None:
+        await self._cluster.async_reset_books()
 
 
 # ── Entity ids of v1.7.1/v1.7.2 ─────────────────────────────────────

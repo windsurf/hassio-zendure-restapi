@@ -325,7 +325,7 @@
           "charging": "Lädt",
           "discharging": "Entlädt"
         },
-        "name": "Pack {index} Zustand"
+        "name": "Zustand"
       },
       "ac_state": {
         "state": {
@@ -569,43 +569,43 @@
         "name": "Ladeleistung Akku"
       },
       "pack_batcur": {
-        "name": "Pack {index} Strom"
+        "name": "Strom"
       },
       "pack_input_power": {
         "name": "Entladeleistung Akku"
       },
       "pack_max_temp": {
-        "name": "Pack {index} Temperatur"
+        "name": "Temperatur"
       },
       "pack_max_vol": {
-        "name": "Pack {index} Max. Zellspannung"
+        "name": "Max. Zellspannung"
       },
       "pack_min_vol": {
-        "name": "Pack {index} Min. Zellspannung"
+        "name": "Min. Zellspannung"
       },
       "pack_model": {
-        "name": "Pack {index} Modell"
+        "name": "Modell"
       },
       "pack_num": {
         "name": "Anzahl Packs"
       },
       "pack_pack_type": {
-        "name": "Pack {index} Typ"
+        "name": "Typ"
       },
       "pack_power": {
-        "name": "Pack {index} Leistung"
+        "name": "Leistung"
       },
       "pack_sn": {
-        "name": "Pack {index} Seriennummer"
+        "name": "Seriennummer"
       },
       "pack_soc_level": {
-        "name": "Pack {index} Ladezustand"
+        "name": "Ladezustand"
       },
       "pack_soft_version": {
-        "name": "Pack {index} Firmware-Version"
+        "name": "Firmware-Version"
       },
       "pack_total_vol": {
-        "name": "Pack {index} Spannung"
+        "name": "Spannung"
       },
       "phase_switch": {
         "name": "Phasenumschaltung"
@@ -758,6 +758,99 @@
       },
       "solar_forecast": {
         "name": "Solarprognose"
+      },
+      "group_energy_charged": {
+        "name": "Energie geladen"
+      },
+      "group_energy_discharged": {
+        "name": "Energie entladen"
+      },
+      "group_relay_switches": {
+        "name": "Relaisschaltungen"
+      },
+      "group_lost_writes": {
+        "name": "Verlorene Schreibbefehle"
+      },
+      "group_remaining_discharge_time": {
+        "name": "Verbleibende Entladezeit"
+      },
+      "virtual_p1_energy_imported": {
+        "name": "Energie bezogen"
+      },
+      "virtual_p1_energy_exported": {
+        "name": "Energie eingespeist"
+      },
+      "grid_to_battery": {
+        "name": "Netz zur Batterie"
+      },
+      "pv_to_battery": {
+        "name": "PV zur Batterie"
+      },
+      "battery_to_home": {
+        "name": "Batterie zum Haus"
+      },
+      "battery_to_grid": {
+        "name": "Batterie ins Netz"
+      },
+      "grid_export": {
+        "name": "Netzeinspeisung"
+      },
+      "grid_while_empty": {
+        "name": "Netz bei leerer Batterie"
+      },
+      "battery_benefit": {
+        "name": "Batterienutzen"
+      },
+      "battery_benefit_total": {
+        "name": "Batterienutzen seit Beginn"
+      },
+      "grid_charging_cost": {
+        "name": "Kosten Netzladung"
+      },
+      "pv_opportunity_cost": {
+        "name": "PV-Opportunitätskosten"
+      },
+      "avoided_grid_cost": {
+        "name": "Vermiedene Netzkosten"
+      },
+      "feed_in_revenue": {
+        "name": "Einspeiseerlös"
+      },
+      "economic_efficiency": {
+        "name": "Wirtschaftliche Effizienz"
+      },
+      "stored_energy_cost": {
+        "name": "Kosten gespeicherter Energie"
+      },
+      "discharge_value": {
+        "name": "Entladewert"
+      },
+      "group_remaining_charge_time": {
+        "name": "Verbleibende Ladezeit"
+      },
+      "group_grid_to_battery": {
+        "name": "Netz zur Batterie"
+      },
+      "group_pv_to_battery": {
+        "name": "PV zur Batterie"
+      },
+      "group_battery_to_home": {
+        "name": "Batterie zum Haus"
+      },
+      "group_battery_to_grid": {
+        "name": "Batterie ins Netz"
+      },
+      "group_battery_benefit": {
+        "name": "Batterienutzen"
+      },
+      "group_battery_benefit_total": {
+        "name": "Batterienutzen seit Beginn"
+      },
+      "group_economic_efficiency": {
+        "name": "Wirtschaftliche Effizienz"
+      },
+      "group_stored_energy_cost": {
+        "name": "Kosten gespeicherter Energie"
       }
     },
     "binary_sensor": {
@@ -786,7 +879,7 @@
         "name": "Leuchte"
       },
       "pack_heat_state": {
-        "name": "Pack {index} Heizung"
+        "name": "Heizung"
       },
       "pass": {
         "name": "Durchleitung"
@@ -988,6 +1081,9 @@
       },
       "rebuild_dashboard": {
         "name": "Dashboard neu aufbauen"
+      },
+      "reset_economics": {
+        "name": "Wirtschaftlichkeit zurücksetzen"
       }
     }
   },

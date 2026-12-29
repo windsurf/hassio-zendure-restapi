@@ -24,7 +24,7 @@ from homeassistant.components.sensor import (
     SensorStateClass,
 )
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.const import PERCENTAGE, EntityCategory, Platform, UnitOfPower, UnitOfTime
+from homeassistant.const import PERCENTAGE, EntityCategory, Platform, UnitOfEnergy, UnitOfPower, UnitOfTime
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.device_registry import DeviceEntryType, DeviceInfo
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
@@ -59,7 +59,9 @@ from .const import (
     OPT_STOP_CHARGE_BELOW,
     OPT_STOP_DISCHARGE_BELOW,
 )
+from . import economics as E
 from .energy import WriteGate
+from .properties import SOC_LIMIT_MAP
 from .entity import TranslatedName
 from .cluster.runtime import ClusterCoordinator
 from .settings import ZendureSettings
@@ -106,7 +108,7 @@ CLUSTER_NUMBERS: tuple[tuple[NumberEntityDescription, str], ...] = (
     (NumberEntityDescription(
         key="raise_after", name="Raise after", native_unit_of_measurement=UnitOfTime.SECONDS,
         native_min_value=0, native_max_value=120, native_step=5, mode=NumberMode.BOX,
-        entity_category=EntityCategory.CONFIG, icon="mdi:timer-arrow-up-outline",
+        entity_category=EntityCategory.CONFIG, icon="mdi:timer-plus-outline",
     ), OPT_RAISE_AFTER),
     # v1.9.3: the soft start from standstill, for every battery taking part.
     (NumberEntityDescription(
@@ -199,6 +201,209 @@ MEMBERS_DESCRIPTION = SensorEntityDescription(
 )
 
 
+# ── The group as one battery (v1.10.1) ────────────────────────────────────
+# Sums over the batteries of the group, for what a single battery shows:
+# energy, relay switches, lost writes, remaining time, the SOC limit, and the
+# books (economics.py). Control cost of the group comes with the control.
+
+def _measures(cluster: Any) -> list[Any]:
+    runtime = getattr(cluster, "cluster", cluster)
+    members = getattr(runtime, "members", None) or {}
+    return [
+        member.controller.measure for member in members.values()
+        if getattr(getattr(member, "controller", None), "measure", None) is not None
+    ]
+
+
+def _sum(attr: str, digits: int = 3):
+    def value(cluster: Any) -> float | None:
+        measures = _measures(cluster)
+        return round(sum(float(getattr(m, attr) or 0) for m in measures), digits) if measures else None
+    return value
+
+
+def _remaining(cluster: Any, charging: bool) -> int | None:
+    """Minutes until the group is empty (discharging) or full (charging) at its present power."""
+    power = getattr(cluster, "group_power", None)
+    if power is None or (power >= -50 if charging else power <= 50):
+        return None
+    kwh = 0.0
+    runtime = getattr(cluster, "cluster", cluster)
+    members = getattr(runtime, "members", None) or {}
+    for reading in getattr(cluster, "readings", []) or []:
+        if not reading.available or reading.soc is None or not reading.capacity_kwh:
+            continue
+        if charging:
+            member = members.get(reading.key)
+            last = getattr(getattr(getattr(member, "controller", None), "measure", None), "_last", None)
+            ceiling = getattr(last, "soc_ceiling", None) or 100.0
+            kwh += reading.capacity_kwh * max(0.0, ceiling - reading.soc) / 100
+        else:
+            kwh += reading.capacity_kwh * max(0.0, reading.soc - (reading.floor or 0.0)) / 100
+    return round(kwh * 60_000 / abs(power)) if kwh > 0 else 0
+
+
+def _soc_limit(cluster: Any) -> str | None:
+    """Full when every battery taking part is full, empty when every one is empty."""
+    readings = [r for r in getattr(cluster, "readings", []) or [] if r.available]
+    if not readings:
+        return None
+    if all(r.full for r in readings):
+        return SOC_LIMIT_MAP[1]
+    if all(r.empty for r in readings):
+        return SOC_LIMIT_MAP[2]
+    return SOC_LIMIT_MAP[0]
+
+
+def _economies(cluster: Any) -> list[Any]:
+    """The books of the group: the Virtual cluster keeps one set of its own, on
+    its virtual P1 (v1.10.1); a battery cluster adds up its batteries."""
+    own = getattr(cluster, "economics", None)
+    if own is not None:
+        return [own]
+    return [m.economics for m in _measures(cluster)]
+
+
+def _books(cluster: Any, period: str) -> dict[str, float] | None:
+    books = _economies(cluster)
+    if not books:
+        return None
+    return E.add([getattr(e, period) or {} for e in books])
+
+
+def _group_stored_cost(cluster: Any) -> float | None:
+    books = _economies(cluster)
+    kwh = sum(e.stock_kwh for e in books)
+    return round(sum(e.stock_cost for e in books) / kwh, 4) if kwh >= 0.05 else None
+
+
+GROUP_ENERGY = (
+    (SensorEntityDescription(
+        key="group_energy_charged", name="Energy charged", icon="mdi:battery-arrow-up",
+        native_unit_of_measurement=UnitOfEnergy.KILO_WATT_HOUR, device_class=SensorDeviceClass.ENERGY,
+        state_class=SensorStateClass.TOTAL_INCREASING, suggested_display_precision=2,
+    ), _sum("ac_in")),
+    (SensorEntityDescription(
+        key="group_energy_discharged", name="Energy discharged", icon="mdi:battery-arrow-down",
+        native_unit_of_measurement=UnitOfEnergy.KILO_WATT_HOUR, device_class=SensorDeviceClass.ENERGY,
+        state_class=SensorStateClass.TOTAL_INCREASING, suggested_display_precision=2,
+    ), _sum("ac_out")),
+    (SensorEntityDescription(
+        key="group_relay_switches", name="Relay switches", icon="mdi:electric-switch",
+        state_class=SensorStateClass.TOTAL_INCREASING, entity_category=EntityCategory.DIAGNOSTIC,
+    ), _sum("relay_switches", 0)),
+    (SensorEntityDescription(
+        key="group_lost_writes", name="Lost writes", icon="mdi:message-alert-outline",
+        state_class=SensorStateClass.TOTAL_INCREASING, entity_category=EntityCategory.DIAGNOSTIC,
+    ), _sum("lost_writes", 0)),
+)
+GROUP_OPTIONAL = (
+    (SensorEntityDescription(
+        key="group_remaining_discharge_time", name="Remaining discharge time", icon="mdi:battery-clock",
+        native_unit_of_measurement=UnitOfTime.MINUTES, device_class=SensorDeviceClass.DURATION,
+    ), lambda c: _remaining(c, False)),
+    (SensorEntityDescription(
+        key="group_remaining_charge_time", name="Remaining charge time", icon="mdi:battery-clock-outline",
+        native_unit_of_measurement=UnitOfTime.MINUTES, device_class=SensorDeviceClass.DURATION,
+    ), lambda c: _remaining(c, True)),
+    (SensorEntityDescription(
+        key="group_soc_limit_status", translation_key="soc_limit_status", name="SOC limit status", icon="mdi:battery-alert-variant-outline",
+        device_class=SensorDeviceClass.ENUM, options=list(SOC_LIMIT_MAP.values()),
+        entity_category=EntityCategory.DIAGNOSTIC,
+    ), _soc_limit),
+)
+
+
+def _flow_description(key: str, name: str, icon: str, enabled: bool = True) -> SensorEntityDescription:
+    return SensorEntityDescription(
+        key=f"group_{key}", name=name, icon=icon, native_unit_of_measurement=UnitOfEnergy.KILO_WATT_HOUR,
+        device_class=SensorDeviceClass.ENERGY, state_class=SensorStateClass.TOTAL_INCREASING,
+        suggested_display_precision=2, entity_registry_enabled_default=enabled,
+    )
+
+
+def _flow_value(key: str):
+    def value(cluster: Any) -> float | None:
+        total = _books(cluster, "total")
+        return None if total is None else round(total[key], 3)
+    return value
+
+
+GROUP_FLOWS = (
+    (_flow_description("grid_to_battery", "Grid to battery", "mdi:transmission-tower-export"),
+     _flow_value("grid_to_battery")),
+    (_flow_description("pv_to_battery", "PV to battery", "mdi:solar-power"), _flow_value("pv_to_battery")),
+    (_flow_description("battery_to_home", "Battery to home", "mdi:home-battery"), _flow_value("battery_to_home")),
+    (_flow_description("battery_to_grid", "Battery to grid", "mdi:transmission-tower-import"),
+     _flow_value("battery_to_grid")),
+)
+GROUP_BENEFIT = SensorEntityDescription(
+    key="group_battery_benefit", name="Battery benefit", icon="mdi:cash-plus",
+    state_class=SensorStateClass.MEASUREMENT, suggested_display_precision=2,
+)
+GROUP_BENEFIT_TOTAL = SensorEntityDescription(
+    key="group_battery_benefit_total", name="Battery benefit since start", icon="mdi:cash-plus",
+    device_class=SensorDeviceClass.MONETARY, state_class=SensorStateClass.TOTAL, suggested_display_precision=2,
+)
+GROUP_EFFICIENCY = SensorEntityDescription(
+    key="group_economic_efficiency", name="Economic efficiency", icon="mdi:scale-balance",
+    native_unit_of_measurement=PERCENTAGE, state_class=SensorStateClass.MEASUREMENT, suggested_display_precision=0,
+)
+GROUP_STORED_COST = SensorEntityDescription(
+    key="group_stored_energy_cost", name="Stored energy cost", icon="mdi:battery-heart-variant",
+    state_class=SensorStateClass.MEASUREMENT, suggested_display_precision=3,
+)
+
+
+def _balance(p: dict[str, float] | None) -> dict[str, Any] | None:
+    if p is None:
+        return None
+    return {
+        "benefit": round(E.benefit(p), 2), "including_stored_at_cost": round(E.at_cost(p), 2),
+        "grid_charging_cost": round(p["grid_charging_cost"], 2),
+        "pv_opportunity_cost": round(p["pv_opportunity_cost"], 2),
+        "avoided_grid_cost": round(p["avoided_grid_cost"], 2), "feed_in_revenue": round(p["feed_in_revenue"], 2),
+    }
+
+
+def book_sensors(entry: ConfigEntry, cluster: Any) -> list[Any]:
+    """The group's books as a battery has them (v1.10.1): the flows, the benefit, the efficiency
+    and the stored cost. A battery cluster adds up its batteries; a Virtual cluster has its own."""
+    def benefit(c: Any) -> float | None:
+        today = _books(c, "today")
+        return None if today is None else round(E.benefit(today), 2) + 0.0
+
+    def benefit_total(c: Any) -> float | None:
+        total = _books(c, "total")
+        return None if total is None else round(E.benefit(total), 2) + 0.0
+
+    def efficiency(c: Any) -> float | None:
+        total = _books(c, "total")
+        return None if total is None else E.efficiency(total)
+
+    entities: list[Any] = [ClusterValue(entry, cluster, d, fn, step=0.01) for d, fn in GROUP_FLOWS]
+    entities += [
+        ClusterMoney(entry, cluster, GROUP_BENEFIT, benefit, {
+            "today": lambda c: _balance(_books(c, "today")),
+            "yesterday": lambda c: _balance(_books(c, "yesterday")),
+            "this_month": lambda c: _balance(_books(c, "this_month")),
+            "since_start": lambda c: _balance(_books(c, "total")),
+        }, step=0.01),
+        ClusterMoney(entry, cluster, GROUP_BENEFIT_TOTAL, benefit_total, step=0.01),
+        ClusterOptional(entry, cluster, GROUP_EFFICIENCY, efficiency),
+        ClusterMoney(entry, cluster, GROUP_STORED_COST, _group_stored_cost, per_kwh=True, step=0.001),
+    ]
+    return entities
+
+
+def group_sensors(entry: ConfigEntry, cluster: Any) -> list[Any]:
+    """The group's sums as a battery has them (v1.10.1)."""
+    entities: list[Any] = [ClusterValue(entry, cluster, d, fn, step=0.01) for d, fn in GROUP_ENERGY]
+    entities += [ClusterOptional(entry, cluster, d, fn) for d, fn in GROUP_OPTIONAL]
+    entities += book_sensors(entry, cluster)
+    return entities
+
+
 def cluster_entities(platform: Platform, hass: HomeAssistant, entry: ConfigEntry) -> list[Any]:
     """The entities of one platform for the cluster entry."""
     cluster: ClusterCoordinator = hass.data[DOMAIN][entry.entry_id]
@@ -231,6 +436,7 @@ def cluster_entities(platform: Platform, hass: HomeAssistant, entry: ConfigEntry
                     ],
                 },
             ),
+            *group_sensors(entry, cluster),
         ]
     return []
 
@@ -523,6 +729,32 @@ class ClusterValue(ClusterEntity, SensorEntity):
         if not self._extra:
             return None
         return {key: fn(self._cluster) for key, fn in self._extra.items()}
+
+
+class ClusterOptional(ClusterValue):
+    """A group figure that may have no value at the moment (unknown, not unavailable)."""
+
+    @property
+    def available(self) -> bool:
+        return True
+
+
+class ClusterMoney(ClusterOptional):
+    """A group figure in Home Assistant's currency (v1.10.1)."""
+
+    _unrecorded_attributes = frozenset({"today", "yesterday", "this_month", "since_start"})
+
+    def __init__(self, entry, cluster, description, value, attributes=None, per_kwh: bool = False,
+                 step: float = 0.01) -> None:
+        super().__init__(entry, cluster, description, value, attributes, step=step)
+        self._per_kwh = per_kwh
+
+    @property
+    def native_unit_of_measurement(self) -> str | None:
+        currency = getattr(getattr(self.hass, "config", None), "currency", None)
+        if currency and self._per_kwh:
+            return f"{currency}/{UnitOfEnergy.KILO_WATT_HOUR}"
+        return currency
 
 
 # Trace recording of the cluster (v1.7.5): the same key, and so the same

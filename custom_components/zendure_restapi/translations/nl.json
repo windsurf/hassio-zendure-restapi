@@ -325,7 +325,7 @@
           "charging": "Laden",
           "discharging": "Ontladen"
         },
-        "name": "Pack {index} status"
+        "name": "Status"
       },
       "ac_state": {
         "state": {
@@ -569,43 +569,43 @@
         "name": "Laadvermogen accu"
       },
       "pack_batcur": {
-        "name": "Pack {index} stroom"
+        "name": "Stroom"
       },
       "pack_input_power": {
         "name": "Ontlaadvermogen accu"
       },
       "pack_max_temp": {
-        "name": "Pack {index} temperatuur"
+        "name": "Temperatuur"
       },
       "pack_max_vol": {
-        "name": "Pack {index} max. celspanning"
+        "name": "Max. celspanning"
       },
       "pack_min_vol": {
-        "name": "Pack {index} min. celspanning"
+        "name": "Min. celspanning"
       },
       "pack_model": {
-        "name": "Pack {index} model"
+        "name": "Model"
       },
       "pack_num": {
         "name": "Aantal packs"
       },
       "pack_pack_type": {
-        "name": "Pack {index} type"
+        "name": "Type"
       },
       "pack_power": {
-        "name": "Pack {index} vermogen"
+        "name": "Vermogen"
       },
       "pack_sn": {
-        "name": "Pack {index} serienummer"
+        "name": "Serienummer"
       },
       "pack_soc_level": {
-        "name": "Pack {index} laadtoestand"
+        "name": "Laadtoestand"
       },
       "pack_soft_version": {
-        "name": "Pack {index} firmwareversie"
+        "name": "Firmwareversie"
       },
       "pack_total_vol": {
-        "name": "Pack {index} spanning"
+        "name": "Spanning"
       },
       "phase_switch": {
         "name": "Fasewissel"
@@ -758,6 +758,99 @@
       },
       "solar_forecast": {
         "name": "Zonverwachting"
+      },
+      "group_energy_charged": {
+        "name": "Energie geladen"
+      },
+      "group_energy_discharged": {
+        "name": "Energie ontladen"
+      },
+      "group_relay_switches": {
+        "name": "Relaisschakelingen"
+      },
+      "group_lost_writes": {
+        "name": "Verloren schrijfacties"
+      },
+      "group_remaining_discharge_time": {
+        "name": "Resterende ontlaadtijd"
+      },
+      "virtual_p1_energy_imported": {
+        "name": "Energie afgenomen"
+      },
+      "virtual_p1_energy_exported": {
+        "name": "Energie teruggeleverd"
+      },
+      "grid_to_battery": {
+        "name": "Net naar batterij"
+      },
+      "pv_to_battery": {
+        "name": "PV naar batterij"
+      },
+      "battery_to_home": {
+        "name": "Batterij naar huis"
+      },
+      "battery_to_grid": {
+        "name": "Batterij naar net"
+      },
+      "grid_export": {
+        "name": "Teruglevering"
+      },
+      "grid_while_empty": {
+        "name": "Net bij lege batterij"
+      },
+      "battery_benefit": {
+        "name": "Batterijopbrengst"
+      },
+      "battery_benefit_total": {
+        "name": "Batterijopbrengst sinds de start"
+      },
+      "grid_charging_cost": {
+        "name": "Kosten laden uit net"
+      },
+      "pv_opportunity_cost": {
+        "name": "Gemiste teruglevering"
+      },
+      "avoided_grid_cost": {
+        "name": "Vermeden netkosten"
+      },
+      "feed_in_revenue": {
+        "name": "Opbrengst teruglevering"
+      },
+      "economic_efficiency": {
+        "name": "Economisch rendement"
+      },
+      "stored_energy_cost": {
+        "name": "Kostprijs opgeslagen energie"
+      },
+      "discharge_value": {
+        "name": "Waarde ontladen"
+      },
+      "group_remaining_charge_time": {
+        "name": "Resterende laadtijd"
+      },
+      "group_grid_to_battery": {
+        "name": "Net naar batterij"
+      },
+      "group_pv_to_battery": {
+        "name": "PV naar batterij"
+      },
+      "group_battery_to_home": {
+        "name": "Batterij naar huis"
+      },
+      "group_battery_to_grid": {
+        "name": "Batterij naar net"
+      },
+      "group_battery_benefit": {
+        "name": "Batterijopbrengst"
+      },
+      "group_battery_benefit_total": {
+        "name": "Batterijopbrengst sinds de start"
+      },
+      "group_economic_efficiency": {
+        "name": "Economisch rendement"
+      },
+      "group_stored_energy_cost": {
+        "name": "Kostprijs opgeslagen energie"
       }
     },
     "binary_sensor": {
@@ -786,7 +879,7 @@
         "name": "Lamp"
       },
       "pack_heat_state": {
-        "name": "Pack {index} verwarming"
+        "name": "Verwarming"
       },
       "pass": {
         "name": "Doorvoer"
@@ -988,6 +1081,9 @@
       },
       "rebuild_dashboard": {
         "name": "Dashboard opnieuw opbouwen"
+      },
+      "reset_economics": {
+        "name": "Boekhouding opnieuw beginnen"
       }
     }
   },

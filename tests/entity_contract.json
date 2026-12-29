@@ -83,6 +83,12 @@
    "key": "second_controller",
    "name": "Second controller"
   },
+  "button.RESET_ECONOMICS_DESCRIPTION[reset_economics]": {
+   "entity_category": "config",
+   "entity_registry_enabled_default": true,
+   "key": "reset_economics",
+   "name": "Reset economics"
+  },
   "cluster_entities.CLUSTER_NUMBERS[charge_buffer]": {
    "device_class": "power",
    "entity_category": "config",
@@ -228,6 +234,116 @@
    "entity_registry_enabled_default": true,
    "key": "control_cost",
    "name": "Control cost",
+   "state_class": "measurement"
+  },
+  "cluster_entities.GROUP_BENEFIT[group_battery_benefit]": {
+   "entity_registry_enabled_default": true,
+   "key": "group_battery_benefit",
+   "name": "Battery benefit",
+   "state_class": "measurement"
+  },
+  "cluster_entities.GROUP_BENEFIT_TOTAL[group_battery_benefit_total]": {
+   "device_class": "monetary",
+   "entity_registry_enabled_default": true,
+   "key": "group_battery_benefit_total",
+   "name": "Battery benefit since start",
+   "state_class": "total"
+  },
+  "cluster_entities.GROUP_EFFICIENCY[group_economic_efficiency]": {
+   "entity_registry_enabled_default": true,
+   "key": "group_economic_efficiency",
+   "name": "Economic efficiency",
+   "native_unit_of_measurement": "%",
+   "state_class": "measurement"
+  },
+  "cluster_entities.GROUP_ENERGY[group_energy_charged]": {
+   "device_class": "energy",
+   "entity_registry_enabled_default": true,
+   "key": "group_energy_charged",
+   "name": "Energy charged",
+   "native_unit_of_measurement": "kWh",
+   "state_class": "total_increasing"
+  },
+  "cluster_entities.GROUP_ENERGY[group_energy_discharged]": {
+   "device_class": "energy",
+   "entity_registry_enabled_default": true,
+   "key": "group_energy_discharged",
+   "name": "Energy discharged",
+   "native_unit_of_measurement": "kWh",
+   "state_class": "total_increasing"
+  },
+  "cluster_entities.GROUP_ENERGY[group_lost_writes]": {
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": true,
+   "key": "group_lost_writes",
+   "name": "Lost writes",
+   "state_class": "total_increasing"
+  },
+  "cluster_entities.GROUP_ENERGY[group_relay_switches]": {
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": true,
+   "key": "group_relay_switches",
+   "name": "Relay switches",
+   "state_class": "total_increasing"
+  },
+  "cluster_entities.GROUP_FLOWS[group_battery_to_grid]": {
+   "device_class": "energy",
+   "entity_registry_enabled_default": true,
+   "key": "group_battery_to_grid",
+   "name": "Battery to grid",
+   "native_unit_of_measurement": "kWh",
+   "state_class": "total_increasing"
+  },
+  "cluster_entities.GROUP_FLOWS[group_battery_to_home]": {
+   "device_class": "energy",
+   "entity_registry_enabled_default": true,
+   "key": "group_battery_to_home",
+   "name": "Battery to home",
+   "native_unit_of_measurement": "kWh",
+   "state_class": "total_increasing"
+  },
+  "cluster_entities.GROUP_FLOWS[group_grid_to_battery]": {
+   "device_class": "energy",
+   "entity_registry_enabled_default": true,
+   "key": "group_grid_to_battery",
+   "name": "Grid to battery",
+   "native_unit_of_measurement": "kWh",
+   "state_class": "total_increasing"
+  },
+  "cluster_entities.GROUP_FLOWS[group_pv_to_battery]": {
+   "device_class": "energy",
+   "entity_registry_enabled_default": true,
+   "key": "group_pv_to_battery",
+   "name": "PV to battery",
+   "native_unit_of_measurement": "kWh",
+   "state_class": "total_increasing"
+  },
+  "cluster_entities.GROUP_OPTIONAL[group_remaining_charge_time]": {
+   "device_class": "duration",
+   "entity_registry_enabled_default": true,
+   "key": "group_remaining_charge_time",
+   "name": "Remaining charge time",
+   "native_unit_of_measurement": "min"
+  },
+  "cluster_entities.GROUP_OPTIONAL[group_remaining_discharge_time]": {
+   "device_class": "duration",
+   "entity_registry_enabled_default": true,
+   "key": "group_remaining_discharge_time",
+   "name": "Remaining discharge time",
+   "native_unit_of_measurement": "min"
+  },
+  "cluster_entities.GROUP_OPTIONAL[group_soc_limit_status]": {
+   "device_class": "enum",
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": true,
+   "key": "group_soc_limit_status",
+   "name": "SOC limit status",
+   "translation_key": "soc_limit_status"
+  },
+  "cluster_entities.GROUP_STORED_COST[group_stored_energy_cost]": {
+   "entity_registry_enabled_default": true,
+   "key": "group_stored_energy_cost",
+   "name": "Stored energy cost",
    "state_class": "measurement"
   },
   "cluster_entities.KEEP_READY_DESCRIPTION[keep_ready]": {
@@ -1154,6 +1270,110 @@
    "key": "writeRsp",
    "name": "Write response"
   },
+  "sensor.ECONOMICS_SENSORS[avoided_grid_cost]": {
+   "entity_registry_enabled_default": false,
+   "key": "avoided_grid_cost",
+   "name": "Avoided grid cost",
+   "state_class": "measurement"
+  },
+  "sensor.ECONOMICS_SENSORS[battery_benefit]": {
+   "entity_registry_enabled_default": true,
+   "key": "battery_benefit",
+   "name": "Battery benefit",
+   "state_class": "measurement"
+  },
+  "sensor.ECONOMICS_SENSORS[battery_benefit_total]": {
+   "device_class": "monetary",
+   "entity_registry_enabled_default": true,
+   "key": "battery_benefit_total",
+   "name": "Battery benefit since start",
+   "state_class": "total"
+  },
+  "sensor.ECONOMICS_SENSORS[battery_to_grid]": {
+   "device_class": "energy",
+   "entity_registry_enabled_default": true,
+   "key": "battery_to_grid",
+   "name": "Battery to grid",
+   "native_unit_of_measurement": "kWh",
+   "state_class": "total_increasing"
+  },
+  "sensor.ECONOMICS_SENSORS[battery_to_home]": {
+   "device_class": "energy",
+   "entity_registry_enabled_default": true,
+   "key": "battery_to_home",
+   "name": "Battery to home",
+   "native_unit_of_measurement": "kWh",
+   "state_class": "total_increasing"
+  },
+  "sensor.ECONOMICS_SENSORS[discharge_value]": {
+   "entity_registry_enabled_default": true,
+   "key": "discharge_value",
+   "name": "Discharge value",
+   "state_class": "measurement"
+  },
+  "sensor.ECONOMICS_SENSORS[economic_efficiency]": {
+   "entity_registry_enabled_default": true,
+   "key": "economic_efficiency",
+   "name": "Economic efficiency",
+   "native_unit_of_measurement": "%",
+   "state_class": "measurement"
+  },
+  "sensor.ECONOMICS_SENSORS[feed_in_revenue]": {
+   "entity_registry_enabled_default": false,
+   "key": "feed_in_revenue",
+   "name": "Feed-in revenue",
+   "state_class": "measurement"
+  },
+  "sensor.ECONOMICS_SENSORS[grid_charging_cost]": {
+   "entity_registry_enabled_default": false,
+   "key": "grid_charging_cost",
+   "name": "Grid charging cost",
+   "state_class": "measurement"
+  },
+  "sensor.ECONOMICS_SENSORS[grid_export]": {
+   "device_class": "energy",
+   "entity_registry_enabled_default": false,
+   "key": "grid_export",
+   "name": "Grid export",
+   "native_unit_of_measurement": "kWh",
+   "state_class": "total_increasing"
+  },
+  "sensor.ECONOMICS_SENSORS[grid_to_battery]": {
+   "device_class": "energy",
+   "entity_registry_enabled_default": true,
+   "key": "grid_to_battery",
+   "name": "Grid to battery",
+   "native_unit_of_measurement": "kWh",
+   "state_class": "total_increasing"
+  },
+  "sensor.ECONOMICS_SENSORS[grid_while_empty]": {
+   "device_class": "energy",
+   "entity_registry_enabled_default": false,
+   "key": "grid_while_empty",
+   "name": "Grid while empty",
+   "native_unit_of_measurement": "kWh",
+   "state_class": "total_increasing"
+  },
+  "sensor.ECONOMICS_SENSORS[pv_opportunity_cost]": {
+   "entity_registry_enabled_default": false,
+   "key": "pv_opportunity_cost",
+   "name": "PV opportunity cost",
+   "state_class": "measurement"
+  },
+  "sensor.ECONOMICS_SENSORS[pv_to_battery]": {
+   "device_class": "energy",
+   "entity_registry_enabled_default": true,
+   "key": "pv_to_battery",
+   "name": "PV to battery",
+   "native_unit_of_measurement": "kWh",
+   "state_class": "total_increasing"
+  },
+  "sensor.ECONOMICS_SENSORS[stored_energy_cost]": {
+   "entity_registry_enabled_default": true,
+   "key": "stored_energy_cost",
+   "name": "Stored energy cost",
+   "state_class": "measurement"
+  },
   "sensor.EFFICIENCY_SENSORS[charge_efficiency]": {
    "entity_category": "diagnostic",
    "entity_registry_enabled_default": true,
@@ -1689,6 +1909,11 @@
    "key": "reset",
    "name": "Reset"
   },
+  "virtual.entities.RESET_ECONOMICS_DESCRIPTION[reset_economics]": {
+   "entity_registry_enabled_default": true,
+   "key": "reset_economics",
+   "name": "Reset economics"
+  },
   "virtual.entities.SOC_DESCRIPTION[group_state_of_charge]": {
    "device_class": "battery",
    "entity_registry_enabled_default": true,
@@ -1748,6 +1973,24 @@
    "native_unit_of_measurement": "W",
    "option": "real_grid",
    "state_class": "measurement"
+  },
+  "virtual.entities.VIRTUAL_P1_ENERGY[virtual_p1_energy_exported]": {
+   "device_class": "energy",
+   "entity_registry_enabled_default": true,
+   "key": "virtual_p1_energy_exported",
+   "name": "Energy exported",
+   "native_unit_of_measurement": "kWh",
+   "option": "exported",
+   "state_class": "total_increasing"
+  },
+  "virtual.entities.VIRTUAL_P1_ENERGY[virtual_p1_energy_imported]": {
+   "device_class": "energy",
+   "entity_registry_enabled_default": true,
+   "key": "virtual_p1_energy_imported",
+   "name": "Energy imported",
+   "native_unit_of_measurement": "kWh",
+   "option": "imported",
+   "state_class": "total_increasing"
   }
  },
  "entities": {
@@ -1792,6 +2035,82 @@
    "name": "Discharge buffer",
    "native_unit_of_measurement": "W"
   },
+  "cluster:reference_cluster_group_battery_benefit": {
+   "entity_id": "sensor.battery_cluster_battery_benefit",
+   "entity_registry_enabled_default": true,
+   "key": "group_battery_benefit",
+   "name": "Battery benefit",
+   "state_class": "measurement"
+  },
+  "cluster:reference_cluster_group_battery_benefit_total": {
+   "device_class": "monetary",
+   "entity_id": "sensor.battery_cluster_battery_benefit_since_start",
+   "entity_registry_enabled_default": true,
+   "key": "group_battery_benefit_total",
+   "name": "Battery benefit since start",
+   "state_class": "total"
+  },
+  "cluster:reference_cluster_group_battery_to_grid": {
+   "device_class": "energy",
+   "entity_id": "sensor.battery_cluster_battery_to_grid",
+   "entity_registry_enabled_default": true,
+   "key": "group_battery_to_grid",
+   "name": "Battery to grid",
+   "native_unit_of_measurement": "kWh",
+   "state_class": "total_increasing"
+  },
+  "cluster:reference_cluster_group_battery_to_home": {
+   "device_class": "energy",
+   "entity_id": "sensor.battery_cluster_battery_to_home",
+   "entity_registry_enabled_default": true,
+   "key": "group_battery_to_home",
+   "name": "Battery to home",
+   "native_unit_of_measurement": "kWh",
+   "state_class": "total_increasing"
+  },
+  "cluster:reference_cluster_group_economic_efficiency": {
+   "entity_id": "sensor.battery_cluster_economic_efficiency",
+   "entity_registry_enabled_default": true,
+   "key": "group_economic_efficiency",
+   "name": "Economic efficiency",
+   "native_unit_of_measurement": "%",
+   "state_class": "measurement"
+  },
+  "cluster:reference_cluster_group_energy_charged": {
+   "device_class": "energy",
+   "entity_id": "sensor.battery_cluster_energy_charged",
+   "entity_registry_enabled_default": true,
+   "key": "group_energy_charged",
+   "name": "Energy charged",
+   "native_unit_of_measurement": "kWh",
+   "state_class": "total_increasing"
+  },
+  "cluster:reference_cluster_group_energy_discharged": {
+   "device_class": "energy",
+   "entity_id": "sensor.battery_cluster_energy_discharged",
+   "entity_registry_enabled_default": true,
+   "key": "group_energy_discharged",
+   "name": "Energy discharged",
+   "native_unit_of_measurement": "kWh",
+   "state_class": "total_increasing"
+  },
+  "cluster:reference_cluster_group_grid_to_battery": {
+   "device_class": "energy",
+   "entity_id": "sensor.battery_cluster_grid_to_battery",
+   "entity_registry_enabled_default": true,
+   "key": "group_grid_to_battery",
+   "name": "Grid to battery",
+   "native_unit_of_measurement": "kWh",
+   "state_class": "total_increasing"
+  },
+  "cluster:reference_cluster_group_lost_writes": {
+   "entity_category": "diagnostic",
+   "entity_id": "sensor.battery_cluster_lost_writes",
+   "entity_registry_enabled_default": true,
+   "key": "group_lost_writes",
+   "name": "Lost writes",
+   "state_class": "total_increasing"
+  },
   "cluster:reference_cluster_group_power": {
    "device_class": "power",
    "entity_id": "sensor.battery_cluster_battery_power",
@@ -1801,6 +2120,48 @@
    "native_unit_of_measurement": "W",
    "state_class": "measurement"
   },
+  "cluster:reference_cluster_group_pv_to_battery": {
+   "device_class": "energy",
+   "entity_id": "sensor.battery_cluster_pv_to_battery",
+   "entity_registry_enabled_default": true,
+   "key": "group_pv_to_battery",
+   "name": "PV to battery",
+   "native_unit_of_measurement": "kWh",
+   "state_class": "total_increasing"
+  },
+  "cluster:reference_cluster_group_relay_switches": {
+   "entity_category": "diagnostic",
+   "entity_id": "sensor.battery_cluster_relay_switches",
+   "entity_registry_enabled_default": true,
+   "key": "group_relay_switches",
+   "name": "Relay switches",
+   "state_class": "total_increasing"
+  },
+  "cluster:reference_cluster_group_remaining_charge_time": {
+   "device_class": "duration",
+   "entity_id": "sensor.battery_cluster_remaining_charge_time",
+   "entity_registry_enabled_default": true,
+   "key": "group_remaining_charge_time",
+   "name": "Remaining charge time",
+   "native_unit_of_measurement": "min"
+  },
+  "cluster:reference_cluster_group_remaining_discharge_time": {
+   "device_class": "duration",
+   "entity_id": "sensor.battery_cluster_remaining_discharge_time",
+   "entity_registry_enabled_default": true,
+   "key": "group_remaining_discharge_time",
+   "name": "Remaining discharge time",
+   "native_unit_of_measurement": "min"
+  },
+  "cluster:reference_cluster_group_soc_limit_status": {
+   "device_class": "enum",
+   "entity_category": "diagnostic",
+   "entity_id": "sensor.battery_cluster_soc_limit_status",
+   "entity_registry_enabled_default": true,
+   "key": "group_soc_limit_status",
+   "name": "SOC limit status",
+   "translation_key": "soc_limit_status"
+  },
   "cluster:reference_cluster_group_state_of_charge": {
    "device_class": "battery",
    "entity_id": "sensor.battery_cluster_state_of_charge",
@@ -1808,6 +2169,13 @@
    "key": "group_state_of_charge",
    "name": "State of charge",
    "native_unit_of_measurement": "%",
+   "state_class": "measurement"
+  },
+  "cluster:reference_cluster_group_stored_energy_cost": {
+   "entity_id": "sensor.battery_cluster_stored_energy_cost",
+   "entity_registry_enabled_default": true,
+   "key": "group_stored_energy_cost",
+   "name": "Stored energy cost",
    "state_class": "measurement"
   },
   "cluster:reference_cluster_keep_ready": {
@@ -2000,6 +2368,56 @@
    "name": "Discharge buffer",
    "native_unit_of_measurement": "W"
   },
+  "virtual:reference_cluster_group_battery_benefit": {
+   "entity_id": "sensor.virtual_cluster_battery_benefit",
+   "entity_registry_enabled_default": true,
+   "key": "group_battery_benefit",
+   "name": "Battery benefit",
+   "state_class": "measurement"
+  },
+  "virtual:reference_cluster_group_battery_benefit_total": {
+   "device_class": "monetary",
+   "entity_id": "sensor.virtual_cluster_battery_benefit_since_start",
+   "entity_registry_enabled_default": true,
+   "key": "group_battery_benefit_total",
+   "name": "Battery benefit since start",
+   "state_class": "total"
+  },
+  "virtual:reference_cluster_group_battery_to_grid": {
+   "device_class": "energy",
+   "entity_id": "sensor.virtual_cluster_battery_to_grid",
+   "entity_registry_enabled_default": true,
+   "key": "group_battery_to_grid",
+   "name": "Battery to grid",
+   "native_unit_of_measurement": "kWh",
+   "state_class": "total_increasing"
+  },
+  "virtual:reference_cluster_group_battery_to_home": {
+   "device_class": "energy",
+   "entity_id": "sensor.virtual_cluster_battery_to_home",
+   "entity_registry_enabled_default": true,
+   "key": "group_battery_to_home",
+   "name": "Battery to home",
+   "native_unit_of_measurement": "kWh",
+   "state_class": "total_increasing"
+  },
+  "virtual:reference_cluster_group_economic_efficiency": {
+   "entity_id": "sensor.virtual_cluster_economic_efficiency",
+   "entity_registry_enabled_default": true,
+   "key": "group_economic_efficiency",
+   "name": "Economic efficiency",
+   "native_unit_of_measurement": "%",
+   "state_class": "measurement"
+  },
+  "virtual:reference_cluster_group_grid_to_battery": {
+   "device_class": "energy",
+   "entity_id": "sensor.virtual_cluster_grid_to_battery",
+   "entity_registry_enabled_default": true,
+   "key": "group_grid_to_battery",
+   "name": "Grid to battery",
+   "native_unit_of_measurement": "kWh",
+   "state_class": "total_increasing"
+  },
   "virtual:reference_cluster_group_power": {
    "device_class": "power",
    "entity_id": "sensor.virtual_cluster_battery_power",
@@ -2009,6 +2427,15 @@
    "native_unit_of_measurement": "W",
    "state_class": "measurement"
   },
+  "virtual:reference_cluster_group_pv_to_battery": {
+   "device_class": "energy",
+   "entity_id": "sensor.virtual_cluster_pv_to_battery",
+   "entity_registry_enabled_default": true,
+   "key": "group_pv_to_battery",
+   "name": "PV to battery",
+   "native_unit_of_measurement": "kWh",
+   "state_class": "total_increasing"
+  },
   "virtual:reference_cluster_group_state_of_charge": {
    "device_class": "battery",
    "entity_id": "sensor.virtual_cluster_state_of_charge",
@@ -2016,6 +2443,13 @@
    "key": "group_state_of_charge",
    "name": "State of charge",
    "native_unit_of_measurement": "%",
+   "state_class": "measurement"
+  },
+  "virtual:reference_cluster_group_stored_energy_cost": {
+   "entity_id": "sensor.virtual_cluster_stored_energy_cost",
+   "entity_registry_enabled_default": true,
+   "key": "group_stored_energy_cost",
+   "name": "Stored energy cost",
    "state_class": "measurement"
   },
   "virtual:reference_cluster_keep_ready": {
@@ -2096,6 +2530,12 @@
    "entity_registry_enabled_default": true,
    "key": "reset",
    "name": "Reset"
+  },
+  "virtual:reference_cluster_reset_economics": {
+   "entity_id": "button.virtual_cluster_reset_economics",
+   "entity_registry_enabled_default": true,
+   "key": "reset_economics",
+   "name": "Reset economics"
   },
   "virtual:reference_cluster_response_offset_1": {
    "entity_id": "number.virtual_copy_1_extra_response_time",
@@ -2236,6 +2676,24 @@
    "entity_registry_enabled_default": true,
    "key": "trace_recording",
    "name": "Trace recording"
+  },
+  "virtual:reference_cluster_virtual_p1_energy_exported": {
+   "device_class": "energy",
+   "entity_id": "sensor.virtual_p1_meter_energy_exported",
+   "entity_registry_enabled_default": true,
+   "key": "virtual_p1_energy_exported",
+   "name": "Energy exported",
+   "native_unit_of_measurement": "kWh",
+   "state_class": "total_increasing"
+  },
+  "virtual:reference_cluster_virtual_p1_energy_imported": {
+   "device_class": "energy",
+   "entity_id": "sensor.virtual_p1_meter_energy_imported",
+   "entity_registry_enabled_default": true,
+   "key": "virtual_p1_energy_imported",
+   "name": "Energy imported",
+   "native_unit_of_measurement": "kWh",
+   "state_class": "total_increasing"
   },
   "virtual:reference_cluster_virtual_p1_house_load": {
    "device_class": "power",

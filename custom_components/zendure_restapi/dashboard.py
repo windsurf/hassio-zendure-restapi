@@ -1,8 +1,8 @@
 """The Zendure RestAPI dashboard: created on request, never overwritten.
 
 The template is templates/dashboard_zendure_restapi.json — seven views since
-v1.10.0: Battery, Economics, Price Control, History, Profiling, Settings and
-Device — inside the integration, because
+v1.10.0, in this order since v1.10.1: Battery, Price Control, History,
+Economics, Profiling, Settings and Device — inside the integration, because
 HACS installs only this folder. dashboard/zendure_restapi.yaml in the
 repository is generated from it by scripts/build_dashboard_yaml.py for the
 reference devices (v1.8.2); a test keeps the two the same. Before
@@ -57,8 +57,11 @@ TEMPLATE_PRICE = "price_control_"
 TEMPLATE_PRICE_SWITCH = "switch.price_control"
 EXTERNAL = "external_p1_meter_"
 TEMPLATE_CEILING = 3000
-# The section about the Zendure P1 meter itself; dropped when there is none.
+# The section about the meters: the Zendure P1 meter, then the external one
+# under a heading of its own (v1.10.1). Without a Zendure P1 meter its part
+# goes and the external part stays.
 P1_SECTION_HEADING = "Zendure P1 Meter"
+EXTERNAL_HEADING = "External P1 Meter"
 # Without a Zendure P1 meter, the grid figures come from the external meter.
 P1_TO_EXTERNAL = {
     "grid_power_total": "power",
@@ -101,6 +104,17 @@ CREATED = "created"
 REPLACED = "replaced"
 EXISTS = "exists"
 FAILED = "failed"
+
+
+def _without_zendure_meter(section: dict[str, Any]) -> dict[str, Any] | None:
+    """The meter section without its Zendure P1 part; None when nothing is left."""
+    cards = section.get("cards", [])
+    start = next((i for i, c in enumerate(cards) if c.get("heading") == EXTERNAL_HEADING), None)
+    if start is None:
+        return None
+    # Alone, the external meter's heading is the section title.
+    heading = {**cards[start], "heading_style": "title"}
+    return {**section, "cards": [heading, *cards[start + 1:]]}
 
 
 def build_config(
@@ -187,7 +201,9 @@ def build_config(
         for section in view.get("sections", []):
             headings = {c.get("heading") for c in section.get("cards", [])}
             if not meter and P1_SECTION_HEADING in headings:
-                continue
+                section = _without_zendure_meter(section)
+                if section is None:
+                    continue
             # A section whose entity cards are all gone goes too, with the
             # text that explains them.
             had = any(_has_entity(c) for c in section.get("cards", []))

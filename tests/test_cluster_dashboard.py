@@ -339,7 +339,8 @@ def test_the_cluster_tab_shows_who_sets_the_mode():
     view = CD.cluster_view(g, [], [], True, CLONES)
     top = view["sections"][0]["cards"]
     tile = next(c for c in top if c.get("entity") == f"sensor.{GROUP_PRICE}status")
-    assert tile["name"] == "Price Control" and tile["icon"] == "mdi:cash-clock"
+    # v1.10.1: the tile follows the icon of the entity.
+    assert tile["name"] == "Price Control" and "icon" not in tile
     names = [c.get("name") for c in top]
     assert names.index("Price Control") == names.index("Integration") - 1
     section = next(s for s in view["sections"] if s["cards"][0].get("heading") == "Operation mode")

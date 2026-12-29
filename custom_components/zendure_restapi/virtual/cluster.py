@@ -28,8 +28,10 @@ from homeassistant.const import EVENT_HOMEASSISTANT_STOP
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.dispatcher import async_dispatcher_connect, async_dispatcher_send
 from homeassistant.helpers.event import async_track_time_interval
+from homeassistant.helpers.storage import Store
 
 from ..const import (
+    OPT_COST_PRICE,
     CONF_MAX_SHARE,
     CONF_PHASE,
     CONF_PRIORITY,
@@ -94,6 +96,8 @@ _LOGGER = logging.getLogger(__name__)
 # The copies' state across a restart (v1.8.2): kept in the options of the cluster,
 # like every setting; written when it changed, checked every 5 minutes and at a stop.
 STATE_SAVE_INTERVAL = timedelta(minutes=5)
+# The books of the cluster (v1.10.1), kept across a restart.
+BOOKS_STORE_VERSION = 1
 
 RUNTIME_SUFFIX = "_runtime"
 # A clone's start-of-test state of charge stays inside this band.
@@ -233,8 +237,14 @@ class VirtualCluster:
         self.start_info: dict[str, Any] = {}
         self.start_offsets: list[float] = []
         self._running = False
+        self._books_store: Store | None = None
 
     # ── What the entities read ──────────────────────────────────────────
+
+    @property
+    def economics(self) -> Any:
+        """The books of the cluster (v1.10.1), kept on its virtual P1."""
+        return self.meter.economics if self.meter is not None else None
 
     @property
     def status(self) -> str:
@@ -424,6 +434,10 @@ class VirtualCluster:
 
         self.meter = VirtualMeter(self.source, lambda: [c.device for c in self.clones], self.load_factor)
         self.meter.entry_id = self.entry.entry_id
+        # The books (v1.10.1): the cluster's own Price Control, else Cost price of the real battery.
+        self.meter.prices = self._group_prices
+        self.meter.cost_price = lambda: max(0.0, float(self.source_settings.get_float(OPT_COST_PRICE)))
+        await self._load_books()
 
         own = dict(source_entry.options) if source_entry is not None else {}
         own.update({
@@ -489,6 +503,7 @@ class VirtualCluster:
 
     async def async_stop(self) -> None:
         self.save_state()
+        await self.async_save_books()
         self._running = False
         self.cluster.stop()
         for unsub in self._unsubs:
@@ -597,10 +612,41 @@ class VirtualCluster:
     @callback
     def _on_save_tick(self, _now: Any) -> None:
         self.save_state()
+        self.hass.async_create_task(self.async_save_books())
 
     @callback
     def _on_ha_stop(self, _event: Any) -> None:
         self.save_state()
+        self.hass.async_create_task(self.async_save_books())
+
+    # ── The books (v1.10.1) ─────────────────────────────────────────────
+
+    def _group_prices(self) -> Any:
+        """The prices of this cluster's own Price Control, if there is one."""
+        from ..pricecontrol import PriceControl
+
+        for item in self.hass.data.get(DOMAIN, {}).values():
+            if isinstance(item, PriceControl) and item.group and item.battery_entry_id == self.entry.entry_id:
+                return item.prices()
+        return None
+
+    async def _load_books(self) -> None:
+        self._books_store = Store(self.hass, BOOKS_STORE_VERSION, f"{DOMAIN}.economics_{self.entry.entry_id}")
+        try:
+            self.meter.economics.load(await self._books_store.async_load())
+        except Exception:  # noqa: BLE001 - a broken file must not stop the cluster
+            _LOGGER.warning("Virtual cluster: the books could not be read; starting afresh")
+
+    async def async_save_books(self) -> None:
+        if self._books_store is not None and self.meter is not None:
+            await self._books_store.async_save(self.meter.economics.to_dict())
+
+    async def async_reset_books(self) -> None:
+        """Reset economics of the cluster: the books start afresh."""
+        if self.meter is not None:
+            self.meter.economics.reset()
+            await self.async_save_books()
+            async_dispatcher_send(self.hass, self.signal)
 
     @callback
     def save_state(self) -> None:

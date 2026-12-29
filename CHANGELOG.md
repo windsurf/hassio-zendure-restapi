@@ -4,6 +4,38 @@
 
 Recent releases are listed in full. Earlier ones are grouped by minor version, keeping the findings and the fixes that changed behaviour and dropping the housekeeping.
 
+## v1.10.1 — Economics: what the battery moved and what it was worth
+
+**No change to how the battery is controlled.** What is new only reads and shows.
+
+- **The economics figures on every battery**, with or without Price Control: *Grid to battery*, *PV to battery*, *Battery to home*, *Battery to grid* (kWh since the start), *Battery benefit* (today; yesterday, this month and since the start as attributes), *Economic efficiency*, *Stored energy cost*, *Discharge value*; off by default *Grid export*, *Grid while empty* and the four balances. Prices come from Price Control, otherwise from *Cost price*. *Reset economics* starts the economics figures afresh. See [Economics](docs/economics.md).
+- **Dashboard:** the *Economics* tab gets the economics figures and the flows per day, and moves back, after *History* and before *Profiling*: *Battery*, *Price Control*, *History*, *Economics*, *Profiling*, *Settings*, *Device*; a battery cluster gets an *Economics* tab of its own after *History*, and *Energy* on its *Cluster* tab; a Virtual cluster shows the energy of its virtual P1 on its *Cluster* tab.
+- **Icons:** a card on the dashboards shows the icon of its entity, so the dashboard and the entity's own page look the same; a card that shows an attribute keeps its own. The state of charge shows how full the battery is. *Raise after* has an icon again (it named one that does not exist), the diagnostics on *Device* and *SOC limit status* get one, and *Real grid power* of the virtual P1 has the icon of *Grid power*. The dashboards no longer write the default placement of a card's controls.
+- **The cluster as one battery:** energy charged and discharged, relay switches, lost writes, remaining discharge and charge time, SOC limit status, the four flows, battery benefit, efficiency and stored cost, the batteries added up.
+- **The virtual P1** counts *Energy imported* and *Energy exported*, kept across a restart.
+- **A Virtual cluster keeps economics figures of its own:** what the copies together charged and discharged against the virtual P1, at the prices of the cluster's own Price Control (with or without net metering), else at *Cost price*; the same flows, *Battery benefit*, *Economic efficiency* and *Stored energy cost* as a battery, kept across a restart, with *Reset economics* under *Configure*. So a test without net metering shows in money next to the real battery.
+- **The result per day, week and month:** *Battery benefit since start* on every battery and cluster, a running total that Home Assistant's statistics turn into bars per day, week and month on the *Economics* tab.
+- **Solar forecast source** on the *Price Control* tab is chosen on the tile itself, as *Decision* above it is.
+- **Plan and result:** the *Price Control* tab shows *Expected margin*, *Realized margin* and *Battery benefit* side by side.
+- **Both clusters get an *Economics* tab**, as a battery has: *Control cost*, the economics figures and the result. On a Virtual cluster *Control cost* moves there from *Operation mode*.
+- **Both meters in one section** on *Device*: the Zendure P1 meter first, now with message id, report timestamp, meter and protocol type, then the external meter under its own heading. Without a Zendure P1 meter, the external one keeps the section to itself.
+- **Price Control under what it controls:** the device of a Price Control is linked under its battery or cluster, so its device page reads *Connected via* that battery or cluster. It stays an entry of its own; its entities and entity ids do not change.
+- **The external solar sensor** on the first tab is named after its device and keeps the solar icon.
+- **Every pack is a device of its own**, under its battery (*Zendure … Pack 1*, *Pack 2* …), so its entities are named after what they measure (*Voltage*, *State of charge*) and the dashboard shows no *Pack 1* before every name; outside the pack's own section, on *Power flow* of the first tab, its power reads *Pack 1 Power*. The entity ids stay the same. The pack device is linked under its battery without the device link that Home Assistant has deprecated, so the log shows no warning about it.
+
+**Known limitations**
+
+- Energy that was in the battery when the economics figures started is treated as neither gain nor loss.
+- With panels on the device and charging from the grid at the same time, the split between grid and solar is an estimate.
+- A battery cluster adds up the economics figures of its batteries, each against the same meter: while several charge from solar and the grid at the same time, the grid share can come out too high. A Virtual cluster keeps one set for the group and has no such overlap.
+- The bars per day, week and month start the day *Battery benefit since start* first records; there is nothing from before.
+
+**After updating**
+
+Restart Home Assistant and use *Rebuild dashboard* under *Configure* on each battery and each cluster. The economics figures start at the update. The pack entities move to their pack's device and lose *Pack N* from their name; their entity ids, history and automations stay as they are.
+
+---
+
 ## v1.10.0 — Use: the dashboard in tabs, a day plan with solar, the whole house load
 
 **No change to how the battery is controlled** unless you choose *Day plan with solar*. The battery is controlled as in v1.9.14.

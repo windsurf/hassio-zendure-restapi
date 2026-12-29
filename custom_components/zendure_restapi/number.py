@@ -233,6 +233,7 @@ NUMBERS: tuple[ZendureNumberDescription, ...] = (
     ZendureNumberDescription(
         key="batCalTime",
         name="Calibration interval",
+        icon="mdi:timer-cog-outline",
         native_unit_of_measurement=UnitOfTime.MINUTES,
         native_min_value=0,
         native_max_value=10080,
@@ -519,7 +520,7 @@ SETTING_NUMBERS: tuple[tuple[ZendureNumberDescription, str], ...] = (
         native_step=5,
         mode=NumberMode.BOX,
         entity_category=EntityCategory.CONFIG,
-        icon="mdi:timer-arrow-up-outline",
+        icon="mdi:timer-plus-outline",
     ), OPT_RAISE_AFTER),
     # v1.9.3: the soft start from standstill.
     (ZendureNumberDescription(

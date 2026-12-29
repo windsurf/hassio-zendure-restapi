@@ -6,7 +6,7 @@ import logging
 import re
 from typing import Any
 
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.util import slugify
@@ -17,6 +17,10 @@ from .const import DOMAIN, MANUFACTURER, PACK_PREFIX
 from .coordinator import ZendureCoordinator
 
 _LOGGER = logging.getLogger(__name__)
+
+# A pack entity can be added before the battery's own device exists; it then
+# links once more after this many seconds.
+PACK_LINK_RETRY_S = 5
 
 
 def name_key(key: str) -> str:
@@ -65,6 +69,53 @@ class TranslatedName(Entity):
             self._attr_translation_placeholders = placeholders
         name = english if english is not None else description.name
         self._object_id_name = name if isinstance(name, str) else None
+        self._align_name = self._object_id_name
+
+    def _set_pack(self, coordinator: Any, device_id: str, model: str, index: int, name: str) -> None:
+        """A pack's entity on a device of its own, under the battery (v1.10.1).
+
+        The device is named after the battery with "Pack N" behind it, and the
+        entity only after what it measures ("Voltage"), so the dashboard shows
+        no "Pack 1" in front of every name. The entity id is unchanged: device
+        name plus entity name reads <battery>_pack_N_voltage as before, and the
+        alignment of new entity ids keeps the whole "Pack N Voltage". The pack
+        device is put under the battery once the entity is added (link_pack),
+        not with DeviceInfo["via_device"], which Home Assistant deprecated and
+        stops supporting in 2027.8.
+        """
+        self._object_id_name = name
+        self._align_name = f"Pack {index} {name}"
+        child = (DOMAIN, f"{device_id}_pack_{index}")
+        self._pack_link = (child, (DOMAIN, device_id))
+        self._attr_device_info = DeviceInfo(
+            identifiers={child},
+            manufacturer=MANUFACTURER,
+            model="Battery pack",
+            name=f"Zendure {model} Pack {index}",
+        )
+
+    async def async_added_to_hass(self) -> None:
+        await super().async_added_to_hass()
+        self.link_pack()
+
+    @callback
+    def link_pack(self, _now: Any = None) -> None:
+        """Show a pack device under its battery; once more a little later if the battery is not there yet."""
+        link = getattr(self, "_pack_link", None)
+        entry = self.registry_entry
+        if link is None or entry is None or entry.config_entry_id is None:
+            return
+        from homeassistant.helpers import device_registry as dr
+
+        from .compat import link_under
+
+        if link_under(dr.async_get(self.hass), link[0], link[1], entry.config_entry_id):
+            return
+        if not getattr(self, "_pack_link_retried", False):
+            from homeassistant.helpers.event import async_call_later
+
+            self._pack_link_retried = True
+            self.async_on_remove(async_call_later(self.hass, PACK_LINK_RETRY_S, self.link_pack))
 
     @property
     def suggested_object_id(self) -> str | None:
@@ -90,6 +141,7 @@ class ZendureEntity(TranslatedName, CoordinatorEntity[ZendureCoordinator]):
         super().__init__(coordinator)
         self.entity_description = description
         self._device_id = device_id
+        self._model = model
         self._data_key = data_key or description.key
         self._attr_unique_id = f"{device_id}_{description.key}"
         self._set_name(description)
@@ -170,7 +222,7 @@ def align_entity_ids(hass: HomeAssistant, domain: str, entities: list[Any], pref
         return
     registry = er.async_get(hass)
     for entity in entities:
-        name = getattr(entity, "_object_id_name", None)
+        name = getattr(entity, "_align_name", None) or getattr(entity, "_object_id_name", None)
         unique_id = getattr(entity, "unique_id", None)
         if not name or not unique_id:
             continue

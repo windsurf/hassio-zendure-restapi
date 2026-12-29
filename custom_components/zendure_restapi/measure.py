@@ -54,6 +54,7 @@ from typing import Any
 
 from .const import DEVICE_SELF_CHARGE_W, REPORT_SETTLE_S
 from .controlcost import ControlCost
+from .economics import SOURCE_COST_PRICE, SOURCE_PRICE_CONTROL, Economics
 from .profiles import EfficiencyCurve, HouseProfile, UsageProfile
 
 # ── Thresholds ───────────────────────────────────────────────────────────
@@ -362,6 +363,10 @@ class BatteryMeasure:
     # batteries of a cluster while it takes part, and the solar power from
     # outside the batteries. None: nothing beyond, as before.
     house_extra: Callable[[], float] | None = None
+    # The books (v1.10.1): energy flows and what they are worth; without a
+    # Price Control at Cost price.
+    economics: Economics = field(default_factory=Economics)
+    cost_price: Callable[[], float] | None = None
     # What the control costs, per day (v1.9.4): see controlcost.py.
     control: ControlCost = field(default_factory=ControlCost)
 
@@ -409,6 +414,7 @@ class BatteryMeasure:
         self.dc_out += dc_out
         self._blocks(b, ac_in, ac_out, dc_in, dc_out, seconds)
         self._margin(a, b, seconds, ac_in, ac_out, dc_in, dc_out)
+        self._economics(a, b, seconds, ac_in, ac_out, dc_in, dc_out)
         self.usage.add(self._local(b.now), ac_in, ac_out)
 
     # ── Block efficiency ─────────────────────────────────────────────
@@ -960,6 +966,27 @@ class BatteryMeasure:
             day.to_house_kwh += ac_out * (1 - share)
             day.revenue += ac_out * (share * prices.export_value + (1 - share) * prices.import_price)
 
+    def _economics(self, a: Sample, b: Sample, seconds, ac_in, ac_out, dc_in, dc_out) -> None:
+        """The books (v1.10.1): see economics.py. Records, never steers."""
+        prices = self.price_source() if self.price_source is not None else None
+        if prices is not None:
+            imp, exp, source = prices.import_price, prices.export_value, SOURCE_PRICE_CONTROL
+            eta, wear = prices.eta_discharge, prices.wear
+        elif self.cost_price is not None:
+            imp = exp = float(self.cost_price())
+            source, eta, wear = SOURCE_COST_PRICE, 0.95, 0.0
+        else:
+            return
+        grid = None
+        if a.grid_w is not None and b.grid_w is not None:
+            grid = (a.grid_w + b.grid_w) / 2
+        dc_known = a.dc_w is not None and b.dc_w is not None
+        self.economics.sample(
+            self._local(b.now).date().isoformat(), seconds, ac_in, ac_out,
+            dc_in if dc_known else None, dc_out if dc_known else None,
+            grid, b.soc_limit == 2, imp, exp, source, eta, wear,
+        )
+
     @property
     def realized_margin(self) -> float | None:
         result = self.margin.result if self.margin is not None else None
@@ -995,6 +1022,7 @@ class BatteryMeasure:
             "house": self.house.to_dict(),
             "usage": self.usage.to_dict(),
             "control": self.control.to_dict(),
+            "economics": self.economics.to_dict(),
         }
 
     def load(self, data: Any) -> None:
@@ -1058,6 +1086,7 @@ class BatteryMeasure:
         self.margin = MarginDay.from_dict(data.get("margin"))
         yesterday = data.get("margin_yesterday")
         self.margin_yesterday = yesterday if isinstance(yesterday, dict) else None
+        self.economics.load(data.get("economics"))
         self.curve.load(data.get("curve"))
         self.house.load(data.get("house"))
         self.usage.load(data.get("usage"))

@@ -1,6 +1,7 @@
 """The battery dashboard in seven tabs (v1.10.0).
 
-Battery, Economics, Price Control, History, Profiling, Settings and Device; a
+Battery, Price Control, History, Economics, Profiling, Settings and Device
+(Economics after History since v1.10.1); a
 tab left without a section for this device is not made, and no tab, section
 or chart is left empty.
 """
@@ -10,8 +11,8 @@ import re
 
 from custom_components.zendure_restapi import dashboard as D
 
-TABS = ["Battery", "Economics", "Price Control", "History", "Profiling", "Settings", "Device"]
-ICONS = ["mdi:home-battery", "mdi:cash-multiple", "mdi:cash-clock", "mdi:chart-timeline-variant",
+TABS = ["Battery", "Price Control", "History", "Economics", "Profiling", "Settings", "Device"]
+ICONS = ["mdi:home-battery", "mdi:cash-clock", "mdi:chart-timeline-variant", "mdi:cash-multiple",
          "mdi:account-clock-outline", "mdi:tune", "mdi:chip"]
 
 
@@ -44,8 +45,10 @@ def test_no_empty_tab_section_or_chart():
 
 def test_a_tab_without_any_section_goes():
     # Without Price Control and without its amounts: no Price Control tab, no Economics tab.
-    known = {e for e in everything() if "price_control" not in e
-             and not e.endswith(("control_cost", "relay_cost", "cost_price"))}
+    books = ("control_cost", "relay_cost", "cost_price", "battery_benefit", "battery_benefit_since_start", "economic_efficiency",
+             "stored_energy_cost", "discharge_value", "grid_to_battery", "pv_to_battery", "battery_to_home",
+             "battery_to_grid")
+    known = {e for e in everything() if "price_control" not in e and not e.endswith(books)}
     titles = [v["title"] for v in build(known)["views"]]
     assert "Price Control" not in titles and "Economics" not in titles
     assert titles[0] == "Battery" and "Settings" in titles and "Device" in titles
@@ -69,3 +72,54 @@ def test_tables_carry_no_explanation_only_an_empty_one_says_why():
     assert not any("Reference: measured" in t or "Spot efficiency" in t for t in texts)
     # Without data the table gives way to one short line.
     assert any("appears once" in t for t in texts)
+
+
+def _cards(node):
+    if isinstance(node, dict):
+        yield node
+        for value in node.values():
+            yield from _cards(value)
+    elif isinstance(node, list):
+        for value in node:
+            yield from _cards(value)
+
+
+def test_cards_follow_the_entity_and_leave_out_the_defaults():
+    # v1.10.1: a card with an entity shows the entity's own icon, unless it shows
+    # an attribute; features at the bottom is the default and is not written.
+    import yaml
+    from pathlib import Path
+    for name in ("zendure_restapi", "battery_cluster", "virtual_cluster"):
+        config = yaml.safe_load((Path(D.TEMPLATE).parents[3] / "dashboard" / f"{name}.yaml").read_text(encoding="utf-8"))
+        for card in _cards(config):
+            assert card.get("features_position") != "bottom", name
+            if isinstance(card.get("entity"), str) and card.get("type") != "heading" and "icon" in card:
+                # The one exception: the external solar sensor, named after its device.
+                solar = card.get("name") == [{"type": "device"}, {"type": "entity"}]
+                assert solar or "state_content" in card or "attribute" in card, (name, card["entity"])
+
+
+def test_the_power_of_each_pack_on_the_first_tab_names_its_pack():
+    # The pack is a device of its own: on Power flow, outside the pack's own
+    # section, its power reads "Pack N Power" instead of a bare "Power". The
+    # grid meter's energy keeps the entity's name.
+    known = everything() | {f"sensor.{D.TEMPLATE_BATTERY}pack_2_power"}
+    first = build(known)["views"][0]
+    tiles = [c for c in _cards(first) if isinstance(c.get("entity"), str) and c["entity"].endswith("_power")
+             and "_pack_" in c["entity"]]
+    assert [c["entity"].rsplit(".", 1)[1].replace(D.TEMPLATE_BATTERY, "") for c in tiles] == ["pack_1_power", "pack_2_power"]
+    for n, card in enumerate(tiles, start=1):
+        assert card["name"] == [{"type": "text", "text": f"Pack {n}"}, {"type": "entity"}]
+    for card in _cards(first):
+        if isinstance(card.get("entity"), str) and card["entity"].startswith(f"sensor.{D.TEMPLATE_P1}energy"):
+            assert card.get("name") == {"type": "entity"}
+
+
+def test_the_solar_forecast_source_is_chosen_on_the_tile():
+    # As Decision above it: a select on the tile itself, inline, a full row.
+    config = build(everything())
+    tiles = [c for c in _cards(config) if c.get("entity", "").endswith("solar_forecast_source")]
+    assert tiles
+    for card in tiles:
+        assert card["features"] == [{"type": "select-options"}]
+        assert card["features_position"] == "inline" and card["grid_options"] == {"columns": 12, "rows": 1}

@@ -34,41 +34,34 @@
             },
             {
               "type": "tile",
-              "entity": "sensor.zendure_solarflow_3000_mix_ac_state_of_charge",
-              "icon": "mdi:battery-charging"
+              "entity": "sensor.zendure_solarflow_3000_mix_ac_state_of_charge"
             },
             {
               "type": "tile",
-              "entity": "sensor.zendure_solarflow_3000_mix_ac_battery_power",
-              "icon": "mdi:flash"
+              "entity": "sensor.zendure_solarflow_3000_mix_ac_battery_power"
             },
             {
               "type": "tile",
-              "entity": "sensor.zendure_solarflow_3000_mix_ac_battery_state",
-              "icon": "mdi:battery-sync"
+              "entity": "sensor.zendure_solarflow_3000_mix_ac_battery_state"
             },
             {
               "type": "tile",
               "entity": "switch.zendure_solarflow_3000_mix_ac_skip_flash_write",
-              "icon": "mdi:flash-off",
               "icon_tap_action": {
                 "action": "more-info"
               }
             },
             {
               "type": "tile",
-              "entity": "sensor.zendure_solarflow_3000_mix_ac_soc_limit_status",
-              "icon": "mdi:battery-alert-variant-outline"
+              "entity": "sensor.zendure_solarflow_3000_mix_ac_soc_limit_status"
             },
             {
               "type": "tile",
-              "entity": "sensor.zendure_solarflow_3000_mix_ac_remaining_discharge_time",
-              "icon": "mdi:battery-clock"
+              "entity": "sensor.zendure_solarflow_3000_mix_ac_remaining_discharge_time"
             },
             {
               "type": "tile",
-              "entity": "binary_sensor.zendure_solarflow_3000_mix_ac_error",
-              "icon": "mdi:alert-circle-outline"
+              "entity": "binary_sensor.zendure_solarflow_3000_mix_ac_error"
             },
             {
               "type": "tile",
@@ -114,8 +107,6 @@
             {
               "type": "tile",
               "entity": "select.zendure_solarflow_3000_mix_ac_operation_mode",
-              "icon": "mdi:state-machine",
-              "features_position": "bottom",
               "features": [
                 {
                   "type": "select-options"
@@ -128,14 +119,11 @@
             },
             {
               "type": "tile",
-              "entity": "sensor.zendure_solarflow_3000_mix_ac_controller_status",
-              "icon": "mdi:cog-sync-outline"
+              "entity": "sensor.zendure_solarflow_3000_mix_ac_controller_status"
             },
             {
               "type": "tile",
               "entity": "number.zendure_solarflow_3000_mix_ac_manual_power",
-              "icon": "mdi:hand-back-right-outline",
-              "features_position": "bottom",
               "features": [
                 {
                   "type": "numeric-input",
@@ -324,33 +312,36 @@
             },
             {
               "type": "tile",
-              "entity": "sensor.zendure_solarflow_3000_mix_ac_state_of_charge",
-              "icon": "mdi:battery-charging"
+              "entity": "sensor.zendure_solarflow_3000_mix_ac_state_of_charge"
             },
             {
               "type": "tile",
-              "entity": "sensor.zendure_solarflow_3000_mix_ac_battery_power",
-              "icon": "mdi:flash"
+              "entity": "sensor.zendure_solarflow_3000_mix_ac_battery_power"
             },
             {
               "type": "tile",
               "entity": "sensor.zendure_solarflow_3000_mix_ac_external_solar_power",
+              "name": [
+                {
+                  "type": "device"
+                },
+                {
+                  "type": "entity"
+                }
+              ],
               "icon": "mdi:solar-power-variant"
             },
             {
               "type": "tile",
-              "entity": "sensor.zendure_p1_meter_3_phase_grid_power_total",
-              "icon": "mdi:transmission-tower"
+              "entity": "sensor.zendure_p1_meter_3_phase_grid_power_total"
             },
             {
               "type": "tile",
-              "entity": "sensor.zendure_solarflow_3000_mix_ac_soc_limit_status",
-              "icon": "mdi:battery-alert-variant-outline"
+              "entity": "sensor.zendure_solarflow_3000_mix_ac_soc_limit_status"
             },
             {
               "type": "tile",
-              "entity": "sensor.zendure_solarflow_3000_mix_ac_controller_status",
-              "icon": "mdi:cog-sync-outline"
+              "entity": "sensor.zendure_solarflow_3000_mix_ac_controller_status"
             }
           ]
         },
@@ -374,7 +365,16 @@
             },
             {
               "type": "tile",
-              "entity": "sensor.zendure_solarflow_3000_mix_ac_pack_1_power"
+              "entity": "sensor.zendure_solarflow_3000_mix_ac_pack_1_power",
+              "name": [
+                {
+                  "type": "text",
+                  "text": "Pack 1"
+                },
+                {
+                  "type": "entity"
+                }
+              ]
             },
             {
               "type": "tile",
@@ -449,79 +449,6 @@
       ]
     },
     {
-      "title": "Economics",
-      "path": "economics",
-      "icon": "mdi:cash-multiple",
-      "type": "sections",
-      "max_columns": 4,
-      "sections": [
-        {
-          "type": "grid",
-          "column_span": 2,
-          "cards": [
-            {
-              "type": "heading",
-              "heading": "Control and prices",
-              "heading_style": "title",
-              "icon": "mdi:cash-clock"
-            },
-            {
-              "type": "tile",
-              "entity": "sensor.zendure_solarflow_3000_mix_ac_control_cost",
-              "features_position": "bottom",
-              "features": [
-                {
-                  "type": "trend-graph",
-                  "hours_to_show": 168
-                }
-              ],
-              "grid_options": {
-                "columns": 12,
-                "rows": 2
-              }
-            },
-            {
-              "type": "tile",
-              "entity": "sensor.price_control_realized_margin",
-              "features_position": "bottom",
-              "features": [
-                {
-                  "type": "trend-graph",
-                  "hours_to_show": 168
-                }
-              ],
-              "grid_options": {
-                "columns": 12,
-                "rows": 2
-              }
-            },
-            {
-              "type": "tile",
-              "entity": "number.zendure_solarflow_3000_mix_ac_relay_cost",
-              "features_position": "bottom",
-              "features": [
-                {
-                  "type": "numeric-input",
-                  "style": "slider"
-                }
-              ]
-            },
-            {
-              "type": "tile",
-              "entity": "number.zendure_solarflow_3000_mix_ac_cost_price",
-              "features_position": "bottom",
-              "features": [
-                {
-                  "type": "numeric-input",
-                  "style": "slider"
-                }
-              ]
-            }
-          ]
-        }
-      ]
-    },
-    {
       "title": "Price Control",
       "path": "price-control",
       "icon": "mdi:cash-clock",
@@ -550,13 +477,11 @@
             },
             {
               "type": "tile",
-              "entity": "switch.price_control",
-              "icon": "mdi:cash-clock"
+              "entity": "switch.price_control"
             },
             {
               "type": "tile",
-              "entity": "sensor.price_control_status",
-              "icon": "mdi:cash-sync"
+              "entity": "sensor.price_control_status"
             },
             {
               "type": "tile",
@@ -565,7 +490,6 @@
                 "rows": 1
               },
               "entity": "select.price_control_decision",
-              "icon": "mdi:source-branch",
               "vertical": false,
               "features": [
                 {
@@ -577,8 +501,6 @@
             {
               "type": "tile",
               "entity": "switch.price_control_net_metering",
-              "icon": "mdi:swap-horizontal",
-              "features_position": "bottom",
               "grid_options": {
                 "columns": 12,
                 "rows": 1
@@ -587,22 +509,6 @@
             {
               "type": "tile",
               "entity": "sensor.price_control_plan",
-              "icon": "mdi:calendar-clock",
-              "visibility": [
-                {
-                  "condition": "state",
-                  "entity": "select.price_control_decision",
-                  "state": [
-                    "day_plan",
-                    "day_plan_solar"
-                  ]
-                }
-              ]
-            },
-            {
-              "type": "tile",
-              "entity": "sensor.price_control_expected_margin",
-              "icon": "mdi:cash-check",
               "visibility": [
                 {
                   "condition": "state",
@@ -617,7 +523,6 @@
             {
               "type": "tile",
               "entity": "sensor.price_control_solar_forecast",
-              "icon": "mdi:solar-power-variant",
               "visibility": [
                 {
                   "condition": "state",
@@ -628,8 +533,18 @@
             },
             {
               "type": "tile",
+              "grid_options": {
+                "columns": 12,
+                "rows": 1
+              },
               "entity": "select.price_control_solar_forecast_source",
-              "icon": "mdi:weather-sunny",
+              "vertical": false,
+              "features": [
+                {
+                  "type": "select-options"
+                }
+              ],
+              "features_position": "inline",
               "visibility": [
                 {
                   "condition": "state",
@@ -639,6 +554,49 @@
               ]
             }
           ]
+        },
+        {
+          "type": "grid",
+          "cards": [
+            {
+              "type": "heading",
+              "heading": "Plan and result",
+              "heading_style": "title",
+              "icon": "mdi:scale-balance"
+            },
+            {
+              "type": "tile",
+              "entity": "sensor.price_control_expected_margin",
+              "visibility": [
+                {
+                  "condition": "state",
+                  "entity": "select.price_control_decision",
+                  "state": [
+                    "day_plan",
+                    "day_plan_solar"
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "tile",
+              "entity": "sensor.price_control_realized_margin",
+              "name": {
+                "type": "entity"
+              }
+            },
+            {
+              "type": "tile",
+              "entity": "sensor.zendure_solarflow_3000_mix_ac_battery_benefit",
+              "name": {
+                "type": "entity"
+              },
+              "zendure": {
+                "needs": "sensor.price_control_realized_margin"
+              }
+            }
+          ],
+          "column_span": 4
         },
         {
           "type": "grid",
@@ -925,8 +883,6 @@
             {
               "type": "tile",
               "entity": "number.price_control_cheap_price",
-              "icon": "mdi:cash-minus",
-              "features_position": "bottom",
               "features": [
                 {
                   "type": "numeric-input",
@@ -948,8 +904,6 @@
             {
               "type": "tile",
               "entity": "number.price_control_expensive_price",
-              "icon": "mdi:cash-plus",
-              "features_position": "bottom",
               "features": [
                 {
                   "type": "numeric-input",
@@ -984,8 +938,6 @@
             {
               "type": "tile",
               "entity": "select.price_control_cheap_price_mode",
-              "icon": "mdi:battery-arrow-up",
-              "features_position": "bottom",
               "features": [
                 {
                   "type": "select-options"
@@ -999,8 +951,6 @@
             {
               "type": "tile",
               "entity": "select.price_control_in_between_mode",
-              "icon": "mdi:scale-balance",
-              "features_position": "bottom",
               "features": [
                 {
                   "type": "select-options"
@@ -1014,8 +964,6 @@
             {
               "type": "tile",
               "entity": "select.price_control_expensive_price_mode",
-              "icon": "mdi:battery-arrow-down",
-              "features_position": "bottom",
               "features": [
                 {
                   "type": "select-options"
@@ -1062,8 +1010,6 @@
             {
               "type": "tile",
               "entity": "number.price_control_fixed_import_price",
-              "icon": "mdi:transmission-tower-import",
-              "features_position": "bottom",
               "features": [
                 {
                   "type": "numeric-input",
@@ -1078,8 +1024,6 @@
             {
               "type": "tile",
               "entity": "number.price_control_fixed_export_price",
-              "icon": "mdi:transmission-tower-export",
-              "features_position": "bottom",
               "features": [
                 {
                   "type": "numeric-input",
@@ -1107,8 +1051,6 @@
             {
               "type": "tile",
               "entity": "select.price_control_sunrise_mode",
-              "icon": "mdi:weather-sunset-up",
-              "features_position": "bottom",
               "features": [
                 {
                   "type": "select-options"
@@ -1122,8 +1064,6 @@
             {
               "type": "tile",
               "entity": "select.price_control_sunset_mode",
-              "icon": "mdi:weather-sunset-down",
-              "features_position": "bottom",
               "features": [
                 {
                   "type": "select-options"
@@ -1137,8 +1077,6 @@
             {
               "type": "tile",
               "entity": "number.price_control_sunrise_offset",
-              "icon": "mdi:weather-sunset-up",
-              "features_position": "bottom",
               "features": [
                 {
                   "type": "numeric-input",
@@ -1153,8 +1091,6 @@
             {
               "type": "tile",
               "entity": "number.price_control_sunset_offset",
-              "icon": "mdi:weather-sunset-down",
-              "features_position": "bottom",
               "features": [
                 {
                   "type": "numeric-input",
@@ -1181,7 +1117,6 @@
             {
               "type": "tile",
               "entity": "sensor.price_control_import_price",
-              "icon": "mdi:transmission-tower-import",
               "show_entity_picture": false,
               "vertical": false,
               "features": [
@@ -1189,7 +1124,6 @@
                   "type": "trend-graph"
                 }
               ],
-              "features_position": "bottom",
               "grid_options": {
                 "columns": 12,
                 "rows": 2
@@ -1198,8 +1132,6 @@
             {
               "type": "tile",
               "entity": "number.price_control_import_factor",
-              "icon": "mdi:multiplication",
-              "features_position": "bottom",
               "features": [
                 {
                   "type": "numeric-input",
@@ -1217,8 +1149,6 @@
             {
               "type": "tile",
               "entity": "number.price_control_import_surcharge",
-              "icon": "mdi:cash-plus",
-              "features_position": "bottom",
               "features": [
                 {
                   "type": "numeric-input",
@@ -1236,9 +1166,7 @@
             {
               "type": "tile",
               "entity": "sensor.price_control_export_price",
-              "icon": "mdi:transmission-tower-export",
               "vertical": false,
-              "features_position": "bottom",
               "features": [
                 {
                   "type": "trend-graph"
@@ -1264,8 +1192,6 @@
                   "state_not": "fixed_tariff"
                 }
               ],
-              "icon": "mdi:multiplication",
-              "features_position": "bottom",
               "features": [
                 {
                   "type": "numeric-input",
@@ -1288,8 +1214,6 @@
                   "state_not": "fixed_tariff"
                 }
               ],
-              "icon": "mdi:cash-minus",
-              "features_position": "bottom",
               "features": [
                 {
                   "type": "numeric-input",
@@ -1332,8 +1256,6 @@
             {
               "type": "tile",
               "entity": "number.price_control_charge_efficiency",
-              "icon": "mdi:battery-arrow-up-outline",
-              "features_position": "bottom",
               "features": [
                 {
                   "type": "numeric-input",
@@ -1344,8 +1266,6 @@
             {
               "type": "tile",
               "entity": "number.price_control_discharge_efficiency",
-              "icon": "mdi:battery-arrow-down-outline",
-              "features_position": "bottom",
               "features": [
                 {
                   "type": "numeric-input",
@@ -1356,8 +1276,6 @@
             {
               "type": "tile",
               "entity": "number.price_control_wear_cost",
-              "icon": "mdi:battery-heart-variant",
-              "features_position": "bottom",
               "features": [
                 {
                   "type": "numeric-input",
@@ -1368,8 +1286,6 @@
             {
               "type": "tile",
               "entity": "number.price_control_minimum_margin",
-              "icon": "mdi:cash-check",
-              "features_position": "bottom",
               "features": [
                 {
                   "type": "numeric-input",
@@ -1390,8 +1306,6 @@
             {
               "type": "tile",
               "entity": "number.price_control_expected_house_load",
-              "icon": "mdi:home-lightning-bolt",
-              "features_position": "bottom",
               "features": [
                 {
                   "type": "numeric-input",
@@ -2191,6 +2105,333 @@
       ]
     },
     {
+      "title": "Economics",
+      "path": "economics",
+      "icon": "mdi:cash-multiple",
+      "type": "sections",
+      "max_columns": 4,
+      "sections": [
+        {
+          "type": "grid",
+          "column_span": 2,
+          "cards": [
+            {
+              "type": "heading",
+              "heading": "Control and prices",
+              "heading_style": "title",
+              "icon": "mdi:cash-clock"
+            },
+            {
+              "type": "tile",
+              "entity": "sensor.zendure_solarflow_3000_mix_ac_control_cost",
+              "features": [
+                {
+                  "type": "trend-graph",
+                  "hours_to_show": 168
+                }
+              ],
+              "grid_options": {
+                "columns": 12,
+                "rows": 2
+              }
+            },
+            {
+              "type": "tile",
+              "entity": "sensor.price_control_realized_margin",
+              "features": [
+                {
+                  "type": "trend-graph",
+                  "hours_to_show": 168
+                }
+              ],
+              "grid_options": {
+                "columns": 12,
+                "rows": 2
+              }
+            },
+            {
+              "type": "tile",
+              "entity": "number.zendure_solarflow_3000_mix_ac_relay_cost",
+              "features": [
+                {
+                  "type": "numeric-input",
+                  "style": "slider"
+                }
+              ]
+            },
+            {
+              "type": "tile",
+              "entity": "number.zendure_solarflow_3000_mix_ac_cost_price",
+              "features": [
+                {
+                  "type": "numeric-input",
+                  "style": "slider"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "grid",
+          "column_span": 2,
+          "cards": [
+            {
+              "type": "heading",
+              "heading": "Economics",
+              "heading_style": "title",
+              "icon": "mdi:cash-multiple"
+            },
+            {
+              "type": "tile",
+              "entity": "sensor.zendure_solarflow_3000_mix_ac_battery_benefit"
+            },
+            {
+              "type": "tile",
+              "entity": "sensor.zendure_solarflow_3000_mix_ac_battery_benefit_since_start",
+              "name": {
+                "type": "entity"
+              }
+            },
+            {
+              "type": "tile",
+              "entity": "sensor.zendure_solarflow_3000_mix_ac_economic_efficiency"
+            },
+            {
+              "type": "tile",
+              "entity": "sensor.zendure_solarflow_3000_mix_ac_stored_energy_cost"
+            },
+            {
+              "type": "tile",
+              "entity": "sensor.zendure_solarflow_3000_mix_ac_discharge_value"
+            },
+            {
+              "type": "tile",
+              "entity": "sensor.zendure_solarflow_3000_mix_ac_grid_to_battery"
+            },
+            {
+              "type": "tile",
+              "entity": "sensor.zendure_solarflow_3000_mix_ac_pv_to_battery"
+            },
+            {
+              "type": "tile",
+              "entity": "sensor.zendure_solarflow_3000_mix_ac_battery_to_home"
+            },
+            {
+              "type": "tile",
+              "entity": "sensor.zendure_solarflow_3000_mix_ac_battery_to_grid"
+            }
+          ]
+        },
+        {
+          "type": "grid",
+          "cards": [
+            {
+              "type": "heading",
+              "heading": "Result",
+              "heading_style": "title",
+              "icon": "mdi:chart-bar"
+            },
+            {
+              "type": "statistics-graph",
+              "title": "Per day",
+              "entities": [
+                {
+                  "entity": "sensor.zendure_solarflow_3000_mix_ac_battery_benefit_since_start",
+                  "name": "Battery benefit"
+                }
+              ],
+              "chart_type": "bar",
+              "stat_types": [
+                "change"
+              ],
+              "period": "day",
+              "days_to_show": 30,
+              "hide_legend": true,
+              "grid_options": {
+                "columns": "full"
+              }
+            },
+            {
+              "type": "statistics-graph",
+              "title": "Per week",
+              "entities": [
+                {
+                  "entity": "sensor.zendure_solarflow_3000_mix_ac_battery_benefit_since_start",
+                  "name": "Battery benefit"
+                }
+              ],
+              "chart_type": "bar",
+              "stat_types": [
+                "change"
+              ],
+              "period": "week",
+              "days_to_show": 91,
+              "hide_legend": true,
+              "grid_options": {
+                "columns": "full"
+              }
+            },
+            {
+              "type": "statistics-graph",
+              "title": "Per month",
+              "entities": [
+                {
+                  "entity": "sensor.zendure_solarflow_3000_mix_ac_battery_benefit_since_start",
+                  "name": "Battery benefit"
+                }
+              ],
+              "chart_type": "bar",
+              "stat_types": [
+                "change"
+              ],
+              "period": "month",
+              "days_to_show": 365,
+              "hide_legend": true,
+              "grid_options": {
+                "columns": "full"
+              }
+            }
+          ],
+          "column_span": 2
+        },
+        {
+          "type": "grid",
+          "column_span": 4,
+          "cards": [
+            {
+              "type": "heading",
+              "heading": "Per day",
+              "heading_style": "title",
+              "icon": "mdi:chart-bar"
+            },
+            {
+              "type": "custom:apexcharts-card",
+              "graph_span": "30d",
+              "span": {
+                "end": "day"
+              },
+              "header": {
+                "show": true,
+                "title": "Energy flows",
+                "show_states": false
+              },
+              "yaxis": [
+                {
+                  "id": "energy",
+                  "min": 0,
+                  "decimals": 1
+                }
+              ],
+              "apex_config": {
+                "chart": {
+                  "height": 220
+                },
+                "legend": {
+                  "show": true
+                },
+                "tooltip": {
+                  "x": {
+                    "format": "dd-MM"
+                  }
+                },
+                "grid": {
+                  "borderColor": "rgba(127, 127, 127, 0.25)",
+                  "strokeDashArray": 0
+                }
+              },
+              "series": [
+                {
+                  "entity": "sensor.zendure_solarflow_3000_mix_ac_grid_to_battery",
+                  "name": "Grid to battery",
+                  "type": "column",
+                  "unit": "kWh",
+                  "color": "#E53935",
+                  "opacity": 0.5,
+                  "float_precision": 2,
+                  "statistics": {
+                    "type": "change",
+                    "period": "day",
+                    "align": "middle"
+                  },
+                  "show": {
+                    "in_header": false,
+                    "legend_value": false
+                  },
+                  "yaxis_id": "energy",
+                  "stroke_width": 1
+                },
+                {
+                  "entity": "sensor.zendure_solarflow_3000_mix_ac_pv_to_battery",
+                  "name": "PV to battery",
+                  "type": "column",
+                  "unit": "kWh",
+                  "color": "#FFB300",
+                  "opacity": 0.5,
+                  "float_precision": 2,
+                  "statistics": {
+                    "type": "change",
+                    "period": "day",
+                    "align": "middle"
+                  },
+                  "show": {
+                    "in_header": false,
+                    "legend_value": false
+                  },
+                  "yaxis_id": "energy",
+                  "stroke_width": 1
+                },
+                {
+                  "entity": "sensor.zendure_solarflow_3000_mix_ac_battery_to_home",
+                  "name": "Battery to home",
+                  "type": "column",
+                  "unit": "kWh",
+                  "color": "#4CAF50",
+                  "opacity": 0.5,
+                  "float_precision": 2,
+                  "statistics": {
+                    "type": "change",
+                    "period": "day",
+                    "align": "middle"
+                  },
+                  "show": {
+                    "in_header": false,
+                    "legend_value": false
+                  },
+                  "yaxis_id": "energy",
+                  "stroke_width": 1
+                },
+                {
+                  "entity": "sensor.zendure_solarflow_3000_mix_ac_battery_to_grid",
+                  "name": "Battery to grid",
+                  "type": "column",
+                  "unit": "kWh",
+                  "color": "#1E88E5",
+                  "opacity": 0.5,
+                  "float_precision": 2,
+                  "statistics": {
+                    "type": "change",
+                    "period": "day",
+                    "align": "middle"
+                  },
+                  "show": {
+                    "in_header": false,
+                    "legend_value": false
+                  },
+                  "yaxis_id": "energy",
+                  "stroke_width": 1
+                }
+              ],
+              "grid_options": {
+                "columns": "full",
+                "rows": "auto"
+              },
+              "hours_12": false
+            }
+          ]
+        }
+      ]
+    },
+    {
       "title": "Profiling",
       "path": "profiling",
       "icon": "mdi:account-clock-outline",
@@ -2306,7 +2547,6 @@
             {
               "type": "tile",
               "entity": "sensor.zendure_solarflow_3000_mix_ac_full_cycles",
-              "features_position": "bottom",
               "features": [
                 {
                   "type": "trend-graph",
@@ -2341,7 +2581,6 @@
             {
               "type": "tile",
               "entity": "sensor.zendure_solarflow_3000_mix_ac_response_time",
-              "features_position": "bottom",
               "features": [
                 {
                   "type": "trend-graph",
@@ -2356,7 +2595,6 @@
             {
               "type": "tile",
               "entity": "sensor.zendure_solarflow_3000_mix_ac_grid_tracking_error",
-              "features_position": "bottom",
               "features": [
                 {
                   "type": "trend-graph",
@@ -2371,7 +2609,6 @@
             {
               "type": "tile",
               "entity": "sensor.zendure_solarflow_3000_mix_ac_lost_writes",
-              "features_position": "bottom",
               "features": [
                 {
                   "type": "trend-graph",
@@ -2386,7 +2623,6 @@
             {
               "type": "tile",
               "entity": "sensor.zendure_solarflow_3000_mix_ac_skipped_peaks",
-              "features_position": "bottom",
               "features": [
                 {
                   "type": "trend-graph",
@@ -2401,7 +2637,6 @@
             {
               "type": "tile",
               "entity": "sensor.zendure_solarflow_3000_mix_ac_followed_peaks",
-              "features_position": "bottom",
               "features": [
                 {
                   "type": "trend-graph",
@@ -2416,7 +2651,6 @@
             {
               "type": "tile",
               "entity": "sensor.zendure_solarflow_3000_mix_ac_relay_switches",
-              "features_position": "bottom",
               "features": [
                 {
                   "type": "trend-graph",
@@ -2443,7 +2677,6 @@
             {
               "type": "tile",
               "entity": "sensor.zendure_solarflow_3000_mix_ac_usage_profile",
-              "features_position": "bottom",
               "features": [
                 {
                   "type": "trend-graph",
@@ -2458,7 +2691,6 @@
             {
               "type": "tile",
               "entity": "sensor.zendure_solarflow_3000_mix_ac_house_load_profile",
-              "features_position": "bottom",
               "features": [
                 {
                   "type": "trend-graph",
@@ -2494,7 +2726,6 @@
             {
               "type": "tile",
               "entity": "number.zendure_solarflow_3000_mix_ac_max_charge_power",
-              "features_position": "bottom",
               "features": [
                 {
                   "type": "numeric-input",
@@ -2505,7 +2736,6 @@
             {
               "type": "tile",
               "entity": "number.zendure_solarflow_3000_mix_ac_max_discharge_power",
-              "features_position": "bottom",
               "features": [
                 {
                   "type": "numeric-input",
@@ -2516,7 +2746,6 @@
             {
               "type": "tile",
               "entity": "number.zendure_solarflow_3000_mix_ac_min_charge_power",
-              "features_position": "bottom",
               "features": [
                 {
                   "type": "numeric-input",
@@ -2527,7 +2756,6 @@
             {
               "type": "tile",
               "entity": "number.zendure_solarflow_3000_mix_ac_min_discharge_power",
-              "features_position": "bottom",
               "features": [
                 {
                   "type": "numeric-input",
@@ -2538,7 +2766,6 @@
             {
               "type": "tile",
               "entity": "number.zendure_solarflow_3000_mix_ac_charge_buffer",
-              "features_position": "bottom",
               "features": [
                 {
                   "type": "numeric-input",
@@ -2549,7 +2776,6 @@
             {
               "type": "tile",
               "entity": "number.zendure_solarflow_3000_mix_ac_discharge_buffer",
-              "features_position": "bottom",
               "features": [
                 {
                   "type": "numeric-input",
@@ -2560,7 +2786,6 @@
             {
               "type": "tile",
               "entity": "number.zendure_solarflow_3000_mix_ac_start_charging_at_export",
-              "features_position": "bottom",
               "features": [
                 {
                   "type": "numeric-input",
@@ -2571,7 +2796,6 @@
             {
               "type": "tile",
               "entity": "number.zendure_solarflow_3000_mix_ac_start_discharging_at_import",
-              "features_position": "bottom",
               "features": [
                 {
                   "type": "numeric-input",
@@ -2582,7 +2806,6 @@
             {
               "type": "tile",
               "entity": "number.zendure_solarflow_3000_mix_ac_stop_charging_below",
-              "features_position": "bottom",
               "features": [
                 {
                   "type": "numeric-input",
@@ -2593,7 +2816,6 @@
             {
               "type": "tile",
               "entity": "number.zendure_solarflow_3000_mix_ac_stop_discharging_below",
-              "features_position": "bottom",
               "features": [
                 {
                   "type": "numeric-input",
@@ -2604,7 +2826,6 @@
             {
               "type": "tile",
               "entity": "number.zendure_solarflow_3000_mix_ac_stop_after",
-              "features_position": "bottom",
               "features": [
                 {
                   "type": "numeric-input",
@@ -2616,7 +2837,6 @@
               "type": "tile",
               "entity": "switch.zendure_solarflow_3000_mix_ac_keep_converter_ready",
               "vertical": false,
-              "features_position": "bottom",
               "features": [
                 {
                   "type": "toggle"
@@ -2626,7 +2846,6 @@
             {
               "type": "tile",
               "entity": "number.zendure_solarflow_3000_mix_ac_start_after",
-              "features_position": "bottom",
               "features": [
                 {
                   "type": "numeric-input",
@@ -2637,7 +2856,6 @@
             {
               "type": "tile",
               "entity": "number.zendure_solarflow_3000_mix_ac_raise_after",
-              "features_position": "bottom",
               "features": [
                 {
                   "type": "numeric-input",
@@ -2648,7 +2866,6 @@
             {
               "type": "tile",
               "entity": "number.zendure_solarflow_3000_mix_ac_soft_start_after",
-              "features_position": "bottom",
               "features": [
                 {
                   "type": "numeric-input",
@@ -2659,7 +2876,6 @@
             {
               "type": "tile",
               "entity": "number.zendure_solarflow_3000_mix_ac_soft_start_above",
-              "features_position": "bottom",
               "features": [
                 {
                   "type": "numeric-input",
@@ -2670,7 +2886,6 @@
             {
               "type": "tile",
               "entity": "number.zendure_solarflow_3000_mix_ac_mode_threshold",
-              "features_position": "bottom",
               "features": [
                 {
                   "type": "numeric-input",
@@ -2681,7 +2896,6 @@
             {
               "type": "tile",
               "entity": "number.zendure_solarflow_3000_mix_ac_trim_threshold",
-              "features_position": "bottom",
               "features": [
                 {
                   "type": "numeric-input",
@@ -2704,8 +2918,6 @@
             {
               "type": "tile",
               "entity": "select.zendure_solarflow_3000_mix_ac_meter_source",
-              "icon": "mdi:meter-electric-outline",
-              "features_position": "bottom",
               "features": [
                 {
                   "type": "select-options"
@@ -2719,8 +2931,6 @@
             {
               "type": "tile",
               "entity": "select.zendure_solarflow_3000_mix_ac_soc_protection",
-              "icon": "mdi:battery-lock",
-              "features_position": "bottom",
               "features": [
                 {
                   "type": "select-options"
@@ -2734,20 +2944,17 @@
             {
               "type": "tile",
               "entity": "number.zendure_solarflow_3000_mix_ac_trim_strength",
-              "vertical": false,
-              "features_position": "bottom"
+              "vertical": false
             },
             {
               "type": "tile",
               "entity": "number.zendure_solarflow_3000_mix_ac_direction_change_delay",
-              "vertical": false,
-              "features_position": "bottom"
+              "vertical": false
             },
             {
               "type": "tile",
               "entity": "switch.zendure_solarflow_3000_mix_ac_trace_recording",
-              "vertical": false,
-              "features_position": "bottom"
+              "vertical": false
             }
           ]
         }
@@ -2773,8 +2980,6 @@
             {
               "type": "tile",
               "entity": "select.zendure_solarflow_3000_mix_ac_converter_mode",
-              "icon": "mdi:swap-vertical-bold",
-              "features_position": "bottom",
               "features": [
                 {
                   "type": "select-options"
@@ -2788,8 +2993,6 @@
             {
               "type": "tile",
               "entity": "number.zendure_solarflow_3000_mix_ac_lower_soc_limit",
-              "icon": "mdi:battery-low",
-              "features_position": "bottom",
               "features": [
                 {
                   "type": "numeric-input",
@@ -2800,8 +3003,6 @@
             {
               "type": "tile",
               "entity": "number.zendure_solarflow_3000_mix_ac_upper_soc_limit",
-              "icon": "mdi:battery-charging-high",
-              "features_position": "bottom",
               "features": [
                 {
                   "type": "numeric-input",
@@ -2812,8 +3013,6 @@
             {
               "type": "tile",
               "entity": "number.zendure_solarflow_3000_mix_ac_charge_limit_ac",
-              "icon": "mdi:battery-arrow-up",
-              "features_position": "bottom",
               "features": [
                 {
                   "type": "numeric-input",
@@ -2824,8 +3023,6 @@
             {
               "type": "tile",
               "entity": "number.zendure_solarflow_3000_mix_ac_discharge_limit",
-              "icon": "mdi:battery-arrow-down",
-              "features_position": "bottom",
               "features": [
                 {
                   "type": "numeric-input",
@@ -2836,8 +3033,6 @@
             {
               "type": "tile",
               "entity": "number.zendure_solarflow_3000_mix_ac_manual_power",
-              "icon": "mdi:hand-back-right-outline",
-              "features_position": "bottom",
               "features": [
                 {
                   "type": "numeric-input",
@@ -2864,7 +3059,6 @@
             {
               "type": "tile",
               "entity": "select.zendure_solarflow_3000_mix_ac_backup_mode",
-              "features_position": "bottom",
               "features": [
                 {
                   "type": "select-options"
@@ -2874,7 +3068,6 @@
             {
               "type": "tile",
               "entity": "select.zendure_solarflow_3000_mix_ac_pv_export",
-              "features_position": "bottom",
               "features": [
                 {
                   "type": "select-options"
@@ -2884,7 +3077,6 @@
             {
               "type": "tile",
               "entity": "number.zendure_solarflow_3000_mix_ac_charge_power_limit",
-              "features_position": "bottom",
               "features": [
                 {
                   "type": "numeric-input",
@@ -2895,7 +3087,6 @@
             {
               "type": "tile",
               "entity": "number.zendure_solarflow_3000_mix_ac_inverter_power_limit",
-              "features_position": "bottom",
               "features": [
                 {
                   "type": "numeric-input",
@@ -3195,8 +3386,7 @@
             },
             {
               "type": "tile",
-              "entity": "sensor.zendure_solarflow_3000_mix_ac_grid_power_in_control",
-              "icon": "mdi:transmission-tower"
+              "entity": "sensor.zendure_solarflow_3000_mix_ac_grid_power_in_control"
             },
             {
               "type": "tile",
@@ -3217,28 +3407,27 @@
             {
               "type": "tile",
               "entity": "sensor.zendure_p1_meter_3_phase_energy_exported"
-            }
-          ]
-        },
-        {
-          "type": "grid",
-          "column_span": 2,
-          "visibility": [
+            },
             {
-              "condition": "state",
-              "entity": "sensor.external_p1_meter_status",
-              "state": [
-                "live",
-                "stale",
-                "unreachable"
-              ]
-            }
-          ],
-          "cards": [
+              "type": "tile",
+              "entity": "sensor.zendure_p1_meter_3_phase_message_id"
+            },
+            {
+              "type": "tile",
+              "entity": "sensor.zendure_p1_meter_3_phase_report_timestamp"
+            },
+            {
+              "type": "tile",
+              "entity": "sensor.zendure_p1_meter_3_phase_meter_type"
+            },
+            {
+              "type": "tile",
+              "entity": "sensor.zendure_p1_meter_3_phase_protocol_type"
+            },
             {
               "type": "heading",
               "heading": "External P1 Meter",
-              "heading_style": "title",
+              "heading_style": "subtitle",
               "icon": "mdi:meter-electric-outline",
               "badges": [
                 {
@@ -3249,13 +3438,22 @@
                   "type": "entity",
                   "entity": "sensor.external_p1_meter_power"
                 }
+              ],
+              "visibility": [
+                {
+                  "condition": "state",
+                  "entity": "sensor.external_p1_meter_status",
+                  "state": [
+                    "live",
+                    "stale",
+                    "unreachable"
+                  ]
+                }
               ]
             },
             {
               "type": "tile",
               "entity": "select.zendure_solarflow_3000_mix_ac_external_meter",
-              "icon": "mdi:meter-electric",
-              "features_position": "bottom",
               "features": [
                 {
                   "type": "select-options"
@@ -3264,21 +3462,62 @@
               "grid_options": {
                 "columns": 12,
                 "rows": 2
-              }
+              },
+              "visibility": [
+                {
+                  "condition": "state",
+                  "entity": "sensor.external_p1_meter_status",
+                  "state": [
+                    "live",
+                    "stale",
+                    "unreachable"
+                  ]
+                }
+              ]
             },
             {
               "type": "tile",
               "entity": "sensor.external_p1_meter_power",
-              "icon": "mdi:transmission-tower"
+              "visibility": [
+                {
+                  "condition": "state",
+                  "entity": "sensor.external_p1_meter_status",
+                  "state": [
+                    "live",
+                    "stale",
+                    "unreachable"
+                  ]
+                }
+              ]
             },
             {
               "type": "tile",
-              "entity": "sensor.external_p1_meter_status"
+              "entity": "sensor.external_p1_meter_status",
+              "visibility": [
+                {
+                  "condition": "state",
+                  "entity": "sensor.external_p1_meter_status",
+                  "state": [
+                    "live",
+                    "stale",
+                    "unreachable"
+                  ]
+                }
+              ]
             },
             {
               "type": "tile",
               "entity": "sensor.external_p1_meter_energy_imported",
               "visibility": [
+                {
+                  "condition": "state",
+                  "entity": "sensor.external_p1_meter_status",
+                  "state": [
+                    "live",
+                    "stale",
+                    "unreachable"
+                  ]
+                },
                 {
                   "condition": "state",
                   "entity": "sensor.external_p1_meter_energy_imported",
@@ -3290,6 +3529,15 @@
               "type": "tile",
               "entity": "sensor.external_p1_meter_energy_exported",
               "visibility": [
+                {
+                  "condition": "state",
+                  "entity": "sensor.external_p1_meter_status",
+                  "state": [
+                    "live",
+                    "stale",
+                    "unreachable"
+                  ]
+                },
                 {
                   "condition": "state",
                   "entity": "sensor.external_p1_meter_energy_exported",

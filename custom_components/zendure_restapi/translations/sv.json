@@ -325,7 +325,7 @@
           "charging": "Laddar",
           "discharging": "Urladdar"
         },
-        "name": "Paket {index} status"
+        "name": "Status"
       },
       "ac_state": {
         "state": {
@@ -569,43 +569,43 @@
         "name": "Batteriets laddningseffekt"
       },
       "pack_batcur": {
-        "name": "Paket {index} ström"
+        "name": "Ström"
       },
       "pack_input_power": {
         "name": "Batteriets urladdningseffekt"
       },
       "pack_max_temp": {
-        "name": "Paket {index} temperatur"
+        "name": "Temperatur"
       },
       "pack_max_vol": {
-        "name": "Paket {index} max cellspänning"
+        "name": "Max cellspänning"
       },
       "pack_min_vol": {
-        "name": "Paket {index} min cellspänning"
+        "name": "Min cellspänning"
       },
       "pack_model": {
-        "name": "Paket {index} modell"
+        "name": "Modell"
       },
       "pack_num": {
         "name": "Antal paket"
       },
       "pack_pack_type": {
-        "name": "Paket {index} typ"
+        "name": "Typ"
       },
       "pack_power": {
-        "name": "Paket {index} effekt"
+        "name": "Effekt"
       },
       "pack_sn": {
-        "name": "Paket {index} serienummer"
+        "name": "Serienummer"
       },
       "pack_soc_level": {
-        "name": "Paket {index} laddningsnivå"
+        "name": "Laddningsnivå"
       },
       "pack_soft_version": {
-        "name": "Paket {index} firmwareversion"
+        "name": "Firmwareversion"
       },
       "pack_total_vol": {
-        "name": "Paket {index} spänning"
+        "name": "Spänning"
       },
       "phase_switch": {
         "name": "Fasväxling"
@@ -758,6 +758,99 @@
       },
       "solar_forecast": {
         "name": "Solprognos"
+      },
+      "group_energy_charged": {
+        "name": "Laddad energi"
+      },
+      "group_energy_discharged": {
+        "name": "Urladdad energi"
+      },
+      "group_relay_switches": {
+        "name": "Reläomkopplingar"
+      },
+      "group_lost_writes": {
+        "name": "Förlorade skrivningar"
+      },
+      "group_remaining_discharge_time": {
+        "name": "Återstående urladdningstid"
+      },
+      "virtual_p1_energy_imported": {
+        "name": "Importerad energi"
+      },
+      "virtual_p1_energy_exported": {
+        "name": "Exporterad energi"
+      },
+      "grid_to_battery": {
+        "name": "Nät till batteri"
+      },
+      "pv_to_battery": {
+        "name": "Sol till batteri"
+      },
+      "battery_to_home": {
+        "name": "Batteri till hem"
+      },
+      "battery_to_grid": {
+        "name": "Batteri till nät"
+      },
+      "grid_export": {
+        "name": "Export till nät"
+      },
+      "grid_while_empty": {
+        "name": "Nät vid tomt batteri"
+      },
+      "battery_benefit": {
+        "name": "Batterivinst"
+      },
+      "battery_benefit_total": {
+        "name": "Batterivinst sedan start"
+      },
+      "grid_charging_cost": {
+        "name": "Kostnad nätladdning"
+      },
+      "pv_opportunity_cost": {
+        "name": "Utebliven solexport"
+      },
+      "avoided_grid_cost": {
+        "name": "Undviken nätkostnad"
+      },
+      "feed_in_revenue": {
+        "name": "Intäkt från export"
+      },
+      "economic_efficiency": {
+        "name": "Ekonomisk effektivitet"
+      },
+      "stored_energy_cost": {
+        "name": "Kostnad lagrad energi"
+      },
+      "discharge_value": {
+        "name": "Urladdningsvärde"
+      },
+      "group_remaining_charge_time": {
+        "name": "Återstående laddtid"
+      },
+      "group_grid_to_battery": {
+        "name": "Nät till batteri"
+      },
+      "group_pv_to_battery": {
+        "name": "Sol till batteri"
+      },
+      "group_battery_to_home": {
+        "name": "Batteri till hem"
+      },
+      "group_battery_to_grid": {
+        "name": "Batteri till nät"
+      },
+      "group_battery_benefit": {
+        "name": "Batterivinst"
+      },
+      "group_battery_benefit_total": {
+        "name": "Batterivinst sedan start"
+      },
+      "group_economic_efficiency": {
+        "name": "Ekonomisk effektivitet"
+      },
+      "group_stored_energy_cost": {
+        "name": "Kostnad lagrad energi"
       }
     },
     "binary_sensor": {
@@ -786,7 +879,7 @@
         "name": "Lampa"
       },
       "pack_heat_state": {
-        "name": "Paket {index} uppvärmning"
+        "name": "Uppvärmning"
       },
       "pass": {
         "name": "Genomkoppling"
@@ -988,6 +1081,9 @@
       },
       "rebuild_dashboard": {
         "name": "Bygg om instrumentpanelen"
+      },
+      "reset_economics": {
+        "name": "Återställ ekonomi"
       }
     }
   },

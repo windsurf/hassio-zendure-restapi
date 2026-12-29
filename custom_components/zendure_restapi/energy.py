@@ -114,6 +114,10 @@ class WriteGate:
             return True
         if value is None or self._value is None:
             return value != self._value
+        # A value that is not a number, such as the SOC limit of a battery
+        # cluster (none, upper_limit, lower_limit): due when it changes.
+        if not isinstance(value, (int, float)) or not isinstance(self._value, (int, float)):
+            return value != self._value
         if abs(value - self._value) >= self._step:
             return True
         return value != self._value and now - self._at >= self._interval

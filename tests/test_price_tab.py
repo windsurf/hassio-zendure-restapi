@@ -40,12 +40,12 @@ def test_the_day_plan_cards_join_the_price_control_section_on_one_row():
     assert [(c.get("entity"), c.get("grid_options", {}).get("columns", 6)) for c in block["cards"][1:]] == [
         ("switch.price_control", 6), ("sensor.price_control_status", 6), ("select.price_control_decision", 12),
         ("switch.price_control_net_metering", 12), ("sensor.price_control_plan", 6),
-        ("sensor.price_control_expected_margin", 6), ("sensor.price_control_solar_forecast", 6),
-        ("select.price_control_solar_forecast_source", 6)]
+        ("sensor.price_control_solar_forecast", 6), ("select.price_control_solar_forecast_source", 12)]
     assert "visibility" not in block and "visibility" not in block["cards"][1]
     only_plan = [{"condition": "state", "entity": DEC, "state": ["day_plan", "day_plan_solar"]}]
-    for entity in ("sensor.price_control_plan", "sensor.price_control_expected_margin"):
-        assert card(block, entity)["visibility"] == only_plan
+    assert card(block, "sensor.price_control_plan")["visibility"] == only_plan
+    # The expected margin moved to Plan and result (v1.10.1), still only with a day plan.
+    assert card(section(view, "Plan and result"), "sensor.price_control_expected_margin")["visibility"] == only_plan
     # The solar forecast only with Day plan with solar.
     only_solar = [{"condition": "state", "entity": DEC, "state": "day_plan_solar"}]
     for entity in ("sensor.price_control_solar_forecast", "select.price_control_solar_forecast_source"):
@@ -104,3 +104,11 @@ def test_the_cluster_tab_follows_with_its_own_entities():
     assert "select.price_control_decision" not in text
     assert f'"entity": "select.{price}decision", "state": "fixed_tariff"' in text
     assert view["sections"][0]["cards"][4]["entity"] == f"switch.{price}net_metering"
+
+
+def test_plan_and_result_side_by_side():
+    # v1.10.1: what the plan expected, what Price Control booked, and the battery benefit.
+    view = price_tab()
+    block = section(view, "Plan and result")
+    assert [c.get("entity") for c in block["cards"][1:]][:2] == [
+        "sensor.price_control_expected_margin", "sensor.price_control_realized_margin"]

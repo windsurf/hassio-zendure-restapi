@@ -67,6 +67,10 @@ from .properties import (
 
 from homeassistant.const import Platform
 from .const import CONF_DEVICE_TYPE, DEVICE_TYPE_CLUSTER, DEVICE_TYPE_PRICE, DEVICE_TYPE_VIRTUAL
+from .economics import at_cost as economics_at_cost
+from .economics import benefit as economics_benefit
+from .economics import discharge_value as economics_discharge_value
+from .economics import efficiency as economics_efficiency
 from .cluster_entities import cluster_entities
 from .price_entities import price_entities
 _LOGGER = logging.getLogger(__name__)
@@ -91,10 +95,11 @@ def _power(key: str, name: str, **kwargs: Any) -> ZendureSensorDescription:
     )
 
 
-def _diag(key: str, name: str, enabled: bool = False) -> ZendureSensorDescription:
+def _diag(key: str, name: str, enabled: bool = False, icon: str | None = None) -> ZendureSensorDescription:
     return ZendureSensorDescription(
         key=key,
         name=name,
+        icon=icon,
         entity_category=EntityCategory.DIAGNOSTIC,
         entity_registry_enabled_default=enabled,
     )
@@ -229,6 +234,7 @@ DEVICE_SENSORS: tuple[ZendureSensorDescription, ...] = (
         key="socLimit",
         translation_key="soc_limit_status",
         name="SOC limit status",
+        icon="mdi:battery-alert-variant-outline",
         device_class=SensorDeviceClass.ENUM,
         options=list(SOC_LIMIT_MAP.values()),
         enum_map=SOC_LIMIT_MAP,
@@ -246,6 +252,7 @@ DEVICE_SENSORS: tuple[ZendureSensorDescription, ...] = (
     ZendureSensorDescription(
         key="packNum",
         name="Pack count",              # "Battery module count" until v1.6.5
+        icon="mdi:numeric",
         entity_category=EntityCategory.DIAGNOSTIC,
     ),
     ZendureSensorDescription(
@@ -261,24 +268,24 @@ DEVICE_SENSORS: tuple[ZendureSensorDescription, ...] = (
         entity_category=EntityCategory.DIAGNOSTIC,
     ),
     # ── Diagnostics, undocumented or low value ───────────────────────────
-    _diag("IOTState", "IoT connection state"),
-    _diag("OTAState", "OTA state"),
-    _diag("LCNState", "LCN state"),
-    _diag("bindstate", "Bind state"),
-    _diag("factoryModeState", "Factory mode state"),
-    _diag("VoltWakeup", "Voltage wake-up"),
-    _diag("oldMode", "Legacy mode"),
-    _diag("phaseSwitch", "Phase switch"),
-    _diag("gridHdStatus", "Grid HD status"),
-    _diag("offGridState", "Off-grid state"),
-    _diag("powerhubStatus", "Powerhub status"),
-    _diag("slaveAddr", "Slave address"),
-    _diag("writeRsp", "Write response"),
-    _diag("tsZone", "Timezone offset"),
-    _diag("ts", "Device timestamp"),
-    _diag("timestamp", "Report timestamp"),
-    _diag("messageId", "Message id"),
-    _diag("timeZone", "Timezone"),
+    _diag("IOTState", "IoT connection state", icon="mdi:cloud-check-outline"),
+    _diag("OTAState", "OTA state", icon="mdi:update"),
+    _diag("LCNState", "LCN state", icon="mdi:lan"),
+    _diag("bindstate", "Bind state", icon="mdi:link-variant"),
+    _diag("factoryModeState", "Factory mode state", icon="mdi:factory"),
+    _diag("VoltWakeup", "Voltage wake-up", icon="mdi:sleep-off"),
+    _diag("oldMode", "Legacy mode", icon="mdi:history"),
+    _diag("phaseSwitch", "Phase switch", icon="mdi:sine-wave"),
+    _diag("gridHdStatus", "Grid HD status", icon="mdi:transmission-tower"),
+    _diag("offGridState", "Off-grid state", icon="mdi:power-plug-off-outline"),
+    _diag("powerhubStatus", "Powerhub status", icon="mdi:hub-outline"),
+    _diag("slaveAddr", "Slave address", icon="mdi:identifier"),
+    _diag("writeRsp", "Write response", icon="mdi:reply-outline"),
+    _diag("tsZone", "Timezone offset", icon="mdi:map-clock-outline"),
+    _diag("ts", "Device timestamp", icon="mdi:clock-outline"),
+    _diag("timestamp", "Report timestamp", icon="mdi:clock-check-outline"),
+    _diag("messageId", "Message id", icon="mdi:counter"),
+    _diag("timeZone", "Timezone", icon="mdi:map-clock"),
 )
 
 
@@ -312,8 +319,8 @@ METER_SENSORS: tuple[ZendureSensorDescription, ...] = (
         device_class=SensorDeviceClass.APPARENT_POWER,
         state_class=SensorStateClass.MEASUREMENT,
     ),
-    _diag("meterType", "Meter type", enabled=True),
-    _diag("protocolType", "Protocol type"),
+    _diag("meterType", "Meter type", enabled=True, icon="mdi:meter-electric-outline"),
+    _diag("protocolType", "Protocol type", icon="mdi:protocol"),
 )
 
 
@@ -377,9 +384,9 @@ PACK_SENSORS: tuple[ZendureSensorDescription, ...] = (
         converter="centi",
         entity_category=EntityCategory.DIAGNOSTIC,
     ),
-    _diag("sn", "Serial number"),
-    _diag("softVersion", "Firmware version"),
-    _diag("packType", "Type"),          # "Pack type" until v1.6.5: Pack N Type
+    _diag("sn", "Serial number", icon="mdi:barcode"),
+    _diag("softVersion", "Firmware version", icon="mdi:chip"),
+    _diag("packType", "Type", icon="mdi:battery-outline"),          # "Pack type" until v1.6.5: Pack N Type
 )
 
 
@@ -533,9 +540,8 @@ class ZendurePackSensor(ZendureSensor):
         # English as suggested_object_id, so the entity ids read pack_N_ in
         # every language. Ids from before v1.6.5 (battery_N_) are moved over
         # once by migrate_pack_entity_ids.
-        self._set_name(
-            description, "pack_", {"index": str(index)}, f"Pack {index} {description.name}"
-        )
+        self._set_name(description, "pack_")
+        self._set_pack(coordinator, device_id, model, index, str(description.name))
 
 
 PACK_MODEL_DESCRIPTION = ZendureSensorDescription(
@@ -569,7 +575,8 @@ class ZendurePackModelSensor(ZendureSensor):
         # English as suggested_object_id, so the entity ids read pack_N_ in
         # every language. Ids from before v1.6.5 (battery_N_) are moved over
         # once by migrate_pack_entity_ids.
-        self._set_name(description, "pack_", {"index": str(index)}, f"Pack {index} Model")
+        self._set_name(description, "pack_")
+        self._set_pack(coordinator, device_id, model, index, "Model")
 
     def _derived(self) -> tuple[str, float | None]:
         data = self.coordinator.data or {}
@@ -1177,6 +1184,125 @@ MEASURE_SENSORS: tuple[ZendureMeasureDescription, ...] = (
 )
 
 
+# ── The books (v1.10.1) ─────────────────────────────────────────────────
+# Energy flows and what they are worth: see economics.py. Not diagnostics: the result of the
+# battery. Prices from Price Control, else Cost price.
+
+def _flow(key: str, name: str, icon: str, enabled: bool = True) -> ZendureMeasureDescription:
+    return ZendureMeasureDescription(
+        key=key, name=name, icon=icon,
+        native_unit_of_measurement=UnitOfEnergy.KILO_WATT_HOUR,
+        device_class=SensorDeviceClass.ENERGY,
+        state_class=SensorStateClass.TOTAL_INCREASING,
+        suggested_display_precision=2,
+        entity_registry_enabled_default=enabled,
+        value=lambda m, k=key: round(m.economics.total[k], 3),
+        attributes=lambda m, k=key: {
+            "today": round(m.economics.today[k], 3),
+            "yesterday": None if m.economics.yesterday is None else round(m.economics.yesterday[k], 3),
+            "this_month": round(m.economics.this_month[k], 3),
+            "since": m.economics.since,
+        },
+    )
+
+
+def _money(key: str, name: str, icon: str, enabled: bool = False) -> ZendureMeasureDescription:
+    return ZendureMeasureDescription(
+        key=key, name=name, icon=icon, currency=True,
+        state_class=SensorStateClass.MEASUREMENT,
+        suggested_display_precision=2,
+        entity_registry_enabled_default=enabled,
+        value=lambda m, k=key: round(m.economics.today[k], 2) + 0.0,
+        attributes=lambda m, k=key: {
+            "yesterday": None if m.economics.yesterday is None else round(m.economics.yesterday[k], 2),
+            "this_month": round(m.economics.this_month[k], 2),
+            "since_start": round(m.economics.total[k], 2),
+            "price_source": m.economics.source,
+        },
+    )
+
+
+def _benefit_attributes(m: Any) -> dict[str, Any]:
+    e = m.economics
+    return {
+        "including_stored_at_cost": round(economics_at_cost(e.today), 2),
+        "today": e.balance(e.today),
+        "yesterday": None if e.yesterday is None else e.balance(e.yesterday),
+        "this_month": e.balance(e.this_month),
+        "since_start": e.balance(e.total),
+        "since": e.since,
+        "price_source": e.source,
+        "basis": "avoided grid cost + feed-in revenue - grid charging cost - PV opportunity cost, today; "
+                 "a day that charges for tomorrow can be negative, the total since the start counts. "
+                 "including_stored_at_cost: each discharge against what the stored energy cost instead",
+    }
+
+
+ECONOMICS_SENSORS: tuple[ZendureMeasureDescription, ...] = (
+    _flow("grid_to_battery", "Grid to battery", "mdi:transmission-tower-export"),
+    _flow("pv_to_battery", "PV to battery", "mdi:solar-power"),
+    _flow("battery_to_home", "Battery to home", "mdi:home-battery"),
+    _flow("battery_to_grid", "Battery to grid", "mdi:transmission-tower-import"),
+    _flow("grid_export", "Grid export", "mdi:transmission-tower-import", enabled=False),
+    _flow("grid_while_empty", "Grid while empty", "mdi:battery-alert-variant-outline", enabled=False),
+    ZendureMeasureDescription(
+        key="battery_benefit", name="Battery benefit", icon="mdi:cash-plus", currency=True,
+        state_class=SensorStateClass.MEASUREMENT, suggested_display_precision=2,
+        value=lambda m: round(economics_benefit(m.economics.today), 2) + 0.0,
+        attributes=_benefit_attributes,
+    ),
+    # The same since the start, as a running total (v1.10.1): Home Assistant's
+    # statistics turn it into the benefit per day, week and month.
+    ZendureMeasureDescription(
+        key="battery_benefit_total", name="Battery benefit since start", icon="mdi:cash-plus", currency=True,
+        device_class=SensorDeviceClass.MONETARY, state_class=SensorStateClass.TOTAL, suggested_display_precision=2,
+        value=lambda m: round(economics_benefit(m.economics.total), 2) + 0.0,
+        attributes=lambda m: {"since": m.economics.since, "price_source": m.economics.source},
+    ),
+    _money("grid_charging_cost", "Grid charging cost", "mdi:cash-minus"),
+    _money("pv_opportunity_cost", "PV opportunity cost", "mdi:solar-power-variant-outline"),
+    _money("avoided_grid_cost", "Avoided grid cost", "mdi:cash-check"),
+    _money("feed_in_revenue", "Feed-in revenue", "mdi:cash-refund"),
+    ZendureMeasureDescription(
+        key="economic_efficiency", name="Economic efficiency", icon="mdi:scale-balance",
+        native_unit_of_measurement=PERCENTAGE, state_class=SensorStateClass.MEASUREMENT,
+        suggested_display_precision=0,
+        value=lambda m: economics_efficiency(m.economics.total),
+        attributes=lambda m: {
+            "since": m.economics.since,
+            "basis": "(avoided grid cost + feed-in revenue) / (grid charging cost + PV opportunity cost) since the "
+                     "start; 100 % is break-even; from 1 kWh charged and 1 kWh discharged",
+        },
+    ),
+    ZendureMeasureDescription(
+        key="stored_energy_cost", name="Stored energy cost", icon="mdi:battery-heart-variant", currency=True,
+        state_class=SensorStateClass.MEASUREMENT, suggested_display_precision=3,
+        value=lambda m: None if m.economics.stored_cost() is None else round(m.economics.stored_cost(), 4),
+        attributes=lambda m: {
+            "stored_kwh": round(m.economics.stock_kwh, 2),
+            "share_from_pv": round(m.economics.stock_pv_kwh / m.economics.stock_kwh, 2)
+            if m.economics.stock_kwh > 0.05 else None,
+            "average_price_today": None if m.economics.average_price_today() is None
+            else round(m.economics.average_price_today(), 4),
+            "break_even_price": None if m.economics.break_even_price() is None
+            else round(m.economics.break_even_price(), 4),
+            "price_source": m.economics.source,
+            "basis": "what a kWh in the cells cost: from the grid at the import price, from PV at the export "
+                     "value not earned, weighted; break_even_price: from this import price on discharging the "
+                     "stock brings something (with Price Control: after its discharge efficiency and wear)",
+        },
+    ),
+    ZendureMeasureDescription(
+        key="discharge_value", name="Discharge value", icon="mdi:battery-arrow-down", currency=True,
+        state_class=SensorStateClass.MEASUREMENT, suggested_display_precision=3,
+        value=lambda m: economics_discharge_value(m.economics.total),
+        attributes=lambda m: {"since": m.economics.since,
+                              "basis": "(avoided grid cost + feed-in revenue) per kWh discharged, since the start"},
+    ),
+)
+PER_KWH = {"stored_energy_cost", "discharge_value"}
+
+
 def _measure_sensors(
     coordinator: ZendureCoordinator, device_id: str, model: str, controller
 ) -> list[SensorEntity]:
@@ -1184,7 +1310,9 @@ def _measure_sensors(
     data = coordinator.data or {}
     if coordinator.device_type == DEVICE_TYPE_METER or "pack1.power" not in data:
         return []
-    return [ZendureMeasureSensor(coordinator, d, device_id, model, controller) for d in MEASURE_SENSORS]
+    return [ZendureMeasureSensor(coordinator, d, device_id, model, controller) for d in MEASURE_SENSORS] + [
+        ZendureEconomicsSensor(coordinator, d, device_id, model, controller) for d in ECONOMICS_SENSORS
+    ]
 
 
 class ZendureMeasureSensor(ZendureEntity, SensorEntity):
@@ -1196,7 +1324,7 @@ class ZendureMeasureSensor(ZendureEntity, SensorEntity):
         "blocks", "cycles", "measurements", "basis", "recent", "curve", "stages", "loss_fit",
         "workday_w", "weekend_w", "workday_base_w", "weekend_base_w", "today", "yesterday",
         "charge_share_by_hour", "discharge_share_by_hour",
-        "returns_by_hour", "demand_episodes", "returns_after_stop",
+        "returns_by_hour", "demand_episodes", "returns_after_stop", "this_month", "since_start",
     })
 
     def __init__(self, coordinator, description, device_id, model, controller) -> None:
@@ -1221,6 +1349,19 @@ class ZendureMeasureSensor(ZendureEntity, SensorEntity):
     def extra_state_attributes(self) -> dict[str, Any] | None:
         attributes = self.entity_description.attributes
         return attributes(self._controller.measure) if attributes else None
+
+
+class ZendureEconomicsSensor(ZendureMeasureSensor):
+    """One figure of the books: not a diagnostic, the battery's result."""
+
+    _attr_entity_category = None
+
+    @property
+    def native_unit_of_measurement(self) -> str | None:
+        unit = super().native_unit_of_measurement
+        if unit and self.entity_description.key in PER_KWH:
+            return f"{unit}/{UnitOfEnergy.KILO_WATT_HOUR}"
+        return unit
 
 
 # ── External P1 meter ────────────────────────────────────────────────────

@@ -325,7 +325,7 @@
           "charging": "En charge",
           "discharging": "En décharge"
         },
-        "name": "Pack {index} état"
+        "name": "État"
       },
       "ac_state": {
         "state": {
@@ -569,43 +569,43 @@
         "name": "Puissance de charge de la batterie"
       },
       "pack_batcur": {
-        "name": "Pack {index} courant"
+        "name": "Courant"
       },
       "pack_input_power": {
         "name": "Puissance de décharge de la batterie"
       },
       "pack_max_temp": {
-        "name": "Pack {index} température"
+        "name": "Température"
       },
       "pack_max_vol": {
-        "name": "Pack {index} tension cellule max."
+        "name": "Tension cellule max."
       },
       "pack_min_vol": {
-        "name": "Pack {index} tension cellule min."
+        "name": "Tension cellule min."
       },
       "pack_model": {
-        "name": "Pack {index} modèle"
+        "name": "Modèle"
       },
       "pack_num": {
         "name": "Nombre de packs"
       },
       "pack_pack_type": {
-        "name": "Pack {index} type"
+        "name": "Type"
       },
       "pack_power": {
-        "name": "Pack {index} puissance"
+        "name": "Puissance"
       },
       "pack_sn": {
-        "name": "Pack {index} numéro de série"
+        "name": "Numéro de série"
       },
       "pack_soc_level": {
-        "name": "Pack {index} état de charge"
+        "name": "État de charge"
       },
       "pack_soft_version": {
-        "name": "Pack {index} version du firmware"
+        "name": "Version du firmware"
       },
       "pack_total_vol": {
-        "name": "Pack {index} tension"
+        "name": "Tension"
       },
       "phase_switch": {
         "name": "Commutation de phase"
@@ -758,6 +758,99 @@
       },
       "solar_forecast": {
         "name": "Prévision solaire"
+      },
+      "group_energy_charged": {
+        "name": "Énergie chargée"
+      },
+      "group_energy_discharged": {
+        "name": "Énergie déchargée"
+      },
+      "group_relay_switches": {
+        "name": "Commutations du relais"
+      },
+      "group_lost_writes": {
+        "name": "Écritures perdues"
+      },
+      "group_remaining_discharge_time": {
+        "name": "Temps de décharge restant"
+      },
+      "virtual_p1_energy_imported": {
+        "name": "Énergie importée"
+      },
+      "virtual_p1_energy_exported": {
+        "name": "Énergie exportée"
+      },
+      "grid_to_battery": {
+        "name": "Réseau vers batterie"
+      },
+      "pv_to_battery": {
+        "name": "PV vers batterie"
+      },
+      "battery_to_home": {
+        "name": "Batterie vers maison"
+      },
+      "battery_to_grid": {
+        "name": "Batterie vers réseau"
+      },
+      "grid_export": {
+        "name": "Injection réseau"
+      },
+      "grid_while_empty": {
+        "name": "Réseau batterie vide"
+      },
+      "battery_benefit": {
+        "name": "Gain de la batterie"
+      },
+      "battery_benefit_total": {
+        "name": "Gain de la batterie depuis le début"
+      },
+      "grid_charging_cost": {
+        "name": "Coût de charge réseau"
+      },
+      "pv_opportunity_cost": {
+        "name": "Coût d'opportunité PV"
+      },
+      "avoided_grid_cost": {
+        "name": "Coût réseau évité"
+      },
+      "feed_in_revenue": {
+        "name": "Revenu d'injection"
+      },
+      "economic_efficiency": {
+        "name": "Efficacité économique"
+      },
+      "stored_energy_cost": {
+        "name": "Coût de l'énergie stockée"
+      },
+      "discharge_value": {
+        "name": "Valeur de décharge"
+      },
+      "group_remaining_charge_time": {
+        "name": "Temps de charge restant"
+      },
+      "group_grid_to_battery": {
+        "name": "Réseau vers batterie"
+      },
+      "group_pv_to_battery": {
+        "name": "PV vers batterie"
+      },
+      "group_battery_to_home": {
+        "name": "Batterie vers maison"
+      },
+      "group_battery_to_grid": {
+        "name": "Batterie vers réseau"
+      },
+      "group_battery_benefit": {
+        "name": "Gain de la batterie"
+      },
+      "group_battery_benefit_total": {
+        "name": "Gain de la batterie depuis le début"
+      },
+      "group_economic_efficiency": {
+        "name": "Efficacité économique"
+      },
+      "group_stored_energy_cost": {
+        "name": "Coût de l'énergie stockée"
       }
     },
     "binary_sensor": {
@@ -786,7 +879,7 @@
         "name": "Lampe"
       },
       "pack_heat_state": {
-        "name": "Pack {index} chauffage"
+        "name": "Chauffage"
       },
       "pass": {
         "name": "Passage direct"
@@ -988,6 +1081,9 @@
       },
       "rebuild_dashboard": {
         "name": "Reconstruire le tableau de bord"
+      },
+      "reset_economics": {
+        "name": "Réinitialiser l'économie"
       }
     }
   },

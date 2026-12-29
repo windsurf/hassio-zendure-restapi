@@ -192,6 +192,7 @@ Alles, was auf dieser Seite fehlt, steht in **[README2.md – Technical referenc
 - [Device support](./README2.md#device-support) – was sich zwischen den Modellen unterscheidet und warum Solarmodule am Gerät experimentell sind
 - [How the controller works](docs/controller.md) – die zwei Schleifen, die Buchführung, die Schutzmechanismen, Sonne an den SOC-Grenzen
 - [Price control](./docs/price_control.md) – der Tagesplan, die Modi je Band, der Tarif und die Preisquellen
+- [Economics](./docs/economics.md) – was die Batterie bewegt hat und was es wert war
 - [External meters](./README2.md#an-external-p1-meter) – HomeWizard, YouLess, EcoTracker, Shelly Pro 3EM, Zendure 3CT
 - [Languages](./README2.md#languages) – elf Sprachen, Korrekturen willkommen
 - [Supported entities](./README2.md#supported-entities) und [The Energy dashboard](./README2.md#the-energy-dashboard) – alle Entitäten nach Kategorie, und wie die Kilowattstunden gezählt werden
@@ -205,7 +206,9 @@ Alles, was auf dieser Seite fehlt, steht in **[README2.md – Technical referenc
 
 **Die 1.10-Reihe** handelt von der **Nutzung**: was Sie sehen, einstellen und verstehen. Sie baut darauf auf, wie die Batterie in der 1.9-Reihe geregelt wird, und lässt das unverändert: Eine Version, die ändert, wie die Batterie geregelt wird, ändert eine Regel und wird vor der Veröffentlichung an aufgezeichneten Tagen nachgespielt. Neu sind ein Dashboard in Tabs, in fester Reihenfolge und mit den Symbolen seiner Entitäten; ein Tagesplan, der die Sonne mitrechnet, und eine Hauslast, die jede Quelle mitrechnet; eine Buchführung für eine Batterie, einen Battery Cluster und einen Virtual Cluster, mit dem Ergebnis pro Tag, Woche und Monat und Plan und Ergebnis nebeneinander auf dem Tab *Price Control*; jedes Pack als eigenes Gerät; und beide Zähler in einem Block auf dem Tab *Device*.
 
-**Neueste Version – v1.10.0:** Nutzung: das Dashboard in Tabs, ein Tagesplan mit Sonne, die ganze Hauslast. Das Batterie-Dashboard in sieben Tabs, *Day plan with solar* als vierte Entscheidung von Price Control und eine Hauslast, die auch Solarleistung von außerhalb der Batterie mitrechnet.
+**Neueste Version – v1.10.1:** Wirtschaftlichkeit: was die Batterie bewegt hat und was es wert war. Jede Batterie zeigt, was sie aus dem Netz und aus der Sonne geladen hat, was ins Haus und ins Netz ging und was das wert war.
+
+- **v1.10.0:** Nutzung: das Dashboard in Tabs, ein Tagesplan mit Sonne, die ganze Hauslast. Das Batterie-Dashboard in sieben Tabs, *Day plan with solar* als vierte Entscheidung von Price Control und eine Hauslast, die auch Solarleistung von außerhalb der Batterie mitrechnet.
 
 <a id="mehr"></a>
 

@@ -325,7 +325,7 @@
           "charging": "Charging",
           "discharging": "Discharging"
         },
-        "name": "Pack {index} State"
+        "name": "State"
       },
       "ac_state": {
         "state": {
@@ -569,43 +569,43 @@
         "name": "Battery charge power"
       },
       "pack_batcur": {
-        "name": "Pack {index} Current"
+        "name": "Current"
       },
       "pack_input_power": {
         "name": "Battery discharge power"
       },
       "pack_max_temp": {
-        "name": "Pack {index} Temperature"
+        "name": "Temperature"
       },
       "pack_max_vol": {
-        "name": "Pack {index} Max cell voltage"
+        "name": "Max cell voltage"
       },
       "pack_min_vol": {
-        "name": "Pack {index} Min cell voltage"
+        "name": "Min cell voltage"
       },
       "pack_model": {
-        "name": "Pack {index} Model"
+        "name": "Model"
       },
       "pack_num": {
         "name": "Pack count"
       },
       "pack_pack_type": {
-        "name": "Pack {index} Type"
+        "name": "Type"
       },
       "pack_power": {
-        "name": "Pack {index} Power"
+        "name": "Power"
       },
       "pack_sn": {
-        "name": "Pack {index} Serial number"
+        "name": "Serial number"
       },
       "pack_soc_level": {
-        "name": "Pack {index} State of charge"
+        "name": "State of charge"
       },
       "pack_soft_version": {
-        "name": "Pack {index} Firmware version"
+        "name": "Firmware version"
       },
       "pack_total_vol": {
-        "name": "Pack {index} Voltage"
+        "name": "Voltage"
       },
       "phase_switch": {
         "name": "Phase switch"
@@ -758,6 +758,99 @@
       },
       "solar_forecast": {
         "name": "Solar forecast"
+      },
+      "group_energy_charged": {
+        "name": "Energy charged"
+      },
+      "group_energy_discharged": {
+        "name": "Energy discharged"
+      },
+      "group_relay_switches": {
+        "name": "Relay switches"
+      },
+      "group_lost_writes": {
+        "name": "Lost writes"
+      },
+      "group_remaining_discharge_time": {
+        "name": "Remaining discharge time"
+      },
+      "virtual_p1_energy_imported": {
+        "name": "Energy imported"
+      },
+      "virtual_p1_energy_exported": {
+        "name": "Energy exported"
+      },
+      "grid_to_battery": {
+        "name": "Grid to battery"
+      },
+      "pv_to_battery": {
+        "name": "PV to battery"
+      },
+      "battery_to_home": {
+        "name": "Battery to home"
+      },
+      "battery_to_grid": {
+        "name": "Battery to grid"
+      },
+      "grid_export": {
+        "name": "Grid export"
+      },
+      "grid_while_empty": {
+        "name": "Grid while empty"
+      },
+      "battery_benefit": {
+        "name": "Battery benefit"
+      },
+      "battery_benefit_total": {
+        "name": "Battery benefit since start"
+      },
+      "grid_charging_cost": {
+        "name": "Grid charging cost"
+      },
+      "pv_opportunity_cost": {
+        "name": "PV opportunity cost"
+      },
+      "avoided_grid_cost": {
+        "name": "Avoided grid cost"
+      },
+      "feed_in_revenue": {
+        "name": "Feed-in revenue"
+      },
+      "economic_efficiency": {
+        "name": "Economic efficiency"
+      },
+      "stored_energy_cost": {
+        "name": "Stored energy cost"
+      },
+      "discharge_value": {
+        "name": "Discharge value"
+      },
+      "group_remaining_charge_time": {
+        "name": "Remaining charge time"
+      },
+      "group_grid_to_battery": {
+        "name": "Grid to battery"
+      },
+      "group_pv_to_battery": {
+        "name": "PV to battery"
+      },
+      "group_battery_to_home": {
+        "name": "Battery to home"
+      },
+      "group_battery_to_grid": {
+        "name": "Battery to grid"
+      },
+      "group_battery_benefit": {
+        "name": "Battery benefit"
+      },
+      "group_battery_benefit_total": {
+        "name": "Battery benefit since start"
+      },
+      "group_economic_efficiency": {
+        "name": "Economic efficiency"
+      },
+      "group_stored_energy_cost": {
+        "name": "Stored energy cost"
       }
     },
     "binary_sensor": {
@@ -786,7 +879,7 @@
         "name": "Lamp"
       },
       "pack_heat_state": {
-        "name": "Pack {index} Heating"
+        "name": "Heating"
       },
       "pass": {
         "name": "Pass-through"
@@ -988,6 +1081,9 @@
       },
       "rebuild_dashboard": {
         "name": "Rebuild dashboard"
+      },
+      "reset_economics": {
+        "name": "Reset economics"
       }
     }
   },

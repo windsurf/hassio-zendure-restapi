@@ -325,7 +325,7 @@
           "charging": "Ładowanie",
           "discharging": "Rozładowywanie"
         },
-        "name": "Pakiet {index} stan"
+        "name": "Stan"
       },
       "ac_state": {
         "state": {
@@ -569,43 +569,43 @@
         "name": "Moc ładowania baterii"
       },
       "pack_batcur": {
-        "name": "Pakiet {index} prąd"
+        "name": "Prąd"
       },
       "pack_input_power": {
         "name": "Moc rozładowania baterii"
       },
       "pack_max_temp": {
-        "name": "Pakiet {index} temperatura"
+        "name": "Temperatura"
       },
       "pack_max_vol": {
-        "name": "Pakiet {index} maks. napięcie ogniwa"
+        "name": "Maks. napięcie ogniwa"
       },
       "pack_min_vol": {
-        "name": "Pakiet {index} min. napięcie ogniwa"
+        "name": "Min. napięcie ogniwa"
       },
       "pack_model": {
-        "name": "Pakiet {index} model"
+        "name": "Model"
       },
       "pack_num": {
         "name": "Liczba pakietów"
       },
       "pack_pack_type": {
-        "name": "Pakiet {index} typ"
+        "name": "Typ"
       },
       "pack_power": {
-        "name": "Pakiet {index} moc"
+        "name": "Moc"
       },
       "pack_sn": {
-        "name": "Pakiet {index} numer seryjny"
+        "name": "Numer seryjny"
       },
       "pack_soc_level": {
-        "name": "Pakiet {index} stan naładowania"
+        "name": "Stan naładowania"
       },
       "pack_soft_version": {
-        "name": "Pakiet {index} wersja oprogramowania"
+        "name": "Wersja oprogramowania"
       },
       "pack_total_vol": {
-        "name": "Pakiet {index} napięcie"
+        "name": "Napięcie"
       },
       "phase_switch": {
         "name": "Przełączanie faz"
@@ -758,6 +758,99 @@
       },
       "solar_forecast": {
         "name": "Prognoza słoneczna"
+      },
+      "group_energy_charged": {
+        "name": "Energia naładowana"
+      },
+      "group_energy_discharged": {
+        "name": "Energia rozładowana"
+      },
+      "group_relay_switches": {
+        "name": "Przełączenia przekaźnika"
+      },
+      "group_lost_writes": {
+        "name": "Utracone zapisy"
+      },
+      "group_remaining_discharge_time": {
+        "name": "Pozostały czas rozładowania"
+      },
+      "virtual_p1_energy_imported": {
+        "name": "Energia pobrana"
+      },
+      "virtual_p1_energy_exported": {
+        "name": "Energia oddana"
+      },
+      "grid_to_battery": {
+        "name": "Sieć do baterii"
+      },
+      "pv_to_battery": {
+        "name": "PV do baterii"
+      },
+      "battery_to_home": {
+        "name": "Bateria do domu"
+      },
+      "battery_to_grid": {
+        "name": "Bateria do sieci"
+      },
+      "grid_export": {
+        "name": "Oddanie do sieci"
+      },
+      "grid_while_empty": {
+        "name": "Sieć przy pustej baterii"
+      },
+      "battery_benefit": {
+        "name": "Zysk z baterii"
+      },
+      "battery_benefit_total": {
+        "name": "Zysk z baterii od początku"
+      },
+      "grid_charging_cost": {
+        "name": "Koszt ładowania z sieci"
+      },
+      "pv_opportunity_cost": {
+        "name": "Koszt alternatywny PV"
+      },
+      "avoided_grid_cost": {
+        "name": "Uniknięty koszt sieci"
+      },
+      "feed_in_revenue": {
+        "name": "Przychód z oddania"
+      },
+      "economic_efficiency": {
+        "name": "Efektywność ekonomiczna"
+      },
+      "stored_energy_cost": {
+        "name": "Koszt zgromadzonej energii"
+      },
+      "discharge_value": {
+        "name": "Wartość rozładowania"
+      },
+      "group_remaining_charge_time": {
+        "name": "Pozostały czas ładowania"
+      },
+      "group_grid_to_battery": {
+        "name": "Sieć do baterii"
+      },
+      "group_pv_to_battery": {
+        "name": "PV do baterii"
+      },
+      "group_battery_to_home": {
+        "name": "Bateria do domu"
+      },
+      "group_battery_to_grid": {
+        "name": "Bateria do sieci"
+      },
+      "group_battery_benefit": {
+        "name": "Zysk z baterii"
+      },
+      "group_battery_benefit_total": {
+        "name": "Zysk z baterii od początku"
+      },
+      "group_economic_efficiency": {
+        "name": "Efektywność ekonomiczna"
+      },
+      "group_stored_energy_cost": {
+        "name": "Koszt zgromadzonej energii"
       }
     },
     "binary_sensor": {
@@ -786,7 +879,7 @@
         "name": "Lampka"
       },
       "pack_heat_state": {
-        "name": "Pakiet {index} grzanie"
+        "name": "Grzanie"
       },
       "pass": {
         "name": "Przepust"
@@ -988,6 +1081,9 @@
       },
       "rebuild_dashboard": {
         "name": "Odbuduj pulpit"
+      },
+      "reset_economics": {
+        "name": "Resetuj ekonomię"
       }
     }
   },

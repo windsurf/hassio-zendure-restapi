@@ -224,7 +224,7 @@ def _gauge(entity_id: str | None, lo: int, hi: int, severity: dict[str, int] | N
 
 def _control(entity_id: str | None, style: str = "slider", wide: bool = False, **extra: Any) -> dict[str, Any] | None:
     """A setting as on the battery dashboard: a tile with a slider (or buttons)."""
-    card = _tile(entity_id, features_position="bottom", features=[{"type": "numeric-input", "style": style}], **extra)
+    card = _tile(entity_id, features=[{"type": "numeric-input", "style": style}], **extra)
     if card:
         # Six columns stated, not left to Home Assistant: once a copy's
         # sliders came out 8 wide (v1.7.3). Wide ones take the full row.
@@ -598,14 +598,14 @@ def cluster_view(
     sections = [
         # A Virtual cluster says it is simulated, as its copies do (v1.7.3).
         _section(f"{VIRTUAL_TITLE} (simulated)" if virtual else CLUSTER_TAB, CLONE_ICON, [
-            _tile(group.get("soc"), icon="mdi:battery-charging"),
-            _tile(group.get("power"), icon="mdi:flash"),
-            _tile(group.get("members"), icon="mdi:battery-sync-outline"),
-            _tile(grid, icon="mdi:transmission-tower"),
-            _tile(group.get("house_load"), icon="mdi:home-lightning-bolt") if virtual else None,
-            _tile(group.get("real_grid"), icon="mdi:transmission-tower-import") if virtual else None,
+            _tile(group.get("soc")),
+            _tile(group.get("power")),
+            _tile(group.get("members")),
+            _tile(grid),
+            _tile(group.get("house_load")) if virtual else None,
+            _tile(group.get("real_grid")) if virtual else None,
             # v1.8.0: the cluster's own Price Control, so the top row shows who sets the mode.
-            _tile(group.get("price_status"), name="Price Control", icon="mdi:cash-clock"),
+            _tile(group.get("price_status"), name="Price Control"),
             # v1.7.3: which version runs, as on the battery dashboard.
             _tile(group.get("status"), name="Integration", icon="mdi:tag-outline",
                   state_content="integration_version"),
@@ -616,10 +616,10 @@ def cluster_view(
         ]),
         _section("Operation mode", "mdi:state-machine", [
             _markdown(status_text(group, virtual)) if group.get("status") else None,
-            _tile(group.get("mode"), icon="mdi:state-machine", features_position="bottom",
+            _tile(group.get("mode"),
                   features=[{"type": "select-options"}], grid_options={"columns": 12, "rows": 2}),
-            # v1.9.9: what the control of the group costs today.
-            _tile(group.get("control_cost"), icon="mdi:cash-clock"),
+            # v1.9.9: what the control of the group costs today; on the
+            # Economics tab since v1.10.1.
             # Reset and Rebuild dashboard are under Configure since v1.7.3: a
             # deliberate step rather than a tile one tap away.
         ], badges=[e for e in (group.get("mode"), group.get("status")) if e]),
@@ -634,6 +634,10 @@ def cluster_view(
         _section("Distribution", "mdi:call-split", [
             _markdown(distribution_table(str(group.get("status")), powers)) if group.get("status") else None,
         ]),
+        # v1.10.1: the group's energy, as a battery's; on a Virtual cluster its virtual P1.
+        _section("Energy", "mdi:chart-donut", [_tile(group.get(k)) for k in (
+            ("virtual_energy_imported", "virtual_energy_exported") if virtual else
+            ("energy_charged", "energy_discharged", "remaining_discharge_time", "remaining_charge_time"))]),
     ]
     return {
         "title": "Cluster",
@@ -652,13 +656,43 @@ SETTINGS_ICON = "mdi:tune"
 
 def battery_and_grid(group: dict[str, Any], grid: str | None, virtual: bool) -> dict[str, Any] | None:
     """The group's charge, power and grid next to each other (v1.10.0: on the first tab)."""
-    tiles = [_tile(group.get("soc"), icon="mdi:battery-charging"), _tile(group.get("power"), icon="mdi:flash"),
-             _tile(grid, icon="mdi:transmission-tower")]
+    tiles = [_tile(group.get("soc")), _tile(group.get("power")),
+             _tile(grid)]
     if virtual:
-        tiles += [_tile(group.get("house_load"), icon="mdi:home-lightning-bolt-outline"),
-                  _tile(group.get("real_grid"), icon="mdi:transmission-tower-export")]
-    tiles.append(_tile(group.get("status"), icon="mdi:cog-sync-outline"))
+        tiles += [_tile(group.get("house_load")),
+                  _tile(group.get("real_grid"))]
+    tiles.append(_tile(group.get("status")))
     return _section("Battery and grid", "mdi:home-battery", tiles)
+
+
+def _result_chart(entity_id: str, period: str, days: int, title: str) -> dict[str, Any]:
+    """The battery benefit per day, week or month, from its running total (v1.10.1)."""
+    return {"type": "statistics-graph", "title": title,
+            "entities": [{"entity": entity_id, "name": "Battery benefit"}],
+            "chart_type": "bar", "stat_types": ["change"], "period": period, "days_to_show": days,
+            "hide_legend": True, "grid_options": {"columns": "full"}}
+
+
+def economics_view(group: dict[str, Any]) -> dict[str, Any] | None:
+    """The Economics tab of a cluster (v1.10.1), as on a battery: the control cost
+    of the group, its books (a battery cluster adds up its batteries, a Virtual
+    cluster keeps its own) and the result per day, week and month."""
+    total = group.get("battery_benefit_total")
+    sections = [x for x in (
+        _section("Control and prices", "mdi:cash-clock", [_tile(group.get("control_cost"))]),
+        _section("Economics", "mdi:cash-multiple", [_tile(group.get(k)) for k in (
+            "battery_benefit", "battery_benefit_total", "economic_efficiency", "stored_energy_cost",
+            "grid_to_battery", "pv_to_battery", "battery_to_home", "battery_to_grid")]),
+        _section("Result", "mdi:chart-bar", [
+            _result_chart(total, "day", 30, "Per day"),
+            _result_chart(total, "week", 91, "Per week"),
+            _result_chart(total, "month", 365, "Per month"),
+        ] if total else []),
+    ) if x]
+    if not sections:
+        return None
+    return {"title": "Economics", "path": "economics", "icon": "mdi:cash-multiple", "type": "sections",
+            "max_columns": 4, "sections": sections}
 
 
 def settings_view(group: dict[str, Any]) -> dict[str, Any] | None:
@@ -670,23 +704,23 @@ def settings_view(group: dict[str, Any]) -> dict[str, Any] | None:
                 "charge_buffer", "discharge_buffer", "start_charge_at", "start_discharge_at",
                 "stop_charge_below", "stop_discharge_below", "stop_after")),
             # v1.9.9: Keep converter ready of the group, as on a battery.
-            _tile(group.get("keep_ready"), icon="mdi:power-plug-battery-outline", vertical=False,
-                  features_position="bottom", features=[{"type": "toggle"}]),
+            _tile(group.get("keep_ready"), vertical=False,
+                  features=[{"type": "toggle"}]),
             *(_control(group.get(k)) for k in (
                 "start_after", "raise_after", "soft_start_after", "soft_start_above",
                 "concentrate_below", "soc_balance", "redistribute_every")),
         ]),
         _section("Cluster settings", SETTINGS_ICON, [
             # v1.7.3: the meter source of a battery cluster, as on a battery.
-            _tile(group.get("meter_source"), icon="mdi:meter-electric-outline", features_position="bottom",
+            _tile(group.get("meter_source"),
                   features=[{"type": "select-options"}], grid_options={"columns": 12, "rows": 2}),
-            _control(group.get("clones"), icon="mdi:content-copy"),
-            _control(group.get("load_factor"), icon="mdi:multiplication"),
+            _control(group.get("clones")),
+            _control(group.get("load_factor")),
             # v1.7.6: SOC protection of the group.
-            _tile(group.get("soc_protection"), icon="mdi:battery-lock", features_position="bottom",
+            _tile(group.get("soc_protection"),
                   features=[{"type": "select-options"}], grid_options={"columns": 12, "rows": 2}),
             # v1.7.5: the cluster's trace, one CSV row per decision.
-            _tile(group.get("trace"), icon="mdi:record-rec"),
+            _tile(group.get("trace")),
         ]),
     ]
     sections = [x for x in sections if x]
@@ -756,7 +790,7 @@ def battery_view(template: dict[str, Any], args: dict[str, Any], title: str, pat
 # the first page of the battery dashboard and its measurements from Profiling,
 # in one section per battery. The house load profile stays on the battery's
 # own dashboard: a battery in a cluster measures only its own part of it.
-MEMBER_SECTIONS = (("zendure-restapi", "Energy"), ("profiling", "Measured efficiency"),
+MEMBER_SECTIONS = (("zendure-restapi", "Energy"), ("economics", "Economics"), ("profiling", "Measured efficiency"),
                    ("profiling", "Battery health"), ("profiling", "Control quality"))
 # The tabs of the battery dashboard that make a member's tab (v1.10.0).
 MEMBER_TABS = ("zendure-restapi", "settings", "device")
@@ -843,9 +877,9 @@ def clone_view(prefix: str, index: int, name: str, group: dict[str, Any], known:
     response = own("response_time")
     sections = [
         _section(f"{name} (simulated)", CLONE_ICON, [
-            _tile(own("state_of_charge"), icon="mdi:battery-charging"),
-            _tile(own("battery_power"), icon="mdi:flash"),
-            _tile(status if status in known else None, icon="mdi:cog-sync-outline"),
+            _tile(own("state_of_charge")),
+            _tile(own("battery_power")),
+            _tile(status if status in known else None),
             _tile(response),
         ], span=4, badges=[e for e in (own("state_of_charge"), status if status in known else None) if e]),
         _section("Operation mode", "mdi:state-machine", [_markdown(card)] if status in known else []),
@@ -857,12 +891,12 @@ def clone_view(prefix: str, index: int, name: str, group: dict[str, Any], known:
         ]),
         _section("Copy settings", "mdi:tune-variant", [
             # Six columns, as every slider elsewhere (v1.7.3).
-            _control(group.get(f"max_share_clone_{index}"), icon="mdi:arrow-collapse-vertical"),
-            _control(group.get(f"soc_offset_{index}"), icon="mdi:battery-arrow-up-outline"),
-            _control(group.get(f"response_offset_{index}"), icon="mdi:timer-sand"),
+            _control(group.get(f"max_share_clone_{index}")),
+            _control(group.get(f"soc_offset_{index}")),
+            _control(group.get(f"response_offset_{index}")),
         ]),
         _section("Measured", "mdi:stethoscope", [
-            _tile(response, icon="mdi:timer-outline", features_position="bottom",
+            _tile(response,
                   features=[{"type": "trend-graph", "hours_to_show": 24}], grid_options={"columns": 12, "rows": 2}),
         ]),
     ]
@@ -902,6 +936,14 @@ def cluster_config(hass: HomeAssistant, entry: ConfigEntry, template: dict[str, 
         "trace": _entity(registry, "switch", f"{eid}_trace_recording"),
         # v1.7.6: SOC protection of the group.
         "soc_protection": _entity(registry, "select", f"{eid}_soc_protection"),
+        # v1.10.1: the group as one battery, and the virtual P1's energy.
+        **{key: _entity(registry, "sensor", f"{eid}_group_{key}") for key in (
+            "energy_charged", "energy_discharged", "remaining_discharge_time", "remaining_charge_time",
+            "battery_benefit", "battery_benefit_total", "economic_efficiency", "stored_energy_cost",
+            "grid_to_battery", "pv_to_battery", "battery_to_home", "battery_to_grid",
+        )},
+        "virtual_energy_imported": _entity(registry, "sensor", f"{eid}_virtual_p1_energy_imported"),
+        "virtual_energy_exported": _entity(registry, "sensor", f"{eid}_virtual_p1_energy_exported"),
         # v1.9.9: the floor on the primary, and the control cost of the group.
         "keep_ready": _entity(registry, "switch", f"{eid}_keep_ready"),
         "control_cost": _entity(registry, "sensor", f"{eid}_control_cost"),
@@ -1003,19 +1045,25 @@ def cluster_config(hass: HomeAssistant, entry: ConfigEntry, template: dict[str, 
         group["solar_forecast"] = f"sensor.{price}solar_forecast"
     cluster = cluster_view(group, batteries, grids, virtual, clones, custom_cards, plan, group_plan)
     tabs = [cluster]
+    has_price_tab = False
     if price:
         count = len(clones) if virtual else len(batteries)
         grid = group.get("virtual_grid") if virtual else next((g["entity"] for g in grids if g.get("entity")), None)
         view = price_view(template, price, group, known, custom_cards, grid, count, virtual)
         if view:
             tabs.append(view)
+            has_price_tab = True
     # v1.8.7: the group's history, after Cluster and Price Control; without a
     # Price Control tab the chart of today and tomorrow goes on top of it.
-    first = None if len(tabs) > 1 else today_and_tomorrow(
+    first = None if has_price_tab else today_and_tomorrow(
         group, batteries, grids, virtual, clones, custom_cards, plan, group_plan)
     history = history_view(group, batteries, grids, virtual, custom_cards, first, member_sections)
     if history:
         tabs.append(history)
+    # v1.10.1: the books of the cluster after History, as on a battery.
+    economics = economics_view(group)
+    if economics:
+        tabs.append(economics)
     # v1.10.0: the settings on a tab of their own, as on a battery.
     settings = settings_view(group)
     if settings:

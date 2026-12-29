@@ -192,6 +192,7 @@ Alles wat op deze pagina ontbreekt staat in **[README2.md – Technical referenc
 - [Device support](./README2.md#device-support) — wat er per model verschilt, en waarom zonnepanelen op het apparaat experimenteel zijn
 - [How the controller works](docs/controller.md) — de twee lussen, de boekhouding, de beveiligingen, zon op de SOC-grenzen
 - [Price control](./docs/price_control.md) — het dagplan, de modi per band, het tarief en de prijsbronnen
+- [Economics](./docs/economics.md) — wat de batterij verplaatste en wat dat waard was
 - [External meters](./README2.md#an-external-p1-meter) — HomeWizard, YouLess, EcoTracker, Shelly Pro 3EM, Zendure 3CT
 - [Languages](./README2.md#languages) — elf talen, verbeteringen welkom
 - [Supported entities](./README2.md#supported-entities) en [The Energy dashboard](./README2.md#the-energy-dashboard) — alle entiteiten per categorie, en hoe de kilowatturen worden geteld
@@ -205,7 +206,9 @@ Alles wat op deze pagina ontbreekt staat in **[README2.md – Technical referenc
 
 **De 1.10-reeks** gaat over **gebruik**: wat je ziet, instelt en begrijpt. Ze bouwt voort op hoe de batterij in de 1.9-reeks wordt geregeld en laat dat zoals het is: een versie die verandert hoe de batterij wordt geregeld, verandert één regel en wordt vóór de release nagespeeld op opgenomen dagen. Nieuw zijn een dashboard in tabbladen, in een vaste volgorde en met de iconen van zijn entiteiten; een dagplan dat de zon meetelt en een huislast die elke bron meetelt; een boekhouding voor een batterij, een battery cluster en een Virtual cluster, met het resultaat per dag, week en maand en plan en resultaat naast elkaar op het tabblad *Price Control*; elk pack als eigen apparaat; en beide meters in één blok op het tabblad *Device*.
 
-**Laatste release – v1.10.0:** Gebruik: het dashboard in tabbladen, een dagplan met zon, de hele huislast. Het batterijdashboard in zeven tabbladen, *Day plan with solar* als vierde keuze van Price Control, en een huislast die ook zonnestroom van buiten de batterij meetelt.
+**Laatste release – v1.10.1:** Boekhouding: wat de batterij verplaatste en wat dat waard was. Elke batterij laat zien wat ze uit het net en uit de zon laadde, wat naar het huis en naar het net ging, en wat dat waard was.
+
+- **v1.10.0:** Gebruik: het dashboard in tabbladen, een dagplan met zon, de hele huislast. Het batterijdashboard in zeven tabbladen, *Day plan with solar* als vierde keuze van Price Control, en een huislast die ook zonnestroom van buiten de batterij meetelt.
 
 <a id="meer"></a>
 

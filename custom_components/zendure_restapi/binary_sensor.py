@@ -30,6 +30,7 @@ DEVICE_BINARY_SENSORS: tuple[BinarySensorEntityDescription, ...] = (
     BinarySensorEntityDescription(
         key="dataReady",
         name="Data ready",
+        icon="mdi:database-check-outline",
         entity_category=EntityCategory.DIAGNOSTIC,
     ),
     BinarySensorEntityDescription(
@@ -180,9 +181,8 @@ class ZendureBinarySensor(ZendureEntity, BinarySensorEntity):
         # English as suggested_object_id, so the entity ids read pack_N_ in
         # every language. Ids from before v1.6.5 (battery_N_) are moved over
         # once by migrate_pack_entity_ids.
-        self._set_name(
-            description, "pack_", {"index": str(index)}, f"Pack {index} {description.name}"
-        )
+        self._set_name(description, "pack_")
+        self._set_pack(self.coordinator, self._device_id, self._model, index, str(description.name))
 
     @property
     def is_on(self) -> bool | None:

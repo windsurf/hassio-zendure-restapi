@@ -29,15 +29,17 @@ Start from what you see: a status text, a notification, a number on the dashboar
 | Most cards are missing from the dashboard | ⚠️ no | [Entity IDs](#the-dashboard-misses-most-cards-after-a-fresh-installation) |
 | Every entity of the battery goes unavailable for a moment | ⚠️ a weak connection | [The connection](#everything-goes-unavailable-for-a-moment) |
 | The pack says discharging while nothing goes to the house | ✅ yes | [The converter](#the-pack-says-discharging-while-nothing-goes-to-the-house) |
+| *Battery benefit* is negative today | ✅ yes, on a day that charges | [The books](#battery-benefit-is-negative-today) |
 | A second home battery behind the same meter | 🔋 one steers at a time | [Two batteries](#a-second-home-battery-behind-the-same-meter) |
 | A notification in Home Assistant | 🔔 | [Notifications](#notifications) |
 | Price Control does nothing | 💶 | [Its status](#price-control-does-nothing) |
 | No day plan with the Nord Pool integration of Home Assistant | 💶 use the one from HACS | [Its status](#price-control-does-nothing) |
 | *Day plan with solar* plans as *Day plan* | 💶 yes, without a forecast | [The forecast](#day-plan-with-solar-plans-as-day-plan) |
 | A setting is gone from the first tab of the dashboard | ✅ yes, since v1.10.0 | [The tabs](#a-setting-is-gone-from-the-first-tab-of-the-dashboard) |
-| The relays of the cluster switch often | 🔋 two settings help | [Relay switches](#how-do-i-limit-relay-switches-in-a-cluster) |
 | Only one battery of the cluster runs | 🔋 yes, at a low demand | [Clusters](#only-one-battery-of-my-cluster-runs) |
 | The other batteries of the cluster start on every short peak | 🔋 only with *Concentrate below* at 0 | [Peaks](#the-other-batteries-start-on-every-short-peak) |
+| The relays of the cluster switch often | 🔋 two settings help | [Relay switches](#how-do-i-limit-relay-switches-in-a-cluster) |
+| Does a cluster need a Price Control of its own? | 🔋 only for a day plan for the group | [Price Control for a cluster](#does-a-cluster-need-a-price-control-of-its-own) |
 
 **Sections:** ✅ [This is normal](#this-is-normal) · 🛠️ [Something is wrong](#something-is-wrong) · 🔔 [Notifications](#notifications) · 💶 [Price Control](#price-control) · 🔋 [Clusters](#clusters) · 🐞 [Before you open an issue](#before-you-open-an-issue)
 
@@ -148,6 +150,12 @@ How much sun is lost? With panels outside the battery, the surplus is not lost b
 ### The pack says discharging while nothing goes to the house
 
 **This is normal** in `smart_charge_only` and the other smart modes. The converter stays awake to start at once, and that costs roughly 15 to 60 W, taken from the cells. The pack reports it as discharging; *Battery power* and *Home output power*, the AC side, stay at 0 W. In `standby` the battery rests and the draw drops to a few watts.
+
+<a id="battery-benefit-is-negative-today"></a>
+
+### *Battery benefit* is negative today
+
+**This is normal** on a day that charges for tomorrow: charging is booked when it happens, the discharge that pays for it comes later. The figure since the start counts, in the attributes of *Battery benefit*; `including_stored_at_cost` books each discharge against what the stored energy cost and stays calm per day. See [Economics](economics.md#what-it-is-worth).
 
 <a id="a-setting-is-gone-from-the-first-tab-of-the-dashboard"></a>
 
@@ -401,6 +409,14 @@ Only the primary keeps its relay closed at 30 W; the relay of another battery op
 **Only with *Concentrate below* at 0.** The cluster holds the other batteries back on a short peak until the demand has stayed above *Concentrate below* for the cluster's *Start after*. At 0 every demand is above it all the time, so there is nothing to count from: the others come in on a kettle and deliver when it is already off.
 
 What you do: set *Concentrate below* back to 300 W, the default. See [Battery cluster](cluster.md).
+
+<a id="does-a-cluster-need-a-price-control-of-its-own"></a>
+
+### Does a cluster need a Price Control of its own?
+
+**Only if you want a day plan for the group.** Without one a Virtual cluster follows your battery (*Operation mode* `follow_source`): the copies run what your battery runs, also what your battery's Price Control or your own planner chose. A battery cluster without one runs the mode you set on the cluster; a Price Control of a battery in the group pauses (`paused`), since the cluster steers.
+
+For a day plan for the group, choose **Add integration → Zendure RestAPI → Price control** and pick the cluster instead of a battery. It is an entry of its own, listed next to the Price Control of your battery; with a Price Control already there it is named after the cluster, such as *Price Control (Virtual cluster)*. Its device is linked under the cluster: the device page reads *Connected via* the cluster, and the cluster's device page lists it. Its losses, *Expected house load*, wear and tariff are its own entities: set them for the group as a whole, the house load for the whole house. It writes the cluster's *Operation mode*; a Virtual cluster then leaves `follow_source`, and returns to it when you switch that Price Control off. Your battery and its own Price Control are not touched. A notification offers *Rebuild dashboard* for the *Price Control* tab on the cluster dashboard. The cluster's *SOC protection* `price_control` waits for the cheapest period within 6 hours of this Price Control; without one it charges at once. See [For a battery cluster or a Virtual cluster](price_control.md#for-a-battery-cluster-or-a-virtual-cluster).
 
 ### The Virtual cluster shows a large demand while the house uses little
 

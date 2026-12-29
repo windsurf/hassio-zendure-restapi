@@ -325,7 +325,7 @@
           "charging": "Nabíjí se",
           "discharging": "Vybíjí se"
         },
-        "name": "Sada {index} stav"
+        "name": "Stav"
       },
       "ac_state": {
         "state": {
@@ -569,43 +569,43 @@
         "name": "Nabíjecí výkon baterie"
       },
       "pack_batcur": {
-        "name": "Sada {index} proud"
+        "name": "Proud"
       },
       "pack_input_power": {
         "name": "Vybíjecí výkon baterie"
       },
       "pack_max_temp": {
-        "name": "Sada {index} teplota"
+        "name": "Teplota"
       },
       "pack_max_vol": {
-        "name": "Sada {index} max. napětí článku"
+        "name": "Max. napětí článku"
       },
       "pack_min_vol": {
-        "name": "Sada {index} min. napětí článku"
+        "name": "Min. napětí článku"
       },
       "pack_model": {
-        "name": "Sada {index} model"
+        "name": "Model"
       },
       "pack_num": {
         "name": "Počet sad"
       },
       "pack_pack_type": {
-        "name": "Sada {index} typ"
+        "name": "Typ"
       },
       "pack_power": {
-        "name": "Sada {index} výkon"
+        "name": "Výkon"
       },
       "pack_sn": {
-        "name": "Sada {index} sériové číslo"
+        "name": "Sériové číslo"
       },
       "pack_soc_level": {
-        "name": "Sada {index} stav nabití"
+        "name": "Stav nabití"
       },
       "pack_soft_version": {
-        "name": "Sada {index} verze firmwaru"
+        "name": "Verze firmwaru"
       },
       "pack_total_vol": {
-        "name": "Sada {index} napětí"
+        "name": "Napětí"
       },
       "phase_switch": {
         "name": "Přepínání fází"
@@ -758,6 +758,99 @@
       },
       "solar_forecast": {
         "name": "Předpověď slunce"
+      },
+      "group_energy_charged": {
+        "name": "Nabitá energie"
+      },
+      "group_energy_discharged": {
+        "name": "Vybitá energie"
+      },
+      "group_relay_switches": {
+        "name": "Sepnutí relé"
+      },
+      "group_lost_writes": {
+        "name": "Ztracené zápisy"
+      },
+      "group_remaining_discharge_time": {
+        "name": "Zbývající doba vybíjení"
+      },
+      "virtual_p1_energy_imported": {
+        "name": "Odebraná energie"
+      },
+      "virtual_p1_energy_exported": {
+        "name": "Dodaná energie"
+      },
+      "grid_to_battery": {
+        "name": "Síť do baterie"
+      },
+      "pv_to_battery": {
+        "name": "FV do baterie"
+      },
+      "battery_to_home": {
+        "name": "Baterie do domu"
+      },
+      "battery_to_grid": {
+        "name": "Baterie do sítě"
+      },
+      "grid_export": {
+        "name": "Dodávka do sítě"
+      },
+      "grid_while_empty": {
+        "name": "Síť při prázdné baterii"
+      },
+      "battery_benefit": {
+        "name": "Přínos baterie"
+      },
+      "battery_benefit_total": {
+        "name": "Přínos baterie od začátku"
+      },
+      "grid_charging_cost": {
+        "name": "Náklady na nabíjení ze sítě"
+      },
+      "pv_opportunity_cost": {
+        "name": "Ušlá dodávka FV"
+      },
+      "avoided_grid_cost": {
+        "name": "Ušetřené náklady sítě"
+      },
+      "feed_in_revenue": {
+        "name": "Výnos z dodávky"
+      },
+      "economic_efficiency": {
+        "name": "Ekonomická účinnost"
+      },
+      "stored_energy_cost": {
+        "name": "Náklady uložené energie"
+      },
+      "discharge_value": {
+        "name": "Hodnota vybití"
+      },
+      "group_remaining_charge_time": {
+        "name": "Zbývající doba nabíjení"
+      },
+      "group_grid_to_battery": {
+        "name": "Síť do baterie"
+      },
+      "group_pv_to_battery": {
+        "name": "FV do baterie"
+      },
+      "group_battery_to_home": {
+        "name": "Baterie do domu"
+      },
+      "group_battery_to_grid": {
+        "name": "Baterie do sítě"
+      },
+      "group_battery_benefit": {
+        "name": "Přínos baterie"
+      },
+      "group_battery_benefit_total": {
+        "name": "Přínos baterie od začátku"
+      },
+      "group_economic_efficiency": {
+        "name": "Ekonomická účinnost"
+      },
+      "group_stored_energy_cost": {
+        "name": "Náklady uložené energie"
       }
     },
     "binary_sensor": {
@@ -786,7 +879,7 @@
         "name": "Kontrolka"
       },
       "pack_heat_state": {
-        "name": "Sada {index} vyhřívání"
+        "name": "Vyhřívání"
       },
       "pass": {
         "name": "Průchod"
@@ -988,6 +1081,9 @@
       },
       "rebuild_dashboard": {
         "name": "Znovu sestavit nástěnku"
+      },
+      "reset_economics": {
+        "name": "Resetovat ekonomiku"
       }
     }
   },

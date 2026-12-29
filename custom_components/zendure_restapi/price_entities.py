@@ -32,6 +32,7 @@ from homeassistant.util import dt as dt_util
 from homeassistant.const import PERCENTAGE, UnitOfPower, UnitOfTime
 
 from .const import (
+    CONF_BATTERY_ENTRY,
     CONF_DEVICE_NAME,
     DOMAIN,
     OPT_CHARGE_EFFICIENCY,
@@ -299,6 +300,9 @@ def _per_kwh(hass: HomeAssistant | None) -> str | None:
     return f"{currency}/kWh" if currency else None
 
 
+# A battery or cluster set up after its Price Control: try the link once more.
+PRICE_LINK_RETRY_S = 5
+
 class PriceEntity(TranslatedName):
     """Shared: the device, and an update after every price decision."""
 
@@ -310,6 +314,8 @@ class PriceEntity(TranslatedName):
         self._price = price
         self._attr_unique_id = f"{entry.entry_id}_{description.key}"
         self._set_name(description, english=OBJECT_ID_NAMES.get(description.key))
+        self._entry_id = entry.entry_id
+        self._target_entry_id = str(entry.data.get(CONF_BATTERY_ENTRY) or "")
         self._attr_device_info = DeviceInfo(
             identifiers={(DOMAIN, f"price_{entry.entry_id}")},
             name=entry.data.get(CONF_DEVICE_NAME, PRICE_DEVICE_NAME),
@@ -332,7 +338,36 @@ class _Setting(PriceEntity):
 
 
 class PriceSwitch(_Setting, SwitchEntity):
-    """Price control on or off."""
+    """Price control on or off; it also links the Price Control device under what it steers."""
+
+    async def async_added_to_hass(self) -> None:
+        await super().async_added_to_hass()
+        if self.entity_description.key == "price_control":
+            self.link_target()
+
+    @callback
+    def link_target(self, _now: Any = None) -> None:
+        """Show this Price Control under the battery or cluster it steers (v1.10.1).
+
+        The Price Control is an entry of its own, so Home Assistant lists it
+        apart; on the device page it then reads "connected via" its battery or
+        cluster. Once more a little later if that device is not there yet.
+        """
+        if not self._target_entry_id or self.hass is None:
+            return
+        from homeassistant.helpers import device_registry as dr
+
+        from .compat import link_under_entry
+
+        if link_under_entry(
+            dr.async_get(self.hass), (DOMAIN, f"price_{self._entry_id}"), self._entry_id, self._target_entry_id
+        ):
+            return
+        if not getattr(self, "_target_link_retried", False):
+            from homeassistant.helpers.event import async_call_later
+
+            self._target_link_retried = True
+            self.async_on_remove(async_call_later(self.hass, PRICE_LINK_RETRY_S, self.link_target))
 
     @property
     def is_on(self) -> bool:

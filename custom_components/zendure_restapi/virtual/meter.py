@@ -17,6 +17,12 @@ the house. The count and its energy are attributes of the house load.
 The meter offers what the controller reads from an external meter — data,
 updated_at, listeners — and is attached to every clone as its external
 meter. It reads; it never writes anything.
+
+It also keeps the books of the cluster (v1.10.1): what the copies together
+charged and discharged against the virtual grid, at the prices of the
+cluster's own Price Control, else at Cost price. One set for the group, not
+one per copy: copies that run at the same time share one grid, and each
+would count the whole import or export as its own.
 """
 
 from __future__ import annotations
@@ -30,6 +36,7 @@ from homeassistant.core import callback
 from homeassistant.util import dt as dt_util
 
 from ..const import EXTERNAL_STATUS_LIVE, EXTERNAL_STATUS_STALE, METER_FALLBACK_AGE
+from ..economics import SOURCE_COST_PRICE, SOURCE_PRICE_CONTROL, Economics
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -67,6 +74,15 @@ class VirtualMeter:
         self.phantom = {"day": None, "today": 0, "total": 0, "wh_today": 0.0}
         self._candidate: dict[str, Any] | None = None
         self._last: tuple[datetime, float, float] | None = None   # time, house, battery
+        # Energy through the virtual P1 since this start (v1.10.1); the
+        # sensors add what they restored from before.
+        self.energy = {"imported": 0.0, "exported": 0.0}
+        self._energy_at: datetime | None = None
+        # The books of the cluster (v1.10.1); prices and Cost price set by the cluster.
+        self.economics = Economics()
+        self.prices: Callable[[], Any] | None = None
+        self.cost_price: Callable[[], float] | None = None
+        self._books_at: datetime | None = None
 
     # ── What the controller reads ───────────────────────────────────────
 
@@ -153,7 +169,10 @@ class VirtualMeter:
             device.step()
             delivered += device.power
         virtual = house * self._factor() - delivered
-        self._phantom(dt_util.utcnow(), house, float(battery))
+        now = dt_util.utcnow()
+        self._integrate(now, virtual)
+        self._book(now, delivered, virtual)
+        self._phantom(now, house, float(battery))
         self.real_grid = float(grid)
         self.house = house
         self.data = {"power": round(virtual, 1), "house": round(house, 1), "real_grid": round(float(grid), 1)}
@@ -161,6 +180,40 @@ class VirtualMeter:
         self.telegrams += 1
         for listener in list(self._listeners):
             listener()
+
+    def _integrate(self, now: datetime, power: float) -> None:
+        """kWh imported and exported at the virtual P1, sample by sample (v1.10.1)."""
+        last, self._energy_at = self._energy_at, now
+        if last is None:
+            return
+        seconds = (now - last).total_seconds()
+        if not 0 < seconds <= 30:
+            return
+        kwh = abs(power) * seconds / 3_600_000
+        self.energy["imported" if power > 0 else "exported"] += kwh
+
+    def _book(self, now: datetime, delivered: float, grid: float) -> None:
+        """One stretch of the cluster's books (v1.10.1): the copies together against the virtual grid."""
+        last, self._books_at = self._books_at, now
+        if last is None:
+            return
+        seconds = (now - last).total_seconds()
+        if not 0 < seconds <= 30:
+            return
+        prices = self.prices() if self.prices is not None else None
+        if prices is not None:
+            imp, exp, source = prices.import_price, prices.export_value, SOURCE_PRICE_CONTROL
+            eta, wear = prices.eta_discharge, prices.wear
+        elif self.cost_price is not None:
+            imp = exp = float(self.cost_price())
+            source, eta, wear = SOURCE_COST_PRICE, 0.95, 0.0
+        else:
+            return
+        kwh = abs(delivered) * seconds / 3_600_000
+        ac_out = kwh if delivered > 0 else 0.0
+        ac_in = kwh if delivered < 0 else 0.0
+        day = dt_util.as_local(now).date().isoformat()
+        self.economics.sample(day, seconds, ac_in, ac_out, None, None, grid, False, imp, exp, source, eta, wear)
 
     def _phantom(self, now: datetime, house: float, battery: float) -> None:
         """Count a jump of the house load that the battery's next reading takes back."""
