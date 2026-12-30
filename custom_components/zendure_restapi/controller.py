@@ -105,6 +105,7 @@ from .const import (
     METER_QUIET_MARGIN_S,
     METER_QUIET_POLLS,
     METER_MAX_AGE,
+    OPT_PROFILE,
     METER_SANE_LIMIT,
     METER_SOURCE_EXTERNAL,
     METER_SOURCE_ZENDURE,
@@ -3119,6 +3120,8 @@ class ZendureController(TrimMixin, ProtectionMixin, LowDemandMixin):
             # Polls of this battery that failed (v1.9.13): today and since start.
             "missed_polls": getattr(self.coordinator, "missed_polls_today", 0),
             "missed_polls_total": getattr(self.coordinator, "missed_polls_total", 0),
+            # The profile applied under Configure (v1.10.2), or None.
+            "profile": self.settings.stored(OPT_PROFILE) if hasattr(self.settings, "stored") else None,
         }
         # A copy of a Virtual cluster has no entities for Skipped peaks and
         # Relay switches; its status carries them instead (v1.7.5).

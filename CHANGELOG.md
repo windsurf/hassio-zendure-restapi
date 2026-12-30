@@ -4,6 +4,23 @@
 
 Recent releases are listed in full. Earlier ones are grouped by minor version, keeping the findings and the fixes that changed behaviour and dropping the housekeeping.
 
+## v1.10.2 — The first hour: apply the profile for your contract
+
+**No change to how the battery is controlled.** A profile sets values you can also set by hand.
+
+- **Apply profile** under a battery's **Configure**: three short forms. The country fills in the most common contract and typical prices (as of November 2026; Home Assistant's own country is chosen first); you check how you pay for imported energy (*Dynamic*, *Time of use*, *Fixed*), what exported energy earns (*Net metering*, *Spot*, *Fixed feed-in*, *None*), the prices and an optional *Price sensor*; the last form shows each setting now and after, advice for the *Operation mode* and Price Control, and how well the controller is known on your model. Nothing is stored until it is submitted.
+- **What it sets:** *Stop charging below* from the export value compared with the import price (50 W up to at most 100 W; 50 W with net metering), *SOC protection* (`price_control` with a dynamic price, or time of use with a price sensor; else `direct`) and, with a fixed price or time of use, *Cost price*. The operation mode, the maximum powers, the meter, the SoC limits and Price Control are not touched.
+- **On a cluster:** the same tick on a battery cluster (the group's stop limit and SOC protection; *Cost price* on each battery) and on a Virtual cluster (your own battery is not touched).
+- **The profile** is kept with the settings and shows as the attribute `profile` of *Controller status* (on a cluster, of its status), and as a line in the log. *Reset settings* keeps it as history, marked not applied.
+- **Currency:** with the euro the prices are filled in; with another currency, the export value as a share of the import price.
+- **Documentation:** a new page [The first hour](docs/first_hour.md); a fourth step in the README's quick start; two FAQ questions.
+
+**After updating**
+
+Nothing to do. Tick *Apply profile* under **Configure** when you want it; until then nothing changes.
+
+---
+
 ## v1.10.1 — Economics: what the battery moved and what it was worth
 
 **No change to how the battery is controlled.** What is new only reads and shows.

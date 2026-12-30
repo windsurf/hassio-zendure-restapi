@@ -46,6 +46,7 @@ from .const import (
     DEVICE_TYPE_EXTERNAL,
     DEVICE_TYPE_METER,
     DEVICE_TYPE_PRICE,
+    soc_protection_choice,
     DOMAIN,
     EXTERNAL_DEVICE_NAME,
     EXTERNAL_KIND_LABELS,
@@ -61,6 +62,10 @@ from .const import (
     OPT_CREATE_DASHBOARD,
     OPT_REBUILD_DASHBOARD,
     OPT_RESET_COPIES,
+    OPT_APPLY_PROFILE,
+    OPT_COST_PRICE,
+    OPT_SOC_PROTECTION,
+    OPT_PROFILE,
     OPT_RESET_SETTINGS,
     BATTERY_RESET_KEYS,
     OPT_SOLAR_ENERGY,
@@ -98,6 +103,7 @@ from .const import (
     PHASES,
     SUBENTRY_BATTERY,
 )
+from .settings import ZendureSettings
 from .hadevice import Candidate, MeterPlan, fast_route, plan as device_plan, summary
 from .p1meter import ADAPTERS, HaSensorMeter, state_power
 from .registry import (
@@ -961,12 +967,17 @@ class ZendureOptionsFlow(config_entries.OptionsFlow):
             # Reset settings (v1.7.4): the controller settings back to their
             # defaults by leaving them out; the tick itself is not stored.
             reset = battery and user_input.pop(OPT_RESET_SETTINGS, False)
+            apply_profile = battery and user_input.pop(OPT_APPLY_PROFILE, False)
             base = {k: v for k, v in entry.options.items() if not (reset and k in BATTERY_RESET_KEYS)}
             merged = {**base, **user_input}
             # An emptied selector is left out of user_input: drop the old value.
             for key in (OPT_SOLAR_POWER, OPT_SOLAR_ENERGY):
                 if battery and not user_input.get(key):
                     merged.pop(key, None)
+            if reset:
+                _profile_not_applied(merged)
+            if apply_profile:
+                return await self._start_profile(merged)
             return self.async_create_entry(title="", data=merged)
 
         current = entry.options.get(CONF_SCAN_INTERVAL, DEFAULT_SCAN_INTERVAL)
@@ -995,6 +1006,8 @@ class ZendureOptionsFlow(config_entries.OptionsFlow):
             # dashboard stays an option when the battery is added.
             # Reset settings above Rebuild dashboard (v1.7.4), as on a Virtual cluster.
             fields[vol.Optional(OPT_RESET_SETTINGS, default=False)] = bool
+            # Apply profile (v1.10.2): the settings that follow from the contract.
+            fields[vol.Optional(OPT_APPLY_PROFILE, default=False)] = bool
             fields[vol.Optional(OPT_REBUILD_DASHBOARD, default=False)] = bool
         return self.async_show_form(step_id="init", data_schema=vol.Schema(fields))
 
@@ -1013,7 +1026,11 @@ class ZendureOptionsFlow(config_entries.OptionsFlow):
         ]
         if user_input is not None:
             self._rebuild(user_input)
-            return self.async_create_entry(title="", data={**entry.options, **user_input})
+            apply_profile = user_input.pop(OPT_APPLY_PROFILE, False)
+            merged = {**entry.options, **user_input}
+            if apply_profile:
+                return await self._start_profile(merged)
+            return self.async_create_entry(title="", data=merged)
         current = entry.options.get(OPT_EXTERNAL_METER) or (
             externals[0].entry_id if len(externals) == 1 else EXTERNAL_NONE
         )
@@ -1028,6 +1045,7 @@ class ZendureOptionsFlow(config_entries.OptionsFlow):
                         mode=selector.SelectSelectorMode.DROPDOWN,
                     )
                 ),
+                vol.Optional(OPT_APPLY_PROFILE, default=False): bool,
                 vol.Optional(OPT_REBUILD_DASHBOARD, default=False): bool,
             }
         )
@@ -1056,19 +1074,166 @@ class ZendureOptionsFlow(config_entries.OptionsFlow):
             vc = self.hass.data.get(DOMAIN, {}).get(entry.entry_id)
             reset_copies = user_input.pop(OPT_RESET_COPIES, False)
             reset_settings = user_input.pop(OPT_RESET_SETTINGS, False)
+            apply_profile = user_input.pop(OPT_APPLY_PROFILE, False)
             starts_again = False
             if reset_settings and vc is not None and hasattr(vc, "reset_settings"):
                 starts_again = vc.reset_settings()
             if reset_copies and not starts_again and vc is not None and hasattr(vc, "async_reset"):
                 self.hass.async_create_task(vc.async_reset())
             self._rebuild(user_input)
-            return self.async_create_entry(title="", data=dict(entry.options))
+            options = dict(entry.options)
+            if reset_settings:
+                _profile_not_applied(options)
+            if apply_profile and not starts_again:
+                return await self._start_profile(options)
+            return self.async_create_entry(title="", data=options)
         schema = vol.Schema({
             vol.Optional(OPT_RESET_COPIES, default=False): bool,
             vol.Optional(OPT_RESET_SETTINGS, default=False): bool,
+            vol.Optional(OPT_APPLY_PROFILE, default=False): bool,
             vol.Optional(OPT_REBUILD_DASHBOARD, default=False): bool,
         })
         return self.async_show_form(step_id="virtual", data_schema=schema)
+
+    # ── Apply profile (v1.10.2) ───────────────────────────────────────────
+    # Three short forms: the country, the contract (filled in from the
+    # country), and an overview of what changes before it is applied. The
+    # options of the first form travel along in self._pending, so nothing is
+    # stored until the last one is submitted.
+
+    async def _start_profile(self, pending: dict[str, Any]) -> ConfigFlowResult:
+        self._pending = pending
+        return await self.async_step_profile_country()
+
+    async def async_step_profile_country(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        from . import battery_profiles as BP
+
+        if user_input is not None:
+            self._country = user_input["country"]
+            return await self.async_step_profile_contract()
+        before = (self._pending.get(OPT_PROFILE) or {}).get("country")
+        default = before if before in BP.COUNTRIES else _country_guess(self.hass)
+        schema = vol.Schema({
+            vol.Required("country", default=default): selector.SelectSelector(
+                selector.SelectSelectorConfig(
+                    options=[selector.SelectOptionDict(value=k, label=c.label) for k, c in BP.COUNTRIES.items()],
+                    mode=selector.SelectSelectorMode.DROPDOWN,
+                )
+            )
+        })
+        return self.async_show_form(step_id="profile_country", data_schema=schema)
+
+    async def async_step_profile_contract(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        from . import battery_profiles as BP
+
+        country = BP.COUNTRIES.get(self._country, BP.COUNTRIES[BP.COUNTRY_OTHER])
+        euro = (getattr(self.hass.config, "currency", None) or "EUR") == "EUR"
+        if user_input is not None:
+            share = user_input.get("export_share")
+            self._profile = BP.Profile(
+                country=self._country,
+                imports=user_input["import_kind"],
+                exports=user_input["export_kind"],
+                import_price=_number(user_input.get("import_price")),
+                export_price=_number(user_input.get("export_price")),
+                export_share=None if share in (None, "") else float(share) / 100,
+                price_sensor=user_input.get("price_sensor") or None,
+            )
+            return await self.async_step_profile_confirm()
+
+        def suggested(value: Any) -> dict[str, Any] | None:
+            return {"suggested_value": value} if value not in (None, "") else None
+
+        fields: dict[Any, Any] = {
+            vol.Required("import_kind", default=country.imports): _choice(BP.IMPORT_LABELS),
+            vol.Required("export_kind", default=country.exports): _choice(BP.EXPORT_LABELS),
+            vol.Optional("import_price", description=suggested(country.import_price if euro else None)):
+                _price_box(),
+        }
+        if euro:
+            fields[vol.Optional("export_price", description=suggested(country.export_price))] = _price_box()
+        else:
+            share = None if country.share is None else round(country.share * 100)
+            fields[vol.Optional("export_share", description=suggested(share))] = selector.NumberSelector(
+                selector.NumberSelectorConfig(min=0, max=100, step=1, mode=selector.NumberSelectorMode.BOX,
+                                              unit_of_measurement="%")
+            )
+        fields[vol.Optional("price_sensor", description=suggested(self._price_sensor()))] = selector.EntitySelector(
+            selector.EntitySelectorConfig(domain="sensor")
+        )
+        return self.async_show_form(
+            step_id="profile_contract",
+            data_schema=vol.Schema(fields),
+            description_placeholders={"country": country.label, "note": country.note or "-",
+                                      "as_of": BP.PROFILE_DATA_AS_OF},
+        )
+
+    async def async_step_profile_confirm(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        from datetime import date
+
+        from . import battery_profiles as BP
+
+        entry = self.config_entry
+        kind = entry.data.get(CONF_DEVICE_TYPE)
+        profile: BP.Profile = self._profile
+        values = profile.settings(cost_price=kind not in (DEVICE_TYPE_CLUSTER, DEVICE_TYPE_VIRTUAL))
+        member_cost = None
+        if kind == DEVICE_TYPE_CLUSTER:
+            # The group's stop limit and SOC protection are the cluster's; Cost
+            # price is each battery's own.
+            member_cost = profile.settings().get(OPT_COST_PRICE)
+        defaults = ZendureSettings(self.hass, entry)
+        current = {k: self._pending.get(k, defaults.default(k)) for k in values}
+        if OPT_SOC_PROTECTION in current:
+            current[OPT_SOC_PROTECTION] = soc_protection_choice(current[OPT_SOC_PROTECTION])
+        if user_input is not None:
+            data = {**self._pending, **values, OPT_PROFILE: profile.record(date.today().isoformat())}
+            if member_cost is not None:
+                for battery in self._members():
+                    self.hass.config_entries.async_update_entry(
+                        battery, options={**battery.options, OPT_COST_PRICE: member_cost}
+                    )
+            _LOGGER.info("%s", BP.log_line(entry.title, profile, current, values))
+            return self.async_create_entry(title="", data=data)
+        lines = BP.overview(current, values)
+        if member_cost is not None:
+            lines += f"\n- Cost price of each battery -> {member_cost}"
+        if kind in (DEVICE_TYPE_CLUSTER, DEVICE_TYPE_VIRTUAL):
+            model = "A group: each battery keeps its own model."
+        else:
+            model = BP.MODEL_NOTES[BP.model_status(entry.data.get(CONF_MODEL))]
+        return self.async_show_form(
+            step_id="profile_confirm",
+            data_schema=vol.Schema({}),
+            description_placeholders={
+                "overview": lines,
+                "advice": BP.advice(profile.imports, profile.exports, profile.price_sensor),
+                "model": model,
+            },
+        )
+
+    def _price_sensor(self) -> str | None:
+        """The price sensor of a Price Control of this battery or cluster, if there is one."""
+        for other in self.hass.config_entries.async_entries(DOMAIN):
+            if other.data.get(CONF_DEVICE_TYPE) == DEVICE_TYPE_PRICE and \
+                    other.data.get(CONF_BATTERY_ENTRY) == self.config_entry.entry_id:
+                return other.options.get(OPT_PRICE_ENTITY) or other.data.get(OPT_PRICE_ENTITY) or None
+        return None
+
+    def _members(self) -> list[Any]:
+        """The battery entries of a battery cluster."""
+        found = []
+        for sub in getattr(self.config_entry, "subentries", {}).values():
+            battery = self.hass.config_entries.async_get_entry(str(sub.data.get(CONF_BATTERY_ENTRY) or ""))
+            if battery is not None:
+                found.append(battery)
+        return found
 
     async def async_step_price(
         self, user_input: dict[str, Any] | None = None
@@ -1280,3 +1445,48 @@ async def _reading(hass, plan: MeterPlan) -> str:
         return "–"
     direction = "import" if power > 0 else "export" if power < 0 else "zero"
     return f"{power:.0f} W ({direction})"
+
+
+# ── Apply profile helpers (v1.10.2) ───────────────────────────────────────
+
+def _profile_not_applied(options: dict[str, Any]) -> None:
+    """After Reset settings the profile stays as history, marked not applied."""
+    profile = options.get(OPT_PROFILE)
+    if isinstance(profile, dict):
+        options[OPT_PROFILE] = {**profile, "applied": False}
+
+
+def _country_guess(hass: Any) -> str:
+    """The country of Home Assistant as a profile key; the Netherlands by year."""
+    from datetime import date
+
+    from . import battery_profiles as BP
+
+    code = (getattr(getattr(hass, "config", None), "country", None) or "").lower()
+    if code == "nl":
+        return "nl_2026" if date.today().year <= 2026 else "nl_2027"
+    if code == "gb":
+        code = "uk"
+    return code if code in BP.COUNTRIES else BP.COUNTRY_OTHER
+
+
+def _choice(labels: dict[str, str]) -> Any:
+    return selector.SelectSelector(
+        selector.SelectSelectorConfig(
+            options=[selector.SelectOptionDict(value=k, label=v) for k, v in labels.items()],
+            mode=selector.SelectSelectorMode.DROPDOWN,
+        )
+    )
+
+
+def _price_box() -> Any:
+    return selector.NumberSelector(
+        selector.NumberSelectorConfig(min=0, max=5, step=0.001, mode=selector.NumberSelectorMode.BOX)
+    )
+
+
+def _number(value: Any) -> float | None:
+    try:
+        return None if value in (None, "") else float(value)
+    except (TypeError, ValueError):
+        return None

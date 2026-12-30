@@ -139,13 +139,15 @@
           "solar_power_entity": "Solar power from outside the battery (optional, for the dashboard)",
           "solar_energy_entity": "Solar energy from outside the battery (optional, for the dashboard)",
           "reset_settings": "Reset settings: the controller settings back to their defaults",
-          "rebuild_dashboard": "Rebuild dashboard (your own changes to it are lost)"
+          "rebuild_dashboard": "Rebuild dashboard (your own changes to it are lost)",
+          "apply_profile": "Apply profile: settings for your country and contract"
         },
         "data_description": {
           "scan_interval": "Battery: keep the default of 10. With a shorter interval its power can start to swing, and it does not respond faster. Zendure P1 meter: use 1, the default since v1.10.0.",
           "solar_power_entity": "A smart plug on a micro inverter or a second inverter. The dashboard's PV series show it: instead of the battery's own PV when that is not in use, beside it otherwise. Control does not need it, the grid meter already sees this power.",
           "solar_energy_entity": "Its kWh counter, for the daily totals on the History tab.",
-          "reset_settings": "Buffers, thresholds, waiting times, minimum powers and trim strength back to their defaults (see the documentation). Operation mode, Max charge power and Max discharge power, SOC protection, the meter and Price Control stay as they are. In a cluster the group's settings apply."
+          "reset_settings": "Buffers, thresholds, waiting times, minimum powers and trim strength back to their defaults (see the documentation). Operation mode, Max charge power and Max discharge power, SOC protection, the meter and Price Control stay as they are. In a cluster the group's settings apply.",
+          "apply_profile": "A few settings follow from your contract: Stop charging below, SOC protection and Cost price. Three short steps show what changes before anything is applied. Operation mode, the maximum powers, the meter and Price Control are not touched."
         }
       },
       "external": {
@@ -186,7 +188,11 @@
         "description": "Operation mode, buffers, thresholds and the meter source are entities of the cluster. The batteries are its sub-entries.",
         "data": {
           "external_meter": "External meter",
-          "rebuild_dashboard": "Rebuild dashboard (your own changes to it are lost)"
+          "rebuild_dashboard": "Rebuild dashboard (your own changes to it are lost)",
+          "apply_profile": "Apply profile: settings for your country and contract"
+        },
+        "data_description": {
+          "apply_profile": "A few settings follow from your contract: Stop charging below, SOC protection and Cost price. Three short steps show what changes before anything is applied. Operation mode, the maximum powers, the meter and Price Control are not touched."
         }
       },
       "virtual": {
@@ -195,12 +201,43 @@
         "data": {
           "reset_copies": "Reset copies: every copy still and started again around your battery's state of charge",
           "reset_settings": "Reset settings: every setting of the Virtual cluster and its copies back to its default",
-          "rebuild_dashboard": "Rebuild dashboard (your own changes to it are lost)"
+          "rebuild_dashboard": "Rebuild dashboard (your own changes to it are lost)",
+          "apply_profile": "Apply profile: settings for your country and contract"
         },
         "data_description": {
           "reset_copies": "The copies stop, both limits go to 0, and each starts again at your battery's state of charge plus its SoC offset.",
-          "reset_settings": "Every setting of the Virtual cluster and its copies back to its default (see the documentation). The copies keep running; tick Reset copies as well to start them with the new offsets. Your own battery and Price Control are not touched."
+          "reset_settings": "Every setting of the Virtual cluster and its copies back to its default (see the documentation). The copies keep running; tick Reset copies as well to start them with the new offsets. Your own battery and Price Control are not touched.",
+          "apply_profile": "A few settings follow from your contract: Stop charging below, SOC protection and Cost price. Three short steps show what changes before anything is applied. Operation mode, the maximum powers, the meter and Price Control are not touched."
         }
+      },
+      "profile_country": {
+        "title": "Apply profile: country",
+        "description": "The country fills in the most common contract and typical prices. Every choice can still be changed in the next step.",
+        "data": {
+          "country": "Country"
+        }
+      },
+      "profile_contract": {
+        "title": "Apply profile: contract",
+        "description": "{country}: {note}. Typical values (as of {as_of}); enter your own if you know them.",
+        "data": {
+          "import_kind": "How you pay for imported energy",
+          "export_kind": "What exported energy earns",
+          "import_price": "Average import price per kWh",
+          "export_price": "Average export value per kWh",
+          "export_share": "Export value as % of the import price",
+          "price_sensor": "Price sensor (optional)"
+        },
+        "data_description": {
+          "import_price": "Including taxes. With a fixed or time-of-use price it becomes the Cost price.",
+          "export_price": "Leave empty with net metering or none.",
+          "export_share": "Leave empty with net metering or none.",
+          "price_sensor": "With time of use: a sensor that follows the periods. Filled in from your Price Control if you have one."
+        }
+      },
+      "profile_confirm": {
+        "title": "Apply profile: what changes",
+        "description": "**Changes:**\n{overview}\n\n**Advice:** {advice}\n\n{model}\n\nSubmit to apply; close to change nothing."
       }
     },
     "error": {

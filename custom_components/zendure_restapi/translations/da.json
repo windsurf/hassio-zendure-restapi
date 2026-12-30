@@ -139,13 +139,15 @@
           "solar_power_entity": "Solcelleeffekt uden for batteriet (valgfrit, til dashboardet)",
           "solar_energy_entity": "Solenergi uden for batteriet (valgfrit, til dashboardet)",
           "reset_settings": "Nulstil indstillinger: reguleringsindstillingerne tilbage til standard",
-          "rebuild_dashboard": "Genopbyg dashboard (dine egne ændringer går tabt)"
+          "rebuild_dashboard": "Genopbyg dashboard (dine egne ændringer går tabt)",
+          "apply_profile": "Anvend profil: indstillinger for dit land og din aftale"
         },
         "data_description": {
           "scan_interval": "Batteri: behold standardværdien 10. Med et kortere interval kan effekten begynde at svinge, og batteriet reagerer ikke hurtigere. Zendure P1-måler: brug 1, standardværdien siden v1.10.0.",
           "solar_power_entity": "Et smartstik på en mikroinverter eller en anden inverter. Dashboardets PV-serier viser det: i stedet for batteriets egen PV, når den ikke bruges, ellers ved siden af. Styringen behøver det ikke, netmåleren ser allerede denne effekt.",
           "solar_energy_entity": "Dens kWh-tæller, til dagstotalerne på fanen History.",
-          "reset_settings": "Buffere, tærskler, ventetider, minimumseffekter og korrektionsstyrke tilbage til deres standardværdier (se dokumentationen). Operation mode, Maks. opladeeffekt og Maks. afladeeffekt, SOC-beskyttelse, måleren og Price Control forbliver uændret. I en klynge gælder gruppens indstillinger."
+          "reset_settings": "Buffere, tærskler, ventetider, minimumseffekter og korrektionsstyrke tilbage til deres standardværdier (se dokumentationen). Operation mode, Maks. opladeeffekt og Maks. afladeeffekt, SOC-beskyttelse, måleren og Price Control forbliver uændret. I en klynge gælder gruppens indstillinger.",
+          "apply_profile": "Nogle få indstillinger følger af din aftale: Stop charging below, SOC protection og Cost price. Tre korte trin viser, hvad der ændres, før noget anvendes. Operation mode, de maksimale effekter, måleren og Price Control røres ikke."
         }
       },
       "external": {
@@ -186,7 +188,11 @@
         "description": "Driftstilstand, buffere, tærskler og målerkilde er entiteter på klyngen. Batterierne er dens underposter.",
         "data": {
           "external_meter": "Ekstern måler",
-          "rebuild_dashboard": "Genopbyg dashboard (dine egne ændringer går tabt)"
+          "rebuild_dashboard": "Genopbyg dashboard (dine egne ændringer går tabt)",
+          "apply_profile": "Anvend profil: indstillinger for dit land og din aftale"
+        },
+        "data_description": {
+          "apply_profile": "Nogle få indstillinger følger af din aftale: Stop charging below, SOC protection og Cost price. Tre korte trin viser, hvad der ændres, før noget anvendes. Operation mode, de maksimale effekter, måleren og Price Control røres ikke."
         }
       },
       "virtual": {
@@ -195,12 +201,43 @@
         "data": {
           "reset_copies": "Nulstil kopier: hver kopi stoppes og startes igen omkring dit batteris ladetilstand",
           "reset_settings": "Reset settings: every setting of the Virtual cluster and its copies back to its default",
-          "rebuild_dashboard": "Genopbyg dashboard (dine egne ændringer går tabt)"
+          "rebuild_dashboard": "Genopbyg dashboard (dine egne ændringer går tabt)",
+          "apply_profile": "Anvend profil: indstillinger for dit land og din aftale"
         },
         "data_description": {
           "reset_copies": "The copies stop, both limits go to 0, and each starts again at your battery's state of charge plus its SoC offset.",
-          "reset_settings": "Hver indstilling af Virtual cluster og dets kopier tilbage til standardværdien (se dokumentationen). Kopierne kører videre; sæt også flueben ved Nulstil kopier for at starte dem med de nye forskydninger. Dit eget batteri og Price Control røres ikke."
+          "reset_settings": "Hver indstilling af Virtual cluster og dets kopier tilbage til standardværdien (se dokumentationen). Kopierne kører videre; sæt også flueben ved Nulstil kopier for at starte dem med de nye forskydninger. Dit eget batteri og Price Control røres ikke.",
+          "apply_profile": "Nogle få indstillinger følger af din aftale: Stop charging below, SOC protection og Cost price. Tre korte trin viser, hvad der ændres, før noget anvendes. Operation mode, de maksimale effekter, måleren og Price Control røres ikke."
         }
+      },
+      "profile_country": {
+        "title": "Anvend profil: land",
+        "description": "Landet udfylder den mest almindelige aftale og typiske priser. Hvert valg kan stadig ændres i næste trin.",
+        "data": {
+          "country": "Land"
+        }
+      },
+      "profile_contract": {
+        "title": "Anvend profil: aftale",
+        "description": "{country}: {note}. Typiske værdier (pr. {as_of}); indtast dine egne, hvis du kender dem.",
+        "data": {
+          "import_kind": "Hvordan du betaler for købt strøm",
+          "export_kind": "Hvad solgt strøm giver",
+          "import_price": "Gennemsnitlig købspris pr. kWh",
+          "export_price": "Gennemsnitlig salgsværdi pr. kWh",
+          "export_share": "Salgsværdi i % af købsprisen",
+          "price_sensor": "Prissensor (valgfri)"
+        },
+        "data_description": {
+          "import_price": "Inklusive afgifter. Med fast pris eller tidsperioder bliver den Cost price.",
+          "export_price": "Lad stå tom ved net metering eller uden afregning.",
+          "export_share": "Lad stå tom ved net metering eller uden afregning.",
+          "price_sensor": "Med tidsperioder: en sensor, der følger perioderne. Hentet fra din Price Control, hvis du har en."
+        }
+      },
+      "profile_confirm": {
+        "title": "Anvend profil: hvad der ændres",
+        "description": "**Ændringer:**\n{overview}\n\n**Råd:** {advice}\n\n{model}\n\nSend for at anvende; luk for ikke at ændre noget."
       }
     },
     "error": {

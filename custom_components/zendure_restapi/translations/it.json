@@ -139,13 +139,15 @@
           "solar_power_entity": "Potenza solare esterna alla batteria (facoltativo, per la dashboard)",
           "solar_energy_entity": "Energia solare esterna alla batteria (facoltativo, per la dashboard)",
           "reset_settings": "Reimposta impostazioni: le impostazioni di controllo ai valori predefiniti",
-          "rebuild_dashboard": "Ricostruisci dashboard (le tue modifiche vanno perse)"
+          "rebuild_dashboard": "Ricostruisci dashboard (le tue modifiche vanno perse)",
+          "apply_profile": "Applica profilo: impostazioni per il tuo paese e contratto"
         },
         "data_description": {
           "scan_interval": "Batteria: lascia il valore predefinito di 10. Con un intervallo più breve la potenza può oscillare e la batteria non risponde più rapidamente. Contatore P1 Zendure: usa 1, il valore predefinito da v1.10.0.",
           "solar_power_entity": "Una presa smart su un microinverter o un secondo inverter. Le serie PV della dashboard la mostrano: al posto del PV della batteria se non è in uso, accanto altrimenti. Il controllo non ne ha bisogno, il contatore di rete vede già questa potenza.",
           "solar_energy_entity": "Il suo contatore kWh, per i totali giornalieri della scheda History.",
-          "reset_settings": "Margini, soglie, tempi di attesa, potenze minime e intensità di correzione tornano ai valori predefiniti (vedi la documentazione). Operation mode, potenza di carica e scarica max, protezione SOC, il contatore e Price Control restano come sono. In un cluster valgono le impostazioni del gruppo."
+          "reset_settings": "Margini, soglie, tempi di attesa, potenze minime e intensità di correzione tornano ai valori predefiniti (vedi la documentazione). Operation mode, potenza di carica e scarica max, protezione SOC, il contatore e Price Control restano come sono. In un cluster valgono le impostazioni del gruppo.",
+          "apply_profile": "Alcune impostazioni derivano dal contratto: Stop charging below, SOC protection e Cost price. Tre brevi passaggi mostrano cosa cambia prima di applicare. Operation mode, le potenze massime, il contatore e Price Control restano invariati."
         }
       },
       "external": {
@@ -186,7 +188,11 @@
         "description": "Modalità operativa, buffer, soglie e sorgente del contatore sono entità del cluster. Le batterie sono le sue sottovoci.",
         "data": {
           "external_meter": "Contatore esterno",
-          "rebuild_dashboard": "Ricostruisci dashboard (le tue modifiche vanno perse)"
+          "rebuild_dashboard": "Ricostruisci dashboard (le tue modifiche vanno perse)",
+          "apply_profile": "Applica profilo: impostazioni per il tuo paese e contratto"
+        },
+        "data_description": {
+          "apply_profile": "Alcune impostazioni derivano dal contratto: Stop charging below, SOC protection e Cost price. Tre brevi passaggi mostrano cosa cambia prima di applicare. Operation mode, le potenze massime, il contatore e Price Control restano invariati."
         }
       },
       "virtual": {
@@ -195,12 +201,43 @@
         "data": {
           "reset_copies": "Reimposta copie: ogni copia si ferma e riparte intorno allo stato di carica della tua batteria",
           "reset_settings": "Reset settings: every setting of the Virtual cluster and its copies back to its default",
-          "rebuild_dashboard": "Ricostruisci dashboard (le tue modifiche vanno perse)"
+          "rebuild_dashboard": "Ricostruisci dashboard (le tue modifiche vanno perse)",
+          "apply_profile": "Applica profilo: impostazioni per il tuo paese e contratto"
         },
         "data_description": {
           "reset_copies": "The copies stop, both limits go to 0, and each starts again at your battery's state of charge plus its SoC offset.",
-          "reset_settings": "Ogni impostazione del Virtual cluster e delle sue copie torna al valore predefinito (vedi la documentazione). Le copie continuano a funzionare; spunta anche Reimposta copie per avviarle con i nuovi scostamenti. La tua batteria e Price Control non vengono toccati."
+          "reset_settings": "Ogni impostazione del Virtual cluster e delle sue copie torna al valore predefinito (vedi la documentazione). Le copie continuano a funzionare; spunta anche Reimposta copie per avviarle con i nuovi scostamenti. La tua batteria e Price Control non vengono toccati.",
+          "apply_profile": "Alcune impostazioni derivano dal contratto: Stop charging below, SOC protection e Cost price. Tre brevi passaggi mostrano cosa cambia prima di applicare. Operation mode, le potenze massime, il contatore e Price Control restano invariati."
         }
+      },
+      "profile_country": {
+        "title": "Applica profilo: paese",
+        "description": "Il paese compila il contratto più comune e prezzi tipici. Ogni scelta si può ancora cambiare al passaggio successivo.",
+        "data": {
+          "country": "Paese"
+        }
+      },
+      "profile_contract": {
+        "title": "Applica profilo: contratto",
+        "description": "{country}: {note}. Valori tipici (aggiornati a {as_of}); inserisci i tuoi se li conosci.",
+        "data": {
+          "import_kind": "Come paghi l'energia prelevata",
+          "export_kind": "Quanto rende l'energia immessa",
+          "import_price": "Prezzo medio di acquisto per kWh",
+          "export_price": "Valore medio di immissione per kWh",
+          "export_share": "Valore di immissione in % del prezzo di acquisto",
+          "price_sensor": "Sensore di prezzo (facoltativo)"
+        },
+        "data_description": {
+          "import_price": "Tasse incluse. Con prezzo fisso o a fasce diventa il Cost price.",
+          "export_price": "Lascia vuoto con lo scambio sul posto o senza compenso.",
+          "export_share": "Lascia vuoto con lo scambio sul posto o senza compenso.",
+          "price_sensor": "Con le fasce: un sensore che segue le fasce. Preso dal tuo Price Control se ne hai uno."
+        }
+      },
+      "profile_confirm": {
+        "title": "Applica profilo: cosa cambia",
+        "description": "**Modifiche:**\n{overview}\n\n**Consiglio:** {advice}\n\n{model}\n\nInvia per applicare; chiudi per non cambiare nulla."
       }
     },
     "error": {

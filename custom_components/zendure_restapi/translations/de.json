@@ -139,13 +139,15 @@
           "solar_power_entity": "Solarleistung von außerhalb des Speichers (optional, für das Dashboard)",
           "solar_energy_entity": "Solarenergie von außerhalb des Speichers (optional, für das Dashboard)",
           "reset_settings": "Einstellungen zurücksetzen: die Regeleinstellungen auf ihre Standardwerte",
-          "rebuild_dashboard": "Dashboard neu aufbauen (eigene Änderungen daran gehen verloren)"
+          "rebuild_dashboard": "Dashboard neu aufbauen (eigene Änderungen daran gehen verloren)",
+          "apply_profile": "Profil anwenden: Einstellungen für Land und Vertrag"
         },
         "data_description": {
           "scan_interval": "Batterie: den Standardwert 10 beibehalten. Mit einem kürzeren Abstand kann die Leistung zu schwanken beginnen, und die Batterie reagiert dadurch nicht schneller. Zendure-P1-Zähler: 1 verwenden, der Standard seit v1.10.0.",
           "solar_power_entity": "Eine smarte Steckdose an einem Mikrowechselrichter oder ein zweiter Wechselrichter. Die PV-Reihen des Dashboards zeigen sie: statt der eigenen PV des Speichers, wenn diese nicht genutzt wird, sonst daneben. Für die Regelung ist sie nicht nötig, der Netzzähler sieht diese Leistung bereits.",
           "solar_energy_entity": "Ihr kWh-Zähler, für die Tagessummen im Tab History.",
-          "reset_settings": "Puffer, Schwellen, Wartezeiten, Mindestleistungen und Nachregelstärke zurück auf ihre Standardwerte (siehe Dokumentation). Operation mode, Max. Ladeleistung und Max. Entladeleistung, SOC-Schutz, der Zähler und Price Control bleiben, wie sie sind. In einem Cluster gelten die Einstellungen der Gruppe."
+          "reset_settings": "Puffer, Schwellen, Wartezeiten, Mindestleistungen und Nachregelstärke zurück auf ihre Standardwerte (siehe Dokumentation). Operation mode, Max. Ladeleistung und Max. Entladeleistung, SOC-Schutz, der Zähler und Price Control bleiben, wie sie sind. In einem Cluster gelten die Einstellungen der Gruppe.",
+          "apply_profile": "Einige Einstellungen folgen aus dem Vertrag: Stop charging below, SOC protection und Cost price. Drei kurze Schritte zeigen, was sich ändert, bevor etwas angewendet wird. Operation mode, die Höchstleistungen, der Zähler und Price Control bleiben unverändert."
         }
       },
       "external": {
@@ -186,7 +188,11 @@
         "description": "Betriebsmodus, Puffer, Schwellen und die Zählerquelle sind Entitäten des Clusters. Die Batterien sind seine Untereinträge.",
         "data": {
           "external_meter": "Externer Zähler",
-          "rebuild_dashboard": "Dashboard neu aufbauen (eigene Änderungen daran gehen verloren)"
+          "rebuild_dashboard": "Dashboard neu aufbauen (eigene Änderungen daran gehen verloren)",
+          "apply_profile": "Profil anwenden: Einstellungen für Land und Vertrag"
+        },
+        "data_description": {
+          "apply_profile": "Einige Einstellungen folgen aus dem Vertrag: Stop charging below, SOC protection und Cost price. Drei kurze Schritte zeigen, was sich ändert, bevor etwas angewendet wird. Operation mode, die Höchstleistungen, der Zähler und Price Control bleiben unverändert."
         }
       },
       "virtual": {
@@ -195,12 +201,43 @@
         "data": {
           "reset_copies": "Kopien zurücksetzen: jede Kopie anhalten und um den Ladezustand deiner Batterie neu starten",
           "reset_settings": "Einstellungen zurücksetzen: alle Einstellungen des virtuellen Clusters und seiner Kopien auf den Standardwert",
-          "rebuild_dashboard": "Dashboard neu aufbauen (eigene Änderungen daran gehen verloren)"
+          "rebuild_dashboard": "Dashboard neu aufbauen (eigene Änderungen daran gehen verloren)",
+          "apply_profile": "Profil anwenden: Einstellungen für Land und Vertrag"
         },
         "data_description": {
           "reset_copies": "Die Kopien halten an, beide Limits gehen auf 0, und jede beginnt neu beim Ladezustand deiner Batterie plus ihrer SoC-Abweichung.",
-          "reset_settings": "Jede Einstellung des Virtual cluster und seiner Kopien zurück auf ihren Standardwert (siehe Dokumentation). Die Kopien laufen weiter; hake auch Kopien zurücksetzen an, um sie mit den neuen Abweichungen zu starten. Deine eigene Batterie und Price Control bleiben unberührt."
+          "reset_settings": "Jede Einstellung des Virtual cluster und seiner Kopien zurück auf ihren Standardwert (siehe Dokumentation). Die Kopien laufen weiter; hake auch Kopien zurücksetzen an, um sie mit den neuen Abweichungen zu starten. Deine eigene Batterie und Price Control bleiben unberührt.",
+          "apply_profile": "Einige Einstellungen folgen aus dem Vertrag: Stop charging below, SOC protection und Cost price. Drei kurze Schritte zeigen, was sich ändert, bevor etwas angewendet wird. Operation mode, die Höchstleistungen, der Zähler und Price Control bleiben unverändert."
         }
+      },
+      "profile_country": {
+        "title": "Profil anwenden: Land",
+        "description": "Das Land füllt den häufigsten Vertrag und übliche Preise aus. Jede Wahl lässt sich im nächsten Schritt noch ändern.",
+        "data": {
+          "country": "Land"
+        }
+      },
+      "profile_contract": {
+        "title": "Profil anwenden: Vertrag",
+        "description": "{country}: {note}. Übliche Werte (Stand {as_of}); trage deine eigenen ein, wenn du sie kennst.",
+        "data": {
+          "import_kind": "Wie du Netzbezug bezahlst",
+          "export_kind": "Was Einspeisung einbringt",
+          "import_price": "Durchschnittlicher Bezugspreis pro kWh",
+          "export_price": "Durchschnittlicher Einspeisewert pro kWh",
+          "export_share": "Einspeisewert in % des Bezugspreises",
+          "price_sensor": "Preissensor (optional)"
+        },
+        "data_description": {
+          "import_price": "Inklusive Steuern. Bei Festpreis oder Zeitfenstern wird dies der Cost price.",
+          "export_price": "Leer lassen bei Net-Metering oder ohne Vergütung.",
+          "export_share": "Leer lassen bei Net-Metering oder ohne Vergütung.",
+          "price_sensor": "Bei Zeitfenstern: ein Sensor, der den Zeitfenstern folgt. Aus deiner Price Control übernommen, falls vorhanden."
+        }
+      },
+      "profile_confirm": {
+        "title": "Profil anwenden: was sich ändert",
+        "description": "**Änderungen:**\n{overview}\n\n**Empfehlung:** {advice}\n\n{model}\n\nAbsenden zum Anwenden; schließen, um nichts zu ändern."
       }
     },
     "error": {

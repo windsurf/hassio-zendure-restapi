@@ -101,6 +101,7 @@ On the device *Virtual cluster*, and per copy on the copy's own device (*Virtual
 | Concentrate below, SoC balance, Redistribute every | as on the cluster | 300 W, 15 points (v1.8.5), 30 s | |
 | Rebuild dashboard | button, and since v1.7.3 a tick under *Configure* | | builds *Virtual Cluster* again |
 | Reset settings | tick under *Configure* (v1.7.3), not stored | | every setting above and on the copies back to its default: Copies 3, Load factor 1, the offsets, response times and Max share of the table, Operation mode *Follow source*, buffers, start thresholds, stop limits, *Stop after*, *Start after*, *Raise after*, *Soft start after* and *Soft start above*, *Keep converter ready* (v1.9.9), *Concentrate below* and *Redistribute every*; your battery and Price Control are not touched; the copies keep running, tick *Reset copies* as well to start them with the new offsets |
+| Apply profile | tick under *Configure* (v1.10.2), not stored | | *Stop charging below* and *SOC protection* of the group from your country and contract; *Cost price* and your own battery are not touched. See [The first hour](first_hour.md#on-a-cluster) |
 
 Since v1.7.3 neither is a tile on the dashboard (and *Reset settings*, next to them, is a tick only): *Reset* and *Rebuild dashboard* are ticks under *Configure* on the Virtual cluster's entry, a deliberate step rather than a tap away. The two buttons remain as entities, for an automation of your own.
 

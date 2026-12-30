@@ -1,7 +1,7 @@
 """Constants for the Zendure RestAPI integration."""
 
 DOMAIN = "zendure_restapi"
-INTEGRATION_VERSION = "1.10.1"
+INTEGRATION_VERSION = "1.10.2"
 MANUFACTURER = "Zendure"
 
 # ── Config entry keys ────────────────────────────────────────────────────
@@ -290,6 +290,10 @@ OPT_RESET_COPIES = "reset_copies"
 # Every setting of a Virtual cluster back to its default, from its options (v1.7.3);
 # on a battery its controller settings (v1.7.4). Not stored.
 OPT_RESET_SETTINGS = "reset_settings"
+# Apply profile (v1.10.2): a tick under Configure, not stored; the profile
+# applied is kept under OPT_PROFILE in the options, for the status attribute.
+OPT_APPLY_PROFILE = "apply_profile"
+OPT_PROFILE = "profile"
 # Solar from outside the device, for the dashboard only (v1.6.6): a smart plug
 # on a micro inverter, a second inverter. Control needs none of it, the grid
 # meter already sees that power. The dashboard's PV series point at these.

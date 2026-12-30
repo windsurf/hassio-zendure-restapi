@@ -111,6 +111,8 @@ Or by hand: on Home Assistant 2026.11 or later, **Settings → Marketplace**, se
 
 **Your meter:** a HomeWizard P1 meter is offered under *Discovered*; click **Add**. Others: **Add integration → Zendure RestAPI → External grid meter over IP**, choose YouLess, EcoTracker, Shelly or Zendure and enter the IP address. A meter that is already in Home Assistant: add it with **Add integration → Zendure RestAPI → External grid meter from Home Assistant**; `auto` then picks it up. A Zendure P1 meter is found as a device of its own and needs nothing more. Added before v1.10.0? Set *Seconds between polls* to `1` under the meter's **Configure**, so the battery follows the house better.
 
+**4. Apply the profile for your contract** Under the battery's **Configure**, tick *Apply profile*: choose your country, check how you pay for imported energy and what exported energy earns, and see what changes before it is applied. It sets *Stop charging below*, *SOC protection* and, with a fixed price, *Cost price*; nothing else. See [The first hour](./docs/first_hour.md).
+
 ---
 
 <a id="operation-modes"></a>
@@ -187,6 +189,7 @@ SolarFlow 3000 Mix AC+, one internal pack. Method and raw figures in the technic
 
 Everything this page leaves out is in **[README2.md – Technical reference](./README2.md)**:
 
+- [The first hour](./docs/first_hour.md) — adding the battery and *Apply profile*: the settings that follow from your country and contract
 - [FAQ & Troubleshooting](./docs/faq.md) — start from what you see: a status text, a notification, a number
 - [Supported products](./README2.md#supported-products) — confidence per model and what it rests on
 - [Device support](./README2.md#device-support) — what differs between models, and why solar panels on the device are experimental
@@ -206,8 +209,9 @@ Everything this page leaves out is in **[README2.md – Technical reference](./R
 
 **The 1.10 series** is about **use**: what you see, set and understand. It builds on how the battery is controlled in the 1.9 series and leaves that as it is: a version that changes how the battery is controlled changes one rule and is replayed on recorded days before release. New are a dashboard in tabs, in a fixed order and with the icons of its entities; a day plan that takes the sun into account and a house load that includes every source; economics figures for a battery, a battery cluster and a Virtual cluster, with the result per day, week and month and plan and result side by side on the *Price Control* tab; each pack as a device of its own; and both meters in one section on the *Device* tab.
 
-**Latest release – v1.10.1:** Economics: what the battery moved and what it was worth. Every battery shows what it charged from the grid and from solar, what went to the house and to the grid, and what that was worth.
+**Latest release – v1.10.2:** The first hour: apply the profile for your contract. *Apply profile* under **Configure** sets *Stop charging below*, *SOC protection* and, with a fixed price or time of use, *Cost price* from your country and contract, and shows what changes before it is applied.
 
+- **v1.10.1:** Economics: what the battery moved and what it was worth. Every battery shows what it charged from the grid and from solar, what went to the house and to the grid, and what that was worth.
 - **v1.10.0:** Use: the dashboard in tabs, a day plan with solar, the whole house load. The battery dashboard in seven tabs, *Day plan with solar* as a fourth Price Control decision, and a house load that includes solar power from outside the battery.
 
 <a id="more"></a>

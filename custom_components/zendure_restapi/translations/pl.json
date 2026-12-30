@@ -139,13 +139,15 @@
           "solar_power_entity": "Moc solarna spoza magazynu (opcjonalnie, dla pulpitu)",
           "solar_energy_entity": "Energia solarna spoza magazynu (opcjonalnie, dla pulpitu)",
           "reset_settings": "Przywróć ustawienia: ustawienia regulacji do wartości domyślnych",
-          "rebuild_dashboard": "Odbuduj pulpit (twoje zmiany zostaną utracone)"
+          "rebuild_dashboard": "Odbuduj pulpit (twoje zmiany zostaną utracone)",
+          "apply_profile": "Zastosuj profil: ustawienia dla kraju i umowy"
         },
         "data_description": {
           "scan_interval": "Bateria: pozostaw wartość domyślną 10. Przy krótszym odstępie moc może zacząć się wahać, a bateria nie reaguje szybciej. Licznik P1 Zendure: użyj 1, wartości domyślnej od v1.10.0.",
           "solar_power_entity": "Inteligentne gniazdko przy mikrofalowniku lub drugi falownik. Serie PV pulpitu pokazują je: zamiast własnego PV magazynu, gdy nie jest używane, w przeciwnym razie obok. Sterowanie go nie potrzebuje, licznik sieciowy już widzi tę moc.",
           "solar_energy_entity": "Jego licznik kWh, dla sum dziennych na karcie History.",
-          "reset_settings": "Bufory, progi, czasy oczekiwania, moce minimalne i siła korekty wracają do wartości domyślnych (zob. dokumentację). Operation mode, maks. moc ładowania i rozładowania, ochrona SOC, licznik i Price Control pozostają bez zmian. W klastrze obowiązują ustawienia grupy."
+          "reset_settings": "Bufory, progi, czasy oczekiwania, moce minimalne i siła korekty wracają do wartości domyślnych (zob. dokumentację). Operation mode, maks. moc ładowania i rozładowania, ochrona SOC, licznik i Price Control pozostają bez zmian. W klastrze obowiązują ustawienia grupy.",
+          "apply_profile": "Kilka ustawień wynika z umowy: Stop charging below, SOC protection i Cost price. Trzy krótkie kroki pokazują, co się zmieni, zanim cokolwiek zostanie zastosowane. Operation mode, moce maksymalne, licznik i Price Control pozostają bez zmian."
         }
       },
       "external": {
@@ -186,7 +188,11 @@
         "description": "Tryb pracy, bufory, progi i źródło licznika są encjami klastra. Akumulatory są jego podwpisami.",
         "data": {
           "external_meter": "Licznik zewnętrzny",
-          "rebuild_dashboard": "Odbuduj pulpit (twoje zmiany zostaną utracone)"
+          "rebuild_dashboard": "Odbuduj pulpit (twoje zmiany zostaną utracone)",
+          "apply_profile": "Zastosuj profil: ustawienia dla kraju i umowy"
+        },
+        "data_description": {
+          "apply_profile": "Kilka ustawień wynika z umowy: Stop charging below, SOC protection i Cost price. Trzy krótkie kroki pokazują, co się zmieni, zanim cokolwiek zostanie zastosowane. Operation mode, moce maksymalne, licznik i Price Control pozostają bez zmian."
         }
       },
       "virtual": {
@@ -195,12 +201,43 @@
         "data": {
           "reset_copies": "Resetuj kopie: każda kopia zatrzymuje się i startuje ponownie wokół stanu naładowania twojej baterii",
           "reset_settings": "Reset settings: every setting of the Virtual cluster and its copies back to its default",
-          "rebuild_dashboard": "Odbuduj pulpit (twoje zmiany zostaną utracone)"
+          "rebuild_dashboard": "Odbuduj pulpit (twoje zmiany zostaną utracone)",
+          "apply_profile": "Zastosuj profil: ustawienia dla kraju i umowy"
         },
         "data_description": {
           "reset_copies": "The copies stop, both limits go to 0, and each starts again at your battery's state of charge plus its SoC offset.",
-          "reset_settings": "Każde ustawienie Virtual cluster i jego kopii wraca do wartości domyślnej (zob. dokumentację). Kopie działają dalej; zaznacz też Resetuj kopie, aby uruchomić je z nowymi przesunięciami. Twoja własna bateria i Price Control pozostają bez zmian."
+          "reset_settings": "Każde ustawienie Virtual cluster i jego kopii wraca do wartości domyślnej (zob. dokumentację). Kopie działają dalej; zaznacz też Resetuj kopie, aby uruchomić je z nowymi przesunięciami. Twoja własna bateria i Price Control pozostają bez zmian.",
+          "apply_profile": "Kilka ustawień wynika z umowy: Stop charging below, SOC protection i Cost price. Trzy krótkie kroki pokazują, co się zmieni, zanim cokolwiek zostanie zastosowane. Operation mode, moce maksymalne, licznik i Price Control pozostają bez zmian."
         }
+      },
+      "profile_country": {
+        "title": "Zastosuj profil: kraj",
+        "description": "Kraj wypełnia najczęstszą umowę i typowe ceny. Każdy wybór można jeszcze zmienić w następnym kroku.",
+        "data": {
+          "country": "Kraj"
+        }
+      },
+      "profile_contract": {
+        "title": "Zastosuj profil: umowa",
+        "description": "{country}: {note}. Typowe wartości (stan {as_of}); wpisz własne, jeśli je znasz.",
+        "data": {
+          "import_kind": "Jak płacisz za energię pobraną",
+          "export_kind": "Ile daje energia oddana do sieci",
+          "import_price": "Średnia cena zakupu za kWh",
+          "export_price": "Średnia wartość oddanej energii za kWh",
+          "export_share": "Wartość oddanej energii w % ceny zakupu",
+          "price_sensor": "Czujnik ceny (opcjonalnie)"
+        },
+        "data_description": {
+          "import_price": "Z podatkami. Przy stałej cenie lub strefach staje się Cost price.",
+          "export_price": "Pozostaw puste przy net meteringu lub bez wynagrodzenia.",
+          "export_share": "Pozostaw puste przy net meteringu lub bez wynagrodzenia.",
+          "price_sensor": "Przy strefach: czujnik, który śledzi strefy. Przejęty z Twojego Price Control, jeśli go masz."
+        }
+      },
+      "profile_confirm": {
+        "title": "Zastosuj profil: co się zmieni",
+        "description": "**Zmiany:**\n{overview}\n\n**Porada:** {advice}\n\n{model}\n\nWyślij, aby zastosować; zamknij, aby nic nie zmieniać."
       }
     },
     "error": {

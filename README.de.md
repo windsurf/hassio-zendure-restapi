@@ -111,6 +111,8 @@ Oder von Hand: ab Home Assistant 2026.11 **Einstellungen → Marketplace**, nach
 
 **Dein Zähler:** Ein HomeWizard-P1-Zähler steht unter *Entdeckt* bereit; auf **Hinzufügen** klicken. Andere Zähler: **Integration hinzufügen → Zendure RestAPI → Externer Netzzähler über IP**, YouLess, EcoTracker, Shelly oder Zendure wählen und die IP-Adresse eingeben. Ein Zähler, der schon in Home Assistant ist: mit **Integration hinzufügen → Zendure RestAPI → Externer Netzzähler aus Home Assistant** hinzufügen; danach übernimmt ihn `auto`. Ein Zendure-P1-Zähler wird als eigenes Gerät gefunden und braucht nichts weiter. Vor v1.10.0 hinzugefügt? *Sekunden zwischen Abfragen* unter **Konfigurieren** des Zählers auf `1` stellen, dann folgt die Batterie dem Haus besser.
 
+**4. Das Profil für deinen Vertrag anwenden** Unter **Konfigurieren** der Batterie *Apply profile* ankreuzen: Land wählen, prüfen, wie du Netzbezug bezahlst und was Einspeisung einbringt, und sehen, was sich ändert, bevor es angewendet wird. Es setzt *Stop charging below*, *SOC protection* und, bei einem Festpreis, *Cost price*; sonst nichts. Siehe [The first hour](./docs/first_hour.md) (Englisch).
+
 ---
 
 <a id="betriebsmodi"></a>
@@ -187,6 +189,7 @@ SolarFlow 3000 Mix AC+, ein internes Batteriepack. Methode und Rohdaten in der t
 
 Alles, was auf dieser Seite fehlt, steht in **[README2.md – Technical reference](./README2.md)** (Englisch):
 
+- [The first hour](./docs/first_hour.md) – die Batterie hinzufügen und *Apply profile*: die Einstellungen, die aus Land und Vertrag folgen (Englisch)
 - [FAQ & Troubleshooting](./docs/faq.md) – beginnen Sie bei dem, was Sie sehen: ein Statustext, eine Meldung, eine Zahl (Englisch)
 - [Supported products](./README2.md#supported-products) – Verlässlichkeit pro Modell und worauf sie beruht
 - [Device support](./README2.md#device-support) – was sich zwischen den Modellen unterscheidet und warum Solarmodule am Gerät experimentell sind
@@ -206,8 +209,9 @@ Alles, was auf dieser Seite fehlt, steht in **[README2.md – Technical referenc
 
 **Die 1.10-Reihe** handelt von der **Nutzung**: was Sie sehen, einstellen und verstehen. Sie baut darauf auf, wie die Batterie in der 1.9-Reihe geregelt wird, und lässt das unverändert: Eine Version, die ändert, wie die Batterie geregelt wird, ändert eine Regel und wird vor der Veröffentlichung an aufgezeichneten Tagen nachgespielt. Neu sind ein Dashboard in Tabs, in fester Reihenfolge und mit den Symbolen seiner Entitäten; ein Tagesplan, der die Sonne mitrechnet, und eine Hauslast, die jede Quelle mitrechnet; eine Buchführung für eine Batterie, einen Battery Cluster und einen Virtual Cluster, mit dem Ergebnis pro Tag, Woche und Monat und Plan und Ergebnis nebeneinander auf dem Tab *Price Control*; jedes Pack als eigenes Gerät; und beide Zähler in einem Block auf dem Tab *Device*.
 
-**Neueste Version – v1.10.1:** Wirtschaftlichkeit: was die Batterie bewegt hat und was es wert war. Jede Batterie zeigt, was sie aus dem Netz und aus der Sonne geladen hat, was ins Haus und ins Netz ging und was das wert war.
+**Neueste Version – v1.10.2:** Die erste Stunde: das Profil für Ihren Vertrag anwenden. *Apply profile* unter **Konfigurieren** setzt *Stop charging below*, *SOC protection* und, bei Festpreis oder Zeittarif, *Cost price* nach Land und Vertrag und zeigt, was sich ändert, bevor es angewendet wird.
 
+- **v1.10.1:** Wirtschaftlichkeit: was die Batterie bewegt hat und was es wert war. Jede Batterie zeigt, was sie aus dem Netz und aus der Sonne geladen hat, was ins Haus und ins Netz ging und was das wert war.
 - **v1.10.0:** Nutzung: das Dashboard in Tabs, ein Tagesplan mit Sonne, die ganze Hauslast. Das Batterie-Dashboard in sieben Tabs, *Day plan with solar* als vierte Entscheidung von Price Control und eine Hauslast, die auch Solarleistung von außerhalb der Batterie mitrechnet.
 
 <a id="mehr"></a>

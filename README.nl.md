@@ -111,6 +111,8 @@ Of met de hand: vanaf Home Assistant 2026.11 **Instellingen → Marketplace**, z
 
 **Je meter:** een HomeWizard P1-meter staat klaar onder *Ontdekt*; klik **Toevoegen**. Andere meters: **Integratie toevoegen → Zendure RestAPI → Externe netmeter via IP**, kies YouLess, EcoTracker, Shelly of Zendure en vul het IP-adres in. Een meter die al in Home Assistant zit: voeg hem toe met **Integratie toevoegen → Zendure RestAPI → Externe netmeter uit Home Assistant**; daarna pakt `auto` hem op. Een Zendure P1-meter wordt gevonden als eigen apparaat en vraagt verder niets. Toegevoegd vóór v1.10.0? Zet *Seconden tussen bevragingen* op `1` onder **Configureren** van de meter, dan volgt de batterij het huis beter.
 
+**4. Pas het profiel voor je contract toe** Vink onder **Configureren** van de batterij *Apply profile* aan: kies je land, controleer hoe je afgenomen stroom betaalt en wat teruglevering oplevert, en zie wat er verandert voordat het wordt toegepast. Het zet *Stop charging below*, *SOC protection* en, bij een vaste prijs, *Cost price*; verder niets. Zie [The first hour](./docs/first_hour.md) (Engels).
+
 ---
 
 <a id="werkmodi"></a>
@@ -187,6 +189,7 @@ SolarFlow 3000 Mix AC+, één intern pack. Methode en ruwe cijfers in de technis
 
 Alles wat op deze pagina ontbreekt staat in **[README2.md – Technical reference](./README2.md)** (Engels):
 
+- [The first hour](./docs/first_hour.md) — de batterij toevoegen en *Apply profile*: de instellingen die volgen uit je land en contract (Engels)
 - [FAQ & Troubleshooting](./docs/faq.md) — begin bij wat je ziet: een statustekst, een melding, een getal (Engels)
 - [Supported products](./README2.md#supported-products) — zekerheid per model en waar die op rust
 - [Device support](./README2.md#device-support) — wat er per model verschilt, en waarom zonnepanelen op het apparaat experimenteel zijn
@@ -206,8 +209,9 @@ Alles wat op deze pagina ontbreekt staat in **[README2.md – Technical referenc
 
 **De 1.10-reeks** gaat over **gebruik**: wat je ziet, instelt en begrijpt. Ze bouwt voort op hoe de batterij in de 1.9-reeks wordt geregeld en laat dat zoals het is: een versie die verandert hoe de batterij wordt geregeld, verandert één regel en wordt vóór de release nagespeeld op opgenomen dagen. Nieuw zijn een dashboard in tabbladen, in een vaste volgorde en met de iconen van zijn entiteiten; een dagplan dat de zon meetelt en een huislast die elke bron meetelt; een boekhouding voor een batterij, een battery cluster en een Virtual cluster, met het resultaat per dag, week en maand en plan en resultaat naast elkaar op het tabblad *Price Control*; elk pack als eigen apparaat; en beide meters in één blok op het tabblad *Device*.
 
-**Laatste release – v1.10.1:** Boekhouding: wat de batterij verplaatste en wat dat waard was. Elke batterij laat zien wat ze uit het net en uit de zon laadde, wat naar het huis en naar het net ging, en wat dat waard was.
+**Laatste release – v1.10.2:** Het eerste uur: pas het profiel voor je contract toe. *Apply profile* onder **Configureren** zet *Stop charging below*, *SOC protection* en, bij een vaste prijs of tijd van gebruik, *Cost price* op basis van je land en contract, en laat zien wat er verandert voordat het wordt toegepast.
 
+- **v1.10.1:** Boekhouding: wat de batterij verplaatste en wat dat waard was. Elke batterij laat zien wat ze uit het net en uit de zon laadde, wat naar het huis en naar het net ging, en wat dat waard was.
 - **v1.10.0:** Gebruik: het dashboard in tabbladen, een dagplan met zon, de hele huislast. Het batterijdashboard in zeven tabbladen, *Day plan with solar* als vierde keuze van Price Control, en een huislast die ook zonnestroom van buiten de batterij meetelt.
 
 <a id="meer"></a>

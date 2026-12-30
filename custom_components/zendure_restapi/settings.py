@@ -86,6 +86,10 @@ class ZendureSettings:
             return DEFAULTS[key]
         return value
 
+    def stored(self, key: str) -> Any:
+        """A stored value as it is, without a default: the applied profile (v1.10.2)."""
+        return (getattr(self._entry, "options", None) or {}).get(key)
+
     def default(self, key: str) -> Any:
         """The default of a setting for this entry: a cluster has a few of its own (v1.7.4)."""
         data = getattr(self._entry, "data", None) or {}
@@ -203,6 +207,9 @@ class SettingsView:
 
     def set(self, key: str, value: Any) -> None:
         self.own.set(key, value)
+
+    def stored(self, key: str) -> Any:
+        return self.own.stored(key)
 
     def set_many(self, values: dict[str, Any]) -> None:
         self.own.set_many(values)

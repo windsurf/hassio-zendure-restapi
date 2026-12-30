@@ -32,6 +32,7 @@ Start from what you see: a status text, a notification, a number on the dashboar
 | *Battery benefit* is negative today | ✅ yes, on a day that charges | [The books](#battery-benefit-is-negative-today) |
 | A second home battery behind the same meter | 🔋 one steers at a time | [Two batteries](#a-second-home-battery-behind-the-same-meter) |
 | A notification in Home Assistant | 🔔 | [Notifications](#notifications) |
+| Which country and contract to choose in *Apply profile* | 💶 | [The profile](#which-country-and-contract-do-i-choose) |
 | Price Control does nothing | 💶 | [Its status](#price-control-does-nothing) |
 | No day plan with the Nord Pool integration of Home Assistant | 💶 use the one from HACS | [Its status](#price-control-does-nothing) |
 | *Day plan with solar* plans as *Day plan* | 💶 yes, without a forecast | [The forecast](#day-plan-with-solar-plans-as-day-plan) |
@@ -338,6 +339,18 @@ What you do: to stop the battery, choose `standby` again or another *Operation m
 <a id="price-control"></a>
 
 ## 💶 Price Control
+
+<a id="which-country-and-contract-do-i-choose"></a>
+
+### Which country and contract do I choose?
+
+**Your own contract, not the most common one.** The country only fills in what is usual there; every choice stays open. *Import*: *Dynamic* when the price changes per hour or quarter, *Time of use* when it has fixed periods (day/night, peak/off-peak), *Fixed* for one price. *Export*: *Net metering* when exported energy counts against imported energy, *Spot* when it earns a market price or part of it, *Fixed feed-in* for a set price per kWh, *None* when it earns nothing. Enter the prices from your bill when you have them. Not sure? Pick *Other*: the stop limit then stays at 50 W, the default. See [The first hour](first_hour.md#apply-profile).
+
+<a id="why-did-the-profile-set-stop-charging-below-to-70-w"></a>
+
+### Why did the profile set *Stop charging below* to 70 W?
+
+**Because exported solar earns something.** Charging at low power loses a fixed part in the converter, so below a certain power a stored kWh is worth less than the same kWh exported. That power rises with the export value compared with the import price (r): about 50 W at r 0, 70 W at r 0.2, 80 W at r 0.3, at most 100 W. With *Net metering* storing solar earns nothing, so it stays at 50 W. See [What the profile sets](first_hour.md#what-the-profile-sets).
 
 <a id="price-control-does-nothing"></a>
 

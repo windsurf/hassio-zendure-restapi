@@ -139,13 +139,15 @@
           "solar_power_entity": "Puissance solaire hors batterie (facultatif, pour le tableau de bord)",
           "solar_energy_entity": "Énergie solaire hors batterie (facultatif, pour le tableau de bord)",
           "reset_settings": "Réinitialiser les réglages : les réglages de la régulation à leurs valeurs par défaut",
-          "rebuild_dashboard": "Reconstruire le tableau de bord (vos modifications sont perdues)"
+          "rebuild_dashboard": "Reconstruire le tableau de bord (vos modifications sont perdues)",
+          "apply_profile": "Appliquer un profil : réglages pour votre pays et votre contrat"
         },
         "data_description": {
           "scan_interval": "Batterie : gardez la valeur par défaut de 10. Avec un intervalle plus court, la puissance peut osciller et la batterie ne réagit pas plus vite. Compteur P1 Zendure : utilisez 1, la valeur par défaut depuis v1.10.0.",
           "solar_power_entity": "Une prise connectée sur un micro-onduleur ou un second onduleur. Les séries PV du tableau de bord l'affichent : à la place du PV de la batterie s'il n'est pas utilisé, à côté sinon. La régulation n'en a pas besoin, le compteur réseau voit déjà cette puissance.",
           "solar_energy_entity": "Son compteur kWh, pour les totaux journaliers de l'onglet History.",
-          "reset_settings": "Marges, seuils, temps d'attente, puissances minimales et force de correction reviennent à leurs valeurs par défaut (voir la documentation). Operation mode, puissance de charge et de décharge max., protection SOC, le compteur et Price Control restent tels quels. Dans un cluster, les réglages du groupe s'appliquent."
+          "reset_settings": "Marges, seuils, temps d'attente, puissances minimales et force de correction reviennent à leurs valeurs par défaut (voir la documentation). Operation mode, puissance de charge et de décharge max., protection SOC, le compteur et Price Control restent tels quels. Dans un cluster, les réglages du groupe s'appliquent.",
+          "apply_profile": "Quelques réglages découlent de votre contrat : Stop charging below, SOC protection et Cost price. Trois courtes étapes montrent ce qui change avant toute application. Operation mode, les puissances maximales, le compteur et Price Control ne sont pas modifiés."
         }
       },
       "external": {
@@ -186,7 +188,11 @@
         "description": "Le mode de fonctionnement, les tampons, les seuils et la source du compteur sont des entités du cluster. Les batteries sont ses sous-entrées.",
         "data": {
           "external_meter": "Compteur externe",
-          "rebuild_dashboard": "Reconstruire le tableau de bord (vos modifications sont perdues)"
+          "rebuild_dashboard": "Reconstruire le tableau de bord (vos modifications sont perdues)",
+          "apply_profile": "Appliquer un profil : réglages pour votre pays et votre contrat"
+        },
+        "data_description": {
+          "apply_profile": "Quelques réglages découlent de votre contrat : Stop charging below, SOC protection et Cost price. Trois courtes étapes montrent ce qui change avant toute application. Operation mode, les puissances maximales, le compteur et Price Control ne sont pas modifiés."
         }
       },
       "virtual": {
@@ -195,12 +201,43 @@
         "data": {
           "reset_copies": "Réinitialiser les copies : chaque copie s'arrête et redémarre autour de l'état de charge de votre batterie",
           "reset_settings": "Reset settings: every setting of the Virtual cluster and its copies back to its default",
-          "rebuild_dashboard": "Reconstruire le tableau de bord (vos modifications sont perdues)"
+          "rebuild_dashboard": "Reconstruire le tableau de bord (vos modifications sont perdues)",
+          "apply_profile": "Appliquer un profil : réglages pour votre pays et votre contrat"
         },
         "data_description": {
           "reset_copies": "The copies stop, both limits go to 0, and each starts again at your battery's state of charge plus its SoC offset.",
-          "reset_settings": "Chaque réglage du Virtual cluster et de ses copies revient à sa valeur par défaut (voir la documentation). Les copies continuent de tourner ; cochez aussi Réinitialiser les copies pour les démarrer avec les nouveaux écarts. Votre propre batterie et Price Control ne sont pas modifiés."
+          "reset_settings": "Chaque réglage du Virtual cluster et de ses copies revient à sa valeur par défaut (voir la documentation). Les copies continuent de tourner ; cochez aussi Réinitialiser les copies pour les démarrer avec les nouveaux écarts. Votre propre batterie et Price Control ne sont pas modifiés.",
+          "apply_profile": "Quelques réglages découlent de votre contrat : Stop charging below, SOC protection et Cost price. Trois courtes étapes montrent ce qui change avant toute application. Operation mode, les puissances maximales, le compteur et Price Control ne sont pas modifiés."
         }
+      },
+      "profile_country": {
+        "title": "Appliquer un profil : pays",
+        "description": "Le pays préremplit le contrat le plus courant et des prix typiques. Chaque choix reste modifiable à l'étape suivante.",
+        "data": {
+          "country": "Pays"
+        }
+      },
+      "profile_contract": {
+        "title": "Appliquer un profil : contrat",
+        "description": "{country} : {note}. Valeurs typiques (au {as_of}) ; saisissez les vôtres si vous les connaissez.",
+        "data": {
+          "import_kind": "Comment vous payez l'énergie soutirée",
+          "export_kind": "Ce que rapporte l'énergie injectée",
+          "import_price": "Prix moyen d'achat par kWh",
+          "export_price": "Valeur moyenne d'injection par kWh",
+          "export_share": "Valeur d'injection en % du prix d'achat",
+          "price_sensor": "Capteur de prix (facultatif)"
+        },
+        "data_description": {
+          "import_price": "Taxes comprises. Avec un prix fixe ou par plages, il devient le Cost price.",
+          "export_price": "Laisser vide avec la compensation ou sans rémunération.",
+          "export_share": "Laisser vide avec la compensation ou sans rémunération.",
+          "price_sensor": "Avec des plages horaires : un capteur qui suit les plages. Repris de votre Price Control s'il existe."
+        }
+      },
+      "profile_confirm": {
+        "title": "Appliquer un profil : ce qui change",
+        "description": "**Changements :**\n{overview}\n\n**Conseil :** {advice}\n\n{model}\n\nValider pour appliquer ; fermer pour ne rien changer."
       }
     },
     "error": {

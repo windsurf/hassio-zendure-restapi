@@ -6,7 +6,7 @@ Three short guides for the settings that matter most. They describe what the int
 
 ## Choosing a mode and its settings
 
-Start from your contract and your meter; the rest can stay at its default until you have watched a few days.
+Start from your contract and your meter; the rest can stay at its default until you have watched a few days. Since v1.10.2 *Apply profile* under the battery's **Configure** sets the few settings that follow from the contract and gives this advice for your country; see [The first hour](first_hour.md).
 
 | Your situation | Operation mode | Price Control | Where to read on |
 |---|---|---|---|

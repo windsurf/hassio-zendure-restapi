@@ -4,6 +4,7 @@ The pages that go deeper than the README. The technical reference is [README2.md
 
 | Page | What it covers |
 |---|---|
+| [The first hour](first_hour.md) | Adding the battery and *Apply profile*: the settings that follow from your country and contract, what they leave alone, the first day |
 | [FAQ & Troubleshooting](faq.md) | Starts from what you see: a status text, a notification, a number. Whether it is normal, what to do and why |
 | [Price control](price_control.md) | The day plan on dynamic prices, price bands or a fixed tariff; modes per band, the tariff, price sources, net metering, clusters, replays |
 | [How the controller works](controller.md) | The two loops, buffers and thresholds, Keep converter ready and the turn rule, stopping and starting, the safeguards, what was looked at and left out |

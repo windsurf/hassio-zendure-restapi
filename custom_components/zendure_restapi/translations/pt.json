@@ -139,13 +139,15 @@
           "solar_power_entity": "Potência solar externa à bateria (opcional, para o painel)",
           "solar_energy_entity": "Energia solar externa à bateria (opcional, para o painel)",
           "reset_settings": "Repor definições: as definições de controlo para os valores predefinidos",
-          "rebuild_dashboard": "Reconstruir painel (as suas alterações perdem-se)"
+          "rebuild_dashboard": "Reconstruir painel (as suas alterações perdem-se)",
+          "apply_profile": "Aplicar perfil: definições para o seu país e contrato"
         },
         "data_description": {
           "scan_interval": "Bateria: mantenha o valor predefinido de 10. Com um intervalo mais curto a potência pode oscilar e a bateria não responde mais depressa. Contador P1 Zendure: use 1, o valor predefinido desde v1.10.0.",
           "solar_power_entity": "Uma tomada inteligente num microinversor ou um segundo inversor. As séries PV do painel mostram-no: em vez do PV da própria bateria se não estiver em uso, ao lado caso contrário. O controlo não precisa dele, o contador de rede já vê esta potência.",
           "solar_energy_entity": "O seu contador de kWh, para os totais diários do separador History.",
-          "reset_settings": "Margens, limiares, tempos de espera, potências mínimas e intensidade de correção voltam aos valores predefinidos (ver a documentação). Operation mode, potência de carga e descarga máx., proteção de SOC, o contador e o Price Control ficam como estão. Num cluster aplicam-se as definições do grupo."
+          "reset_settings": "Margens, limiares, tempos de espera, potências mínimas e intensidade de correção voltam aos valores predefinidos (ver a documentação). Operation mode, potência de carga e descarga máx., proteção de SOC, o contador e o Price Control ficam como estão. Num cluster aplicam-se as definições do grupo.",
+          "apply_profile": "Algumas definições decorrem do contrato: Stop charging below, SOC protection e Cost price. Três passos curtos mostram o que muda antes de aplicar. Operation mode, as potências máximas, o contador e Price Control não são alterados."
         }
       },
       "external": {
@@ -186,7 +188,11 @@
         "description": "O modo de funcionamento, os buffers, os limiares e a fonte do contador são entidades do cluster. As baterias são as suas subentradas.",
         "data": {
           "external_meter": "Contador externo",
-          "rebuild_dashboard": "Reconstruir painel (as suas alterações perdem-se)"
+          "rebuild_dashboard": "Reconstruir painel (as suas alterações perdem-se)",
+          "apply_profile": "Aplicar perfil: definições para o seu país e contrato"
+        },
+        "data_description": {
+          "apply_profile": "Algumas definições decorrem do contrato: Stop charging below, SOC protection e Cost price. Três passos curtos mostram o que muda antes de aplicar. Operation mode, as potências máximas, o contador e Price Control não são alterados."
         }
       },
       "virtual": {
@@ -195,12 +201,43 @@
         "data": {
           "reset_copies": "Repor cópias: cada cópia para e arranca de novo em torno do estado de carga da sua bateria",
           "reset_settings": "Reset settings: every setting of the Virtual cluster and its copies back to its default",
-          "rebuild_dashboard": "Reconstruir painel (as suas alterações perdem-se)"
+          "rebuild_dashboard": "Reconstruir painel (as suas alterações perdem-se)",
+          "apply_profile": "Aplicar perfil: definições para o seu país e contrato"
         },
         "data_description": {
           "reset_copies": "The copies stop, both limits go to 0, and each starts again at your battery's state of charge plus its SoC offset.",
-          "reset_settings": "Cada definição do Virtual cluster e das suas cópias volta ao valor predefinido (ver a documentação). As cópias continuam a funcionar; marque também Repor cópias para as arrancar com os novos desvios. A sua própria bateria e o Price Control não são alterados."
+          "reset_settings": "Cada definição do Virtual cluster e das suas cópias volta ao valor predefinido (ver a documentação). As cópias continuam a funcionar; marque também Repor cópias para as arrancar com os novos desvios. A sua própria bateria e o Price Control não são alterados.",
+          "apply_profile": "Algumas definições decorrem do contrato: Stop charging below, SOC protection e Cost price. Três passos curtos mostram o que muda antes de aplicar. Operation mode, as potências máximas, o contador e Price Control não são alterados."
         }
+      },
+      "profile_country": {
+        "title": "Aplicar perfil: país",
+        "description": "O país preenche o contrato mais comum e preços típicos. Cada escolha pode ainda ser alterada no passo seguinte.",
+        "data": {
+          "country": "País"
+        }
+      },
+      "profile_contract": {
+        "title": "Aplicar perfil: contrato",
+        "description": "{country}: {note}. Valores típicos (em {as_of}); introduza os seus se os souber.",
+        "data": {
+          "import_kind": "Como paga a energia consumida da rede",
+          "export_kind": "Quanto rende a energia injetada",
+          "import_price": "Preço médio de compra por kWh",
+          "export_price": "Valor médio de injeção por kWh",
+          "export_share": "Valor de injeção em % do preço de compra",
+          "price_sensor": "Sensor de preço (opcional)"
+        },
+        "data_description": {
+          "import_price": "Com impostos. Com preço fixo ou por períodos torna-se o Cost price.",
+          "export_price": "Deixe vazio com compensação total ou sem remuneração.",
+          "export_share": "Deixe vazio com compensação total ou sem remuneração.",
+          "price_sensor": "Com períodos: um sensor que segue os períodos. Preenchido a partir do seu Price Control, se existir."
+        }
+      },
+      "profile_confirm": {
+        "title": "Aplicar perfil: o que muda",
+        "description": "**Alterações:**\n{overview}\n\n**Conselho:** {advice}\n\n{model}\n\nSubmeter para aplicar; fechar para não alterar nada."
       }
     },
     "error": {

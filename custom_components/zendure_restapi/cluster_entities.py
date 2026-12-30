@@ -51,6 +51,7 @@ from .const import (
     OPT_SOFT_START_AFTER,
     OPT_REDISTRIBUTE,
     OPT_SOC_BALANCE,
+    OPT_PROFILE,
     OPT_SOC_PROTECTION,
     OPT_START_CHARGE_AT,
     OPT_START_DISCHARGE_AT,
@@ -450,6 +451,7 @@ class ClusterEntity(TranslatedName):
     def __init__(self, entry: ConfigEntry, cluster: ClusterCoordinator, description: Any) -> None:
         self.entity_description = description
         self._cluster = cluster
+        self._entry = entry
         self._attr_unique_id = f"{entry.entry_id}_{description.key}"
         self._set_name(description)
         self._attr_device_info = DeviceInfo(
@@ -560,6 +562,8 @@ class ClusterStatus(ClusterEntity, SensorEntity):
         return {
             **self._cluster.attributes, **peak_totals(self._cluster), **usage_totals(self._cluster),
             "integration_version": INTEGRATION_VERSION,
+            # The profile applied under Configure (v1.10.2), or None.
+            "profile": (getattr(self._entry, "options", None) or {}).get(OPT_PROFILE),
         }
 
 

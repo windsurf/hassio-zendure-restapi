@@ -139,13 +139,15 @@
           "solar_power_entity": "Solkraft utanför batteriet (valfritt, för instrumentpanelen)",
           "solar_energy_entity": "Solenergi utanför batteriet (valfritt, för instrumentpanelen)",
           "reset_settings": "Återställ inställningar: regleringsinställningarna till standardvärdena",
-          "rebuild_dashboard": "Bygg om instrumentpanelen (dina egna ändringar går förlorade)"
+          "rebuild_dashboard": "Bygg om instrumentpanelen (dina egna ändringar går förlorade)",
+          "apply_profile": "Tillämpa profil: inställningar för ditt land och avtal"
         },
         "data_description": {
           "scan_interval": "Batteri: behåll standardvärdet 10. Med ett kortare intervall kan effekten börja svänga, och batteriet reagerar inte snabbare. Zendure P1-mätare: använd 1, standardvärdet sedan v1.10.0.",
           "solar_power_entity": "En smart kontakt på en mikroväxelriktare eller en andra växelriktare. Instrumentpanelens PV-serier visar den: i stället för batteriets egen PV när den inte används, annars bredvid. Styrningen behöver den inte, nätmätaren ser redan denna effekt.",
           "solar_energy_entity": "Dess kWh-räknare, för dagstotalerna på fliken History.",
-          "reset_settings": "Buffertar, trösklar, väntetider, minimieffekter och korrigeringsstyrka tillbaka till sina standardvärden (se dokumentationen). Operation mode, max laddeffekt och urladdningseffekt, SOC-skydd, mätaren och Price Control förblir som de är. I ett kluster gäller gruppens inställningar."
+          "reset_settings": "Buffertar, trösklar, väntetider, minimieffekter och korrigeringsstyrka tillbaka till sina standardvärden (se dokumentationen). Operation mode, max laddeffekt och urladdningseffekt, SOC-skydd, mätaren och Price Control förblir som de är. I ett kluster gäller gruppens inställningar.",
+          "apply_profile": "Några inställningar följer av ditt avtal: Stop charging below, SOC protection och Cost price. Tre korta steg visar vad som ändras innan något tillämpas. Operation mode, maxeffekterna, mätaren och Price Control lämnas orörda."
         }
       },
       "external": {
@@ -186,7 +188,11 @@
         "description": "Driftläge, buffertar, trösklar och mätarkälla är entiteter hos klustret. Batterierna är dess underposter.",
         "data": {
           "external_meter": "Extern mätare",
-          "rebuild_dashboard": "Bygg om instrumentpanelen (dina egna ändringar går förlorade)"
+          "rebuild_dashboard": "Bygg om instrumentpanelen (dina egna ändringar går förlorade)",
+          "apply_profile": "Tillämpa profil: inställningar för ditt land och avtal"
+        },
+        "data_description": {
+          "apply_profile": "Några inställningar följer av ditt avtal: Stop charging below, SOC protection och Cost price. Tre korta steg visar vad som ändras innan något tillämpas. Operation mode, maxeffekterna, mätaren och Price Control lämnas orörda."
         }
       },
       "virtual": {
@@ -195,12 +201,43 @@
         "data": {
           "reset_copies": "Återställ kopior: varje kopia stoppas och startas igen runt ditt batteris laddningsnivå",
           "reset_settings": "Reset settings: every setting of the Virtual cluster and its copies back to its default",
-          "rebuild_dashboard": "Bygg om instrumentpanelen (dina egna ändringar går förlorade)"
+          "rebuild_dashboard": "Bygg om instrumentpanelen (dina egna ändringar går förlorade)",
+          "apply_profile": "Tillämpa profil: inställningar för ditt land och avtal"
         },
         "data_description": {
           "reset_copies": "The copies stop, both limits go to 0, and each starts again at your battery's state of charge plus its SoC offset.",
-          "reset_settings": "Varje inställning för Virtual cluster och dess kopior tillbaka till sitt standardvärde (se dokumentationen). Kopiorna fortsätter att gå; kryssa även i Återställ kopior för att starta dem med de nya förskjutningarna. Ditt eget batteri och Price Control påverkas inte."
+          "reset_settings": "Varje inställning för Virtual cluster och dess kopior tillbaka till sitt standardvärde (se dokumentationen). Kopiorna fortsätter att gå; kryssa även i Återställ kopior för att starta dem med de nya förskjutningarna. Ditt eget batteri och Price Control påverkas inte.",
+          "apply_profile": "Några inställningar följer av ditt avtal: Stop charging below, SOC protection och Cost price. Tre korta steg visar vad som ändras innan något tillämpas. Operation mode, maxeffekterna, mätaren och Price Control lämnas orörda."
         }
+      },
+      "profile_country": {
+        "title": "Tillämpa profil: land",
+        "description": "Landet fyller i det vanligaste avtalet och typiska priser. Varje val kan fortfarande ändras i nästa steg.",
+        "data": {
+          "country": "Land"
+        }
+      },
+      "profile_contract": {
+        "title": "Tillämpa profil: avtal",
+        "description": "{country}: {note}. Typiska värden (per {as_of}); ange dina egna om du vet dem.",
+        "data": {
+          "import_kind": "Hur du betalar för köpt el",
+          "export_kind": "Vad såld el ger",
+          "import_price": "Genomsnittligt inköpspris per kWh",
+          "export_price": "Genomsnittligt försäljningsvärde per kWh",
+          "export_share": "Försäljningsvärde i % av inköpspriset",
+          "price_sensor": "Prissensor (valfri)"
+        },
+        "data_description": {
+          "import_price": "Inklusive skatter. Med fast pris eller tidsperioder blir det Cost price.",
+          "export_price": "Lämna tomt vid nettodebitering eller utan ersättning.",
+          "export_share": "Lämna tomt vid nettodebitering eller utan ersättning.",
+          "price_sensor": "Med tidsperioder: en sensor som följer perioderna. Hämtas från din Price Control om du har en."
+        }
+      },
+      "profile_confirm": {
+        "title": "Tillämpa profil: vad som ändras",
+        "description": "**Ändringar:**\n{overview}\n\n**Råd:** {advice}\n\n{model}\n\nSkicka för att tillämpa; stäng för att inte ändra något."
       }
     },
     "error": {
