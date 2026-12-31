@@ -78,6 +78,29 @@ def test_the_energy_dashboard_solar_power_leaves_out_our_own(monkeypatch):
     assert asyncio.run(SF.async_energy_solar_power(SimpleNamespace())) == ["sensor.inverter_power"]
 
 
+def test_the_energy_dashboard_of_2027_1(monkeypatch):
+    """From Home Assistant 2027.1 the sources are in `sources`, solar as electricity production."""
+    from homeassistant.components.energy import data as energy_data
+    from homeassistant.helpers import entity_registry as er
+
+    prefs = {"sources": [
+        {"resource": "electricity", "type": "production", "stat_energy_from": "sensor.x",
+         "stat_rate": "sensor.inverter_power", "config_entry_solar_forecast": ["forecast"]},
+        {"resource": "electricity", "type": "meter", "stat_energy_from": "sensor.grid_in",
+         "stat_rate": "sensor.grid"},
+        {"resource": "electricity", "type": "storage", "stat_energy_from": "sensor.out",
+         "stat_rate": "sensor.battery"},
+    ], "devices": [], "fixed_costs": []}
+
+    async def manager(_hass):
+        return SimpleNamespace(data=prefs)
+
+    monkeypatch.setattr(energy_data, "async_get_manager", manager)
+    monkeypatch.setattr(er, "async_get", lambda _hass: SimpleNamespace(async_get=lambda e: None))
+    assert asyncio.run(SF.async_energy_solar_power(SimpleNamespace())) == ["sensor.inverter_power"]
+    assert asyncio.run(SF.async_energy_entries(SimpleNamespace())) == (["forecast"], "sensor.x")
+
+
 def test_any_error_finds_no_solar(monkeypatch):
     from homeassistant.components.energy import data as energy_data
 
