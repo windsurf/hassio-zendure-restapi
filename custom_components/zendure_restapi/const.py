@@ -1,7 +1,7 @@
 """Constants for the Zendure RestAPI integration."""
 
 DOMAIN = "zendure_restapi"
-INTEGRATION_VERSION = "1.10.2"
+INTEGRATION_VERSION = "1.10.3"
 MANUFACTURER = "Zendure"
 
 # ── Config entry keys ────────────────────────────────────────────────────
@@ -293,6 +293,8 @@ OPT_RESET_SETTINGS = "reset_settings"
 # Apply profile (v1.10.2): a tick under Configure, not stored; the profile
 # applied is kept under OPT_PROFILE in the options, for the status attribute.
 OPT_APPLY_PROFILE = "apply_profile"
+# Reset economics under Configure (v1.10.3; a button until then).
+OPT_RESET_ECONOMICS = "reset_economics"
 OPT_PROFILE = "profile"
 # Solar from outside the device, for the dashboard only (v1.6.6): a smart plug
 # on a micro inverter, a second inverter. Control needs none of it, the grid
@@ -375,6 +377,9 @@ SIGNAL_PRICE_CHANGED = f"{DOMAIN}_price_changed_{{}}"
 RETIRED_BATTERY_ENTITIES: tuple[tuple[str, str], ...] = (
     ("sensor", "grid_power_in_control"),
     ("switch", "soc_protection"),
+    # Reset economics was a button until v1.10.3; now under Configure, where a
+    # step that cannot be undone is not one press away.
+    ("button", "reset_economics"),
 )
 # "Telegram age" of an external meter wrote a row with every telegram, a figure
 # the timestamp of each power reading already holds (v1.6.7). Still in the
@@ -383,6 +388,15 @@ RETIRED_EXTERNAL_ENTITIES: tuple[tuple[str, str], ...] = (("sensor", "telegram_a
 RETIRED_PRICE_ENTITIES: tuple[tuple[str, str], ...] = (
     ("select", "net_metering_mode"),    # v1.6.0; replaced by In-between mode in v1.6.1
 )
+# The buttons of a battery cluster and a Virtual cluster until v1.10.3: Reset,
+# Rebuild dashboard and Reset economics are under Configure now.
+RETIRED_GROUP_BUTTONS: tuple[tuple[str, str], ...] = (
+    ("button", "reset"),
+    ("button", "rebuild_dashboard"),
+    ("button", "reset_economics"),
+)
+# What a Price Control of a cluster no longer has (nothing at present).
+RETIRED_GROUP_PRICE_ENTITIES: tuple[tuple[str, str], ...] = ()
 
 # ── Battery cluster (v1.7.0) ─────────────────────────────────────────
 # Up to six batteries, on any phase, holding the grid of the whole
@@ -447,6 +461,9 @@ COORDINATED_KEYS = frozenset({
     # v1.9.9: Keep converter ready, as Raise after, from the cluster.
     "keep_ready",
     "meter_source", "external_meter",
+    # v1.10.3: what the control cost and the books count with, from the
+    # cluster while a battery takes part: one price for the group's books.
+    "relay_cost", "cost_price",
 })
 
 # ── Virtual cluster (v1.7.1) ───────────────────────────────────────────────
@@ -924,6 +941,14 @@ TRACE_DIR = DOMAIN              # under the Home Assistant config directory
 # that is one file operation every half minute; the cost of a crash is the
 # unflushed remainder, which is a measurement and not a decision.
 TRACE_FLUSH_ROWS = 30
+
+# The last minutes are kept in memory whether or not a recording runs, and go
+# into the diagnostics download (v1.10.3): a question about what the battery
+# did a moment ago needs no recording switched on beforehand. One CSV line per
+# row, some 150 bytes: about 135 kB at one sample a second. The row cap guards
+# against a meter that samples faster than expected.
+TRACE_RING_S = 900
+TRACE_RING_MAX_ROWS = 1800
 
 # Roll over to a new file here. A day at one sample a second is 86400 rows.
 # Roughly an hour at a one-second meter, some 150 kB, which keeps a file small

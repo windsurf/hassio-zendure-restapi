@@ -140,14 +140,16 @@
           "solar_energy_entity": "Energia solarna spoza magazynu (opcjonalnie, dla pulpitu)",
           "reset_settings": "Przywróć ustawienia: ustawienia regulacji do wartości domyślnych",
           "rebuild_dashboard": "Odbuduj pulpit (twoje zmiany zostaną utracone)",
-          "apply_profile": "Zastosuj profil: ustawienia dla kraju i umowy"
+          "apply_profile": "Zastosuj profil: ustawienia dla kraju i umowy",
+          "reset_economics": "Resetuj ekonomię: księgi zaczynają od nowa (nie można cofnąć)"
         },
         "data_description": {
           "scan_interval": "Bateria: pozostaw wartość domyślną 10. Przy krótszym odstępie moc może zacząć się wahać, a bateria nie reaguje szybciej. Licznik P1 Zendure: użyj 1, wartości domyślnej od v1.10.0.",
           "solar_power_entity": "Inteligentne gniazdko przy mikrofalowniku lub drugi falownik. Serie PV pulpitu pokazują je: zamiast własnego PV magazynu, gdy nie jest używane, w przeciwnym razie obok. Sterowanie go nie potrzebuje, licznik sieciowy już widzi tę moc.",
           "solar_energy_entity": "Jego licznik kWh, dla sum dziennych na karcie History.",
           "reset_settings": "Bufory, progi, czasy oczekiwania, moce minimalne i siła korekty wracają do wartości domyślnych (zob. dokumentację). Operation mode, maks. moc ładowania i rozładowania, ochrona SOC, licznik i Price Control pozostają bez zmian. W klastrze obowiązują ustawienia grupy.",
-          "apply_profile": "Kilka ustawień wynika z umowy: Stop charging below, SOC protection i Cost price. Trzy krótkie kroki pokazują, co się zmieni, zanim cokolwiek zostanie zastosowane. Operation mode, moce maksymalne, licznik i Price Control pozostają bez zmian."
+          "apply_profile": "Kilka ustawień wynika z umowy: Stop charging below, SOC protection i Cost price. Trzy krótkie kroki pokazują, co się zmieni, zanim cokolwiek zostanie zastosowane. Operation mode, moce maksymalne, licznik i Price Control pozostają bez zmian.",
+          "reset_economics": "Księgi, Realized margin i Control cost zaczynają od nowa; ich historia i statystyki długoterminowe są usuwane, także dla Expected margin. Tego nie można cofnąć."
         }
       },
       "external": {
@@ -202,12 +204,14 @@
           "reset_copies": "Resetuj kopie: każda kopia zatrzymuje się i startuje ponownie wokół stanu naładowania twojej baterii",
           "reset_settings": "Reset settings: every setting of the Virtual cluster and its copies back to its default",
           "rebuild_dashboard": "Odbuduj pulpit (twoje zmiany zostaną utracone)",
-          "apply_profile": "Zastosuj profil: ustawienia dla kraju i umowy"
+          "apply_profile": "Zastosuj profil: ustawienia dla kraju i umowy",
+          "reset_economics": "Resetuj ekonomię: księgi zaczynają od nowa (nie można cofnąć)"
         },
         "data_description": {
           "reset_copies": "The copies stop, both limits go to 0, and each starts again at your battery's state of charge plus its SoC offset.",
           "reset_settings": "Każde ustawienie Virtual cluster i jego kopii wraca do wartości domyślnej (zob. dokumentację). Kopie działają dalej; zaznacz też Resetuj kopie, aby uruchomić je z nowymi przesunięciami. Twoja własna bateria i Price Control pozostają bez zmian.",
-          "apply_profile": "Kilka ustawień wynika z umowy: Stop charging below, SOC protection i Cost price. Trzy krótkie kroki pokazują, co się zmieni, zanim cokolwiek zostanie zastosowane. Operation mode, moce maksymalne, licznik i Price Control pozostają bez zmian."
+          "apply_profile": "Kilka ustawień wynika z umowy: Stop charging below, SOC protection i Cost price. Trzy krótkie kroki pokazują, co się zmieni, zanim cokolwiek zostanie zastosowane. Operation mode, moce maksymalne, licznik i Price Control pozostają bez zmian.",
+          "reset_economics": "Księgi Virtual cluster, jego Realized margin i Control cost zaczynają od nowa; ich historia i statystyki długoterminowe są usuwane, także dla Expected margin. Tego nie można cofnąć. Twoja własna bateria pozostaje nietknięta."
         }
       },
       "profile_country": {
@@ -777,7 +781,7 @@
         "name": "Discharge limit"
       },
       "cluster_status": {
-        "name": "Status",
+        "name": "Stan regulatora",
         "state": {
           "standby": "Czuwanie",
           "idle": "Bezczynny",
@@ -835,11 +839,8 @@
       "grid_while_empty": {
         "name": "Sieć przy pustej baterii"
       },
-      "battery_benefit": {
-        "name": "Zysk z baterii"
-      },
       "battery_benefit_total": {
-        "name": "Zysk z baterii od początku"
+        "name": "Zysk z baterii"
       },
       "grid_charging_cost": {
         "name": "Koszt ładowania z sieci"
@@ -877,11 +878,8 @@
       "group_battery_to_grid": {
         "name": "Bateria do sieci"
       },
-      "group_battery_benefit": {
-        "name": "Zysk z baterii"
-      },
       "group_battery_benefit_total": {
-        "name": "Zysk z baterii od początku"
+        "name": "Zysk z baterii"
       },
       "group_economic_efficiency": {
         "name": "Efektywność ekonomiczna"
@@ -1110,17 +1108,6 @@
       },
       "take_part": {
         "name": "Uczestniczy"
-      }
-    },
-    "button": {
-      "reset": {
-        "name": "Reset"
-      },
-      "rebuild_dashboard": {
-        "name": "Odbuduj pulpit"
-      },
-      "reset_economics": {
-        "name": "Resetuj ekonomię"
       }
     }
   },

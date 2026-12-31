@@ -180,10 +180,8 @@ class ClusterCoordinator:
         it decided; the status of each battery is its own controller's, so a
         primary that stops or waits shows here as well.
         """
-        if not self.trace.wanted:
-            if self.trace.active:
-                await self.trace.async_close()
-            return
+        # Every decision, recording or not: the trace keeps the last minutes in
+        # memory for the diagnostics (v1.10.3).
         try:
             await self.trace.async_sample(self.trace_row())
         except Exception:  # noqa: BLE001 - a recorder must not stop the cluster

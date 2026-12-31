@@ -49,6 +49,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
 from homeassistant.util import slugify
 
+from . import books_cards as BC
 from .const import (
     CONF_BATTERY_ENTRY, CONF_DEVICE_TYPE, DEVICE_TYPE_CLUSTER, DEVICE_TYPE_PRICE, DEVICE_TYPE_VIRTUAL, DOMAIN,
     SUBENTRY_BATTERY,
@@ -618,6 +619,9 @@ def cluster_view(
             _markdown(status_text(group, virtual)) if group.get("status") else None,
             _tile(group.get("mode"),
                   features=[{"type": "select-options"}], grid_options={"columns": 12, "rows": 2}),
+            # v1.10.3: the status and Trace recording next to the mode, as on a battery.
+            _tile(group.get("status")),
+            _tile(group.get("trace"), vertical=False),
             # v1.9.9: what the control of the group costs today; on the
             # Economics tab since v1.10.1.
             # Reset and Rebuild dashboard are under Configure since v1.7.3: a
@@ -665,29 +669,32 @@ def battery_and_grid(group: dict[str, Any], grid: str | None, virtual: bool) -> 
     return _section("Battery and grid", "mdi:home-battery", tiles)
 
 
-def _result_chart(entity_id: str, period: str, days: int, title: str) -> dict[str, Any]:
-    """The battery benefit per day, week or month, from its running total (v1.10.1)."""
-    return {"type": "statistics-graph", "title": title,
-            "entities": [{"entity": entity_id, "name": "Battery benefit"}],
-            "chart_type": "bar", "stat_types": ["change"], "period": period, "days_to_show": days,
-            "hide_legend": True, "grid_options": {"columns": "full"}}
-
-
 def economics_view(group: dict[str, Any]) -> dict[str, Any] | None:
-    """The Economics tab of a cluster (v1.10.1), as on a battery: the control cost
-    of the group, its books (a battery cluster adds up its batteries, a Virtual
-    cluster keeps its own) and the result per day, week and month."""
-    total = group.get("battery_benefit_total")
+    """The Economics tab of a cluster, as on a battery: the control cost of the
+    group and its books as three tables (v1.10.3; tiles and bar charts until
+    v1.10.2). A battery cluster adds up its batteries, a Virtual cluster keeps
+    its own books. Every cell carries its unit (v1.10.3)."""
+    benefit = group.get("battery_benefit")
+    flows = {key: group.get(key) for key, _ in BC.FLOW_NAMES}
+    stored, efficiency = group.get("stored_energy_cost"), group.get("economic_efficiency")
     sections = [x for x in (
-        _section("Control and prices", "mdi:cash-clock", [_tile(group.get("control_cost"))]),
-        _section("Economics", "mdi:cash-multiple", [_tile(group.get(k)) for k in (
-            "battery_benefit", "battery_benefit_total", "economic_efficiency", "stored_energy_cost",
-            "grid_to_battery", "pv_to_battery", "battery_to_home", "battery_to_grid")]),
-        _section("Result", "mdi:chart-bar", [
-            _result_chart(total, "day", 30, "Per day"),
-            _result_chart(total, "week", 91, "Per week"),
-            _result_chart(total, "month", 365, "Per month"),
-        ] if total else []),
+        # v1.10.3: Relay cost and Cost price of the group, then its control
+        # cost over the full width with a week's trend, as on a battery.
+        _section("Control and prices", "mdi:cash-clock", [
+            _control(group.get("relay_cost")), _control(group.get("cost_price")),
+            _tile(group.get("control_cost"), features=[{"type": "trend-graph", "hours_to_show": 168}],
+                  grid_options={"columns": 12, "rows": 2})]),
+        _section(BC.RESULT_HEADING, "mdi:cash-plus",
+                 [BC.markdown(BC.result_table(benefit))] if benefit else []),
+        _section(BC.FLOWS_HEADING, "mdi:swap-vertical",
+                 [BC.markdown(BC.energy_table(flows, stored))] if any(flows.values()) else []),
+        _section("Per kWh", "mdi:cash-multiple",
+                 [BC.markdown(BC.per_kwh_table(stored, None, efficiency))] if stored or efficiency else []),
+        # v1.10.3: the trends under the tables, as on Profiling; the margins
+        # of the cluster's own Price Control first.
+        *(_section(heading, icon, [_tile(c["entity"], features=c["features"], grid_options=c["grid_options"])
+                                   for c in cards])
+          for heading, icon, cards in BC.trend_groups(group)),
     ) if x]
     if not sections:
         return None
@@ -750,6 +757,9 @@ COORDINATED_ENTITIES = {
     "keep_ready": "switch.{battery}keep_converter_ready",
     "meter_source": "select.{battery}meter_source",
     "external_meter": "select.{battery}external_meter",
+    # v1.10.3: on the cluster's Economics tab.
+    "relay_cost": "number.{battery}relay_cost",
+    "cost_price": "number.{battery}cost_price",
 }
 
 
@@ -790,7 +800,7 @@ def battery_view(template: dict[str, Any], args: dict[str, Any], title: str, pat
 # the first page of the battery dashboard and its measurements from Profiling,
 # in one section per battery. The house load profile stays on the battery's
 # own dashboard: a battery in a cluster measures only its own part of it.
-MEMBER_SECTIONS = (("zendure-restapi", "Energy"), ("economics", "Economics"), ("profiling", "Measured efficiency"),
+MEMBER_SECTIONS = (("zendure-restapi", "Energy"), ("economics", "Result"), ("profiling", "Measured efficiency"),
                    ("profiling", "Battery health"), ("profiling", "Control quality"))
 # The tabs of the battery dashboard that make a member's tab (v1.10.0).
 MEMBER_TABS = ("zendure-restapi", "settings", "device")
@@ -806,7 +816,9 @@ def member_section(template: dict[str, Any], args: dict[str, Any], name: str,
     for path, heading in MEMBER_SECTIONS:
         for section in (views.get(path) or {}).get("sections", []):
             found = section.get("cards", [])
-            if any(c.get("type") == "heading" and c.get("heading") == heading for c in found):
+            # A heading may carry its unit: "Result (EUR)" (v1.10.3).
+            if any(c.get("type") == "heading" and str(c.get("heading", "")).split(" (")[0] == heading
+                   for c in found):
                 cards.extend(c for c in found if c.get("type") != "heading")
     return _section(name, MEMBER_ICON, cards)
 
@@ -846,6 +858,11 @@ def price_view(template: dict[str, Any], price: str, group: dict[str, Any], know
         for index, card in enumerate(cards):
             if card.get("type") == "heading" and card.get("heading") == "Price Control" and group.get("mode"):
                 card["badges"] = [*card.get("badges", []), {"type": "entity", "entity": group["mode"]}]
+            if (card.get("type") == "heading" and card.get("heading") == "Plan and result"
+                    and group.get("battery_benefit")):
+                # The cluster's result next to the plan and its realized
+                # margin (v1.10.3), as on a battery.
+                cards.append(_tile(group["battery_benefit"]))
             if card.get("type") == APEX:
                 chart = day_chart(group, grid, None, None, count, plan if plan in known else None)
                 if virtual and chart["series"] and chart["series"][0]["entity"] == grid:
@@ -928,8 +945,6 @@ def cluster_config(hass: HomeAssistant, entry: ConfigEntry, template: dict[str, 
         "virtual_grid": _entity(registry, "sensor", f"{eid}_virtual_p1_power"),
         "house_load": _entity(registry, "sensor", f"{eid}_virtual_p1_house_load"),
         "real_grid": _entity(registry, "sensor", f"{eid}_virtual_p1_real_grid"),
-        "reset": _entity(registry, "button", f"{eid}_reset"),
-        "rebuild": _entity(registry, "button", f"{eid}_rebuild_dashboard"),
         # v1.7.3: the meter the group steers on; a battery cluster only.
         "meter_source": _entity(registry, "select", f"{eid}_meter_source"),
         # v1.7.5: Trace recording of the cluster.
@@ -939,9 +954,12 @@ def cluster_config(hass: HomeAssistant, entry: ConfigEntry, template: dict[str, 
         # v1.10.1: the group as one battery, and the virtual P1's energy.
         **{key: _entity(registry, "sensor", f"{eid}_group_{key}") for key in (
             "energy_charged", "energy_discharged", "remaining_discharge_time", "remaining_charge_time",
-            "battery_benefit", "battery_benefit_total", "economic_efficiency", "stored_energy_cost",
+            "economic_efficiency", "stored_energy_cost",
             "grid_to_battery", "pv_to_battery", "battery_to_home", "battery_to_grid",
         )},
+        # v1.10.3: Battery benefit is the running total (key ..._total); the
+        # sensor of today's benefit is gone.
+        "battery_benefit": _entity(registry, "sensor", f"{eid}_group_battery_benefit_total"),
         "virtual_energy_imported": _entity(registry, "sensor", f"{eid}_virtual_p1_energy_imported"),
         "virtual_energy_exported": _entity(registry, "sensor", f"{eid}_virtual_p1_energy_exported"),
         # v1.9.9: the floor on the primary, and the control cost of the group.
@@ -953,7 +971,9 @@ def cluster_config(hass: HomeAssistant, entry: ConfigEntry, template: dict[str, 
                 "max_share_clone_1", "max_share_clone_2", "max_share_clone_3", "charge_buffer", "discharge_buffer",
                 "start_charge_at", "start_discharge_at", "stop_charge_below", "stop_discharge_below",
                 "stop_after", "start_after", "raise_after", "soft_start_after", "soft_start_above",
-                "concentrate_below", "soc_balance", "redistribute_every"):
+                "concentrate_below", "soc_balance", "redistribute_every",
+                # v1.10.3: what the control cost and the books count with.
+                "relay_cost", "cost_price"):
         group[key] = _entity(registry, "number", f"{eid}_{key}")
 
     views: list[dict[str, Any]] = []
@@ -1041,6 +1061,10 @@ def cluster_config(hass: HomeAssistant, entry: ConfigEntry, template: dict[str, 
     group_plan = f"sensor.{price}plan" if price and f"sensor.{price}plan" in known else None
     if price and f"sensor.{price}status" in known:
         group["price_status"] = f"sensor.{price}status"
+    # v1.10.3: the margins of its Price Control, for the trends on Economics.
+    for key in ("expected_margin", "realized_margin"):
+        if price and f"sensor.{price}{key}" in known:
+            group[key] = f"sensor.{price}{key}"
     if group_plan and f"sensor.{price}solar_forecast" in known:
         group["solar_forecast"] = f"sensor.{price}solar_forecast"
     cluster = cluster_view(group, batteries, grids, virtual, clones, custom_cards, plan, group_plan)

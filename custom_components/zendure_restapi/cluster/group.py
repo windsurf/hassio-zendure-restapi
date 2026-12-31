@@ -81,6 +81,10 @@ CAP_MARGIN_W = 50
 # its own maximum.
 
 
+# The direction shown for the primary in the status (v1.10.3).
+OWN_LOOP = "own loop"
+
+
 @dataclass
 class Role:
     role: str
@@ -636,19 +640,31 @@ class Distributor:
         changed.sort(key=lambda key: roles[key].limit)
         self.roles = roles
         names = {r.key: r.name for r in readings}
+        powers = {r.key: r.power for r in readings}
         attributes = {
             "primary": names.get(self.primary) if self.primary else None,
+            # What the primary delivers now, positive discharging (v1.10.3): it
+            # steers with its own loop, so the cluster gives it no limit below.
+            "primary_power": (
+                round(powers[self.primary]) if self.primary in powers else None
+            ),
             "demand": round(self.demand),
             "grid": None if grid is None else round(grid),
-            "concentrated": self.concentrated,
+            # The switch of *Concentrate below*: off once the demand rose above
+            # it. Not the status `concentrated`, which says no secondary runs;
+            # `concentrated` until v1.10.2 (v1.10.3).
+            "concentrate_below": self.concentrated,
             # SoC balance (v1.8.5): the spread of the batteries taking part and
             # the primary changes it made today.
             "soc_spread": _spread(readings),
             "primary_changes_today": self.primary_changes_today,
+            # What the cluster orders each battery. The primary gets no order:
+            # it steers itself, so it shows `own loop` (v1.10.3); its limit
+            # stays 0, which a dashboard counting running batteries expects.
             "batteries": {
                 names[key]: {
                     "role": role.role,
-                    "direction": role.direction,
+                    "direction": OWN_LOOP if role.role == ROLE_PRIMARY else role.direction,
                     "limit": role.limit,
                 }
                 for key, role in roles.items()

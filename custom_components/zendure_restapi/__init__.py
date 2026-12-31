@@ -97,6 +97,8 @@ from .const import (
     CONF_SOURCE_ENTITY,
     RETIRED_BATTERY_ENTITIES,
     RETIRED_EXTERNAL_ENTITIES,
+    RETIRED_GROUP_BUTTONS,
+    RETIRED_GROUP_PRICE_ENTITIES,
     RETIRED_PRICE_ENTITIES,
     CONF_INVERT,
     CONF_METER_PLAN,
@@ -141,7 +143,7 @@ from .p1meter import ADAPTERS, ExternalMeter
 from .cluster.contract import GroupSettings
 from .cluster.runtime import ClusterCoordinator
 from .member import ZendureMember
-from .settings import SettingsView, ZendureSettings
+from .settings import COST_KEYS, SettingsView, ZendureSettings, start_costs
 from .cluster_dashboard import async_cluster_dashboard, cluster_dashboard_exists, notify_changed
 
 _LOGGER = logging.getLogger(__name__)
@@ -152,16 +154,14 @@ PLATFORMS: list[Platform] = [
     Platform.NUMBER,
     Platform.SELECT,
     Platform.SWITCH,
-    # Reset economics on a battery (v1.10.1).
-    Platform.BUTTON,
 ]
 
 # An external meter entry has no switches, selects or numbers of its own.
 EXTERNAL_PLATFORMS: list[Platform] = [Platform.SENSOR]
 PRICE_PLATFORMS: list[Platform] = [Platform.SENSOR, Platform.SWITCH, Platform.NUMBER, Platform.SELECT]
 # Since v1.7.5 with a switch: Trace recording of the cluster.
-CLUSTER_PLATFORMS: list[Platform] = [Platform.SENSOR, Platform.NUMBER, Platform.SELECT, Platform.BUTTON, Platform.SWITCH]
-VIRTUAL_PLATFORMS: list[Platform] = [Platform.SENSOR, Platform.NUMBER, Platform.SELECT, Platform.BUTTON, Platform.SWITCH]
+CLUSTER_PLATFORMS: list[Platform] = [Platform.SENSOR, Platform.NUMBER, Platform.SELECT, Platform.SWITCH]
+VIRTUAL_PLATFORMS: list[Platform] = [Platform.SENSOR, Platform.NUMBER, Platform.SELECT, Platform.SWITCH]
 
 RUNTIME_SUFFIX = "_runtime"
 
@@ -228,6 +228,10 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         await controller.async_load_measure()
         _remove_retired(
             hass, coordinator.device_id or entry.unique_id or entry.entry_id, RETIRED_BATTERY_ENTITIES
+        )
+        await _async_benefit_takes_old_id(
+            hass, coordinator.device_id or entry.unique_id or entry.entry_id,
+            "battery_benefit", "battery_benefit_total", entry.title,
         )
 
         @callback
@@ -303,6 +307,8 @@ async def _async_setup_price(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         )
     hass.data.setdefault(DOMAIN, {})[entry.entry_id] = price
     _remove_retired(hass, entry.entry_id, RETIRED_PRICE_ENTITIES)
+    if price.group:
+        _remove_retired(hass, entry.entry_id, RETIRED_GROUP_PRICE_ENTITIES)
     await hass.config_entries.async_forward_entry_setups(entry, PRICE_PLATFORMS)
 
     # The listener first: on a reload Home Assistant is already running, so
@@ -415,6 +421,10 @@ async def _async_setup_cluster(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     from .cluster_entities import migrate_group_ids
 
     migrate_group_ids(hass, entry)  # names of v1.7.3, before the entities come up
+    # The buttons are under Configure since v1.10.3.
+    _remove_retired(hass, entry.entry_id, RETIRED_GROUP_BUTTONS)
+    await _async_benefit_takes_old_id(hass, entry.entry_id, "group_battery_benefit",
+                                      "group_battery_benefit_total", entry.title)
     await hass.config_entries.async_forward_entry_setups(entry, CLUSTER_PLATFORMS)
 
     async def _changed(hass: HomeAssistant, entry: ConfigEntry) -> None:
@@ -451,6 +461,10 @@ async def _async_setup_virtual(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
     migrate_entity_ids(hass, entry, vc.clones)
     migrate_group_ids(hass, entry)
+    # The buttons are under Configure since v1.10.3.
+    _remove_retired(hass, entry.entry_id, RETIRED_GROUP_BUTTONS)
+    await _async_benefit_takes_old_id(hass, entry.entry_id, "group_battery_benefit",
+                                      "group_battery_benefit_total", entry.title)
     await hass.config_entries.async_forward_entry_setups(entry, VIRTUAL_PLATFORMS)
     clones = vc.clone_count()
     settings = {k: v for k, v in entry.options.items() if k != OPT_VIRTUAL_STATE}
@@ -581,7 +595,8 @@ def _link_cluster(hass: HomeAssistant) -> None:
                 runtime["view"],
                 runtime["settings"],
             )
-            current.join(cluster.settings, cluster.entry.title, cluster.secondaries_against)
+            current.join(cluster.settings, cluster.entry.title, cluster.secondaries_against,
+                         cluster.entry.entry_id)
             runtime["member"] = current
         members.append(current)
     # The house load as the cluster sees it (v1.10.0).
@@ -589,6 +604,56 @@ def _link_cluster(hass: HomeAssistant) -> None:
         member.house_from(members)
     if isinstance(cluster, ClusterCoordinator):
         cluster.set_members(members)
+        if members and len(members) == len(wanted):
+            _start_cluster_costs(cluster, members)
+
+
+def _start_cluster_costs(cluster: Any, members: list[ZendureMember]) -> None:
+    """Relay cost and Cost price of a battery cluster, once (v1.10.3): those of
+    the battery first in line for primary; batteries with other values are named."""
+    first = max(members, key=lambda m: m.priority)
+    others = [
+        m.name for m in members if m is not first
+        and any(m.own.get_float(k) != first.own.get_float(k) for k in COST_KEYS)
+    ]
+    if others and all(cluster.settings.stored(k) is None for k in COST_KEYS):
+        _LOGGER.info("%s: %s had other values for Relay cost or Cost price; the cluster takes those of %s",
+                     cluster.entry.title, ", ".join(others), first.name)
+    start_costs(cluster.settings, first.own, cluster.entry.title, f"the battery {first.name}")
+
+
+async def _async_benefit_takes_old_id(
+    hass: HomeAssistant, prefix: str, old_key: str, total_key: str, title: str
+) -> bool:
+    """Battery benefit since the start takes the entity id of today's (v1.10.3).
+
+    Until v1.10.2 a battery and a cluster had Battery benefit (today's) next to
+    Battery benefit since start. Only the running total stays, named Battery
+    benefit; Home Assistant's statistics make the days. Once: today's sensor
+    is removed with its history and statistics, which were days of another
+    figure, and the running total moves to its entity id with its own.
+    """
+    registry = er.async_get(hass)
+    old = registry.async_get_entity_id("sensor", DOMAIN, f"{prefix}_{old_key}")
+    if old is None:
+        return False
+    total = registry.async_get_entity_id("sensor", DOMAIN, f"{prefix}_{total_key}")
+    registry.async_remove(old)
+    if hass.states.get(old) is not None:
+        hass.states.async_remove(old)
+    await _async_forget(hass, old)
+    if total is not None and total != old and not registry.async_is_registered(old):
+        registry.async_update_entity(total, new_entity_id=old)
+        _LOGGER.warning("%s: Battery benefit is now the total since the start: %s took the id %s "
+                        "(today's figure is an attribute and in the statistics)", title, total, old)
+    return True
+
+
+async def _async_forget(hass: HomeAssistant, entity_id: str) -> None:
+    """Clear the history and statistics of an entity id that another entity takes over."""
+    from .books_reset import async_forget
+
+    await async_forget(hass, [entity_id])
 
 
 def _remove_retired(

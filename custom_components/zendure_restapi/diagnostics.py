@@ -1,7 +1,10 @@
 """Diagnostics support for the Zendure RestAPI integration.
 
 The download contains the device report alongside the list of keys this version
-has no entity for, and the measured diagnostics with what they rest on. That list is the fastest route from "my model is not fully
+has no entity for, and the measured diagnostics with what they rest on. Since
+v1.10.3 also the last 15 minutes of the control (``recent_trace``), kept in
+memory whether or not *Trace recording* is on, the controller status and, when
+a Price Control steers this entry, its status and plan. That list is the fastest route from "my model is not fully
 supported" to a precise issue report.
 
 Diagnostics files get attached to public issues, so everything that identifies a
@@ -27,6 +30,7 @@ from .cluster.runtime import ClusterCoordinator
 from .const import CONF_EXTERNAL_HOST, CONF_HOST, DOMAIN, INTEGRATION_VERSION
 from .coordinator import ZendureCoordinator
 from .p1meter import ExternalMeter
+from .pricecontrol import PriceControl
 from .registry import pack_model
 
 REDACT = {
@@ -81,6 +85,8 @@ async def async_get_config_entry_diagnostics(
             "attributes": stored.attributes,
             "grid": stored.grid,
             "readings": [dataclasses.asdict(r) for r in stored.readings],
+            "recent_trace": _recent(stored),
+            "price_control": _price(hass, entry),
         }
     if hasattr(stored, "clones") and hasattr(stored, "cluster"):
         # A Virtual cluster (v1.7.1): the copies, the virtual P1 and the group.
@@ -91,6 +97,18 @@ async def async_get_config_entry_diagnostics(
             "status": stored.status,
             "attributes": stored.attributes,
             "readings": [dataclasses.asdict(r) for r in stored.readings],
+            "recent_trace": _recent(getattr(stored, "cluster", None)),
+            "price_control": _price(hass, entry),
+        }
+    if isinstance(stored, PriceControl):
+        # Price Control's own entry (v1.10.3): until now it fell through to the
+        # battery branch and the download failed.
+        return {
+            "integration_version": INTEGRATION_VERSION,
+            "entry": {"data": dict(entry.data), "options": dict(entry.options)},
+            "status": stored.status,
+            "attributes": stored.attributes,
+            "plan": stored.plan_attributes,
         }
     if isinstance(stored, ExternalMeter):
         return {
@@ -131,6 +149,9 @@ async def async_get_config_entry_diagnostics(
         "mqtt_status": _summarise_mqtt(mqtt_status),
         "external_meter": _external(hass, entry),
         "measured": _measured(hass, entry),
+        "controller_status": _controller_status(hass, entry),
+        "recent_trace": _recent(_controller(hass, entry)),
+        "price_control": _price(hass, entry),
     }
 
 
@@ -172,3 +193,43 @@ def _external(hass: HomeAssistant, entry: ConfigEntry) -> Any:
     runtime = hass.data.get(DOMAIN, {}).get(f"{entry.entry_id}_runtime")
     meter = runtime["controller"].external if runtime else None
     return meter.diagnostics() if meter is not None else None
+
+
+def _controller(hass: HomeAssistant, entry: ConfigEntry) -> Any:
+    runtime = hass.data.get(DOMAIN, {}).get(f"{entry.entry_id}_runtime")
+    return runtime["controller"] if runtime else None
+
+
+def _recent(owner: Any) -> Any:
+    """The last minutes of the trace in memory (v1.10.3), or None without one."""
+    trace = getattr(owner, "trace", None)
+    return trace.recent() if trace is not None else None
+
+
+# The trace file name ends in the last characters of the serial number.
+_STATUS_LEFT_OUT = {"trace_file"}
+
+
+def _controller_status(hass: HomeAssistant, entry: ConfigEntry) -> Any:
+    """Status, reason and attributes of *Controller status* (v1.10.3)."""
+    controller = _controller(hass, entry)
+    if controller is None:
+        return None
+    state = controller.state
+    attributes = {
+        key: value for key, value in (getattr(state, "attributes", None) or {}).items()
+        if key not in _STATUS_LEFT_OUT
+    }
+    return {"status": state.status, "reason": state.reason, **attributes}
+
+
+def _price(hass: HomeAssistant, entry: ConfigEntry) -> Any:
+    """The Price Control that steers this entry, if any (v1.10.3): status, settings, plan."""
+    for stored in hass.data.get(DOMAIN, {}).values():
+        if isinstance(stored, PriceControl) and getattr(stored, "_battery_entry_id", None) == entry.entry_id:
+            return {
+                "status": stored.status,
+                "attributes": stored.attributes,
+                "plan": stored.plan_attributes,
+            }
+    return None

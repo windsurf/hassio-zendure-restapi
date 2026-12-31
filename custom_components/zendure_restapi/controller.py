@@ -482,6 +482,9 @@ class ZendureController(TrimMixin, ProtectionMixin, LowDemandMixin):
         # device refuses one.
         self._multi_write = True
         self.measure.price_source = self._prices
+        # The books and the control cost (v1.10.3): this battery's Price
+        # Control, else that of the cluster it takes part in.
+        self.measure.book_price_source = self._book_prices
         # Profiles in local time, judged against this battery's own stop
         # threshold and Start after (v1.8.7).
         self.measure.local = dt_util.as_local
@@ -711,6 +714,21 @@ class ZendureController(TrimMixin, ProtectionMixin, LowDemandMixin):
                 return item.prices()
         return None
 
+    def _book_prices(self) -> Any:
+        """Prices for the books and the control cost (v1.10.3): this battery's
+        Price Control, else, while it takes part, its cluster's."""
+        own = self._prices()
+        if own is not None:
+            return own
+        group_id = getattr(self.settings, "group_entry_id", None)
+        if not group_id or not getattr(self.settings, "coordinated", False):
+            return None
+        for item in self.coordinator.hass.data.get(DOMAIN, {}).values():
+            if (getattr(item, "group", False) and getattr(item, "battery_entry_id", None) == group_id
+                    and hasattr(item, "prices")):
+                return item.prices()
+        return None
+
     def _export_price_without_net_metering(self) -> float | None:
         """What an export earns once net metering ends, from this battery's Price Control (v1.9.8)."""
         entry = getattr(self.coordinator, "config_entry", None)
@@ -724,8 +742,11 @@ class ZendureController(TrimMixin, ProtectionMixin, LowDemandMixin):
         return None
 
     def _cost_price(self) -> tuple[float, bool]:
-        """The price for the control cost: Price Control's of this moment, else the fixed one (v1.9.4)."""
-        prices = self._prices()
+        """The price for the control cost: Price Control's of this moment, else the fixed one (v1.9.4).
+
+        Since v1.10.3 also the cluster's Price Control while the battery takes part.
+        """
+        prices = self._book_prices()
         if prices is not None:
             try:
                 return float(prices.import_price), False
@@ -2409,68 +2430,68 @@ class ZendureController(TrimMixin, ProtectionMixin, LowDemandMixin):
         dropped. A recorder that can change an outcome is no longer measuring
         the thing it was pointed at.
         """
-        if not self.trace.wanted:
-            if self.trace.active:
-                await self.trace.async_close()
-            return
+        # The row is built on every sample, recording or not: the trace keeps
+        # the last minutes in memory for the diagnostics (v1.10.3).
+        try:
+            data = self.coordinator.data or {}
+            meter_data = (self.meter.data or {}) if self.meter is not None else {}
 
-        data = self.coordinator.data or {}
-        meter_data = (self.meter.data or {}) if self.meter is not None else {}
+            limits = {
+                "inputLimit": _as_int(data.get("inputLimit")),
+                "outputLimit": _as_int(data.get("outputLimit")),
+            }
+            writer = self._writer
 
-        limits = {
-            "inputLimit": _as_int(data.get("inputLimit")),
-            "outputLimit": _as_int(data.get("outputLimit")),
-        }
-        writer = self._writer
+            age = ""
+            if self.coordinator.updated_at is not None:
+                age = round(
+                    (dt_util.utcnow() - self.coordinator.updated_at).total_seconds(), 1
+                )
 
-        age = ""
-        if self.coordinator.updated_at is not None:
-            age = round(
-                (dt_util.utcnow() - self.coordinator.updated_at).total_seconds(), 1
-            )
+            # The accepted reading and the raw one are both recorded: when the
+            # fail-safe fires, the difference between them is the evidence for why.
+            grid = self._meter_power()
+            pack, pack_state = self._pack_power(data)
+            coordinated = bool(getattr(self.settings, "coordinated", False))
 
-        # The accepted reading and the raw one are both recorded: when the
-        # fail-safe fires, the difference between them is the evidence for why.
-        grid = self._meter_power()
-        pack, pack_state = self._pack_power(data)
-        coordinated = bool(getattr(self.settings, "coordinated", False))
-
-        await self.trace.async_sample({
-            "ts": dt_util.now().isoformat(timespec="milliseconds"),
-            "mode": self.settings.get(OPT_OPERATION_MODE),
-            "status": self.state.status,
-            "reason": self.state.reason,
-            "grid_w": "" if grid is None else round(grid),
-            "grid_raw_w": _as_int(meter_data.get("total_power")),
-            "battery_ac_w": round(self._battery_power(data)) if data else "",
-            "pack_dc_w": pack,
-            "pack_state": pack_state,
-            "soc": _as_int(data.get("electricLevel")),
-            "soc_limit": _as_int(data.get("socLimit")),
-            "input_limit": limits["inputLimit"],
-            "output_limit": limits["outputLimit"],
-            "ac_mode": _as_int(data.get("acMode")),
-            "smart_mode": _as_int(data.get("smartMode")),
-            "ac_status": _as_int(data.get("acStatus")),
-            "battery_age_s": age,
-            "writer": writer,
-            "trim_direction": self._trim_direction or "none",
-            "pending_w": round(self._pending),
-            "trim_writes": self._trim_writes,
-            "foreign_writes": self._foreign_writes,
-            "meter_source": self._source_used,
-            # Empty while the external meter has no current telegram, by the
-            # same 5 s rule `auto` uses to stop trusting it. A raw value kept
-            # regardless showed -7 W from a reader that had been silent for
-            # 52 days.
-            "external_w": _as_int(
-                self.external.recent_power(METER_FALLBACK_AGE)
-                if self.external is not None else None
-            ),
-            # In a cluster only (v1.7.5): the role and the limit it gave.
-            "role": (getattr(self.settings, "role", None) or "") if coordinated else "",
-            "cluster_limit_w": int(self.follow_limit) if coordinated else "",
-        })
+            await self.trace.async_sample({
+                "ts": dt_util.now().isoformat(timespec="milliseconds"),
+                "mode": self.settings.get(OPT_OPERATION_MODE),
+                "status": self.state.status,
+                "reason": self.state.reason,
+                "grid_w": "" if grid is None else round(grid),
+                "grid_raw_w": _as_int(meter_data.get("total_power")),
+                "battery_ac_w": round(self._battery_power(data)) if data else "",
+                "pack_dc_w": pack,
+                "pack_state": pack_state,
+                "soc": _as_int(data.get("electricLevel")),
+                "soc_limit": _as_int(data.get("socLimit")),
+                "input_limit": limits["inputLimit"],
+                "output_limit": limits["outputLimit"],
+                "ac_mode": _as_int(data.get("acMode")),
+                "smart_mode": _as_int(data.get("smartMode")),
+                "ac_status": _as_int(data.get("acStatus")),
+                "battery_age_s": age,
+                "writer": writer,
+                "trim_direction": self._trim_direction or "none",
+                "pending_w": round(self._pending),
+                "trim_writes": self._trim_writes,
+                "foreign_writes": self._foreign_writes,
+                "meter_source": self._source_used,
+                # Empty while the external meter has no current telegram, by the
+                # same 5 s rule `auto` uses to stop trusting it. A raw value kept
+                # regardless showed -7 W from a reader that had been silent for
+                # 52 days.
+                "external_w": _as_int(
+                    self.external.recent_power(METER_FALLBACK_AGE)
+                    if self.external is not None else None
+                ),
+                # In a cluster only (v1.7.5): the role and the limit it gave.
+                "role": (getattr(self.settings, "role", None) or "") if coordinated else "",
+                "cluster_limit_w": int(self.follow_limit) if coordinated else "",
+            })
+        except Exception:  # noqa: BLE001 - a recorder must not stop the loop
+            _LOGGER.debug("Trace row failed", exc_info=True)
 
     def _pack_power(self, data: dict[str, Any]) -> tuple[int | str, int | str]:
         """DC power at the cells, summed over the packs, and their state.

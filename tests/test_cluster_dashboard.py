@@ -29,8 +29,6 @@ def group() -> dict:
         "virtual_grid": "sensor.virtual_p1_meter_grid_power",
         "house_load": "sensor.virtual_p1_meter_house_load",
         "real_grid": "sensor.virtual_p1_meter_real_grid_power",
-        "reset": "button.virtual_cluster_reset",
-        "rebuild": "button.virtual_cluster_rebuild_dashboard",
         "trace": "switch.virtual_cluster_trace_recording",
         "soc_protection": "select.virtual_cluster_soc_protection",
     }

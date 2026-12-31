@@ -140,14 +140,16 @@
           "solar_energy_entity": "Solenergi utanför batteriet (valfritt, för instrumentpanelen)",
           "reset_settings": "Återställ inställningar: regleringsinställningarna till standardvärdena",
           "rebuild_dashboard": "Bygg om instrumentpanelen (dina egna ändringar går förlorade)",
-          "apply_profile": "Tillämpa profil: inställningar för ditt land och avtal"
+          "apply_profile": "Tillämpa profil: inställningar för ditt land och avtal",
+          "reset_economics": "Återställ ekonomi: bokföringen börjar om (kan inte ångras)"
         },
         "data_description": {
           "scan_interval": "Batteri: behåll standardvärdet 10. Med ett kortare intervall kan effekten börja svänga, och batteriet reagerar inte snabbare. Zendure P1-mätare: använd 1, standardvärdet sedan v1.10.0.",
           "solar_power_entity": "En smart kontakt på en mikroväxelriktare eller en andra växelriktare. Instrumentpanelens PV-serier visar den: i stället för batteriets egen PV när den inte används, annars bredvid. Styrningen behöver den inte, nätmätaren ser redan denna effekt.",
           "solar_energy_entity": "Dess kWh-räknare, för dagstotalerna på fliken History.",
           "reset_settings": "Buffertar, trösklar, väntetider, minimieffekter och korrigeringsstyrka tillbaka till sina standardvärden (se dokumentationen). Operation mode, max laddeffekt och urladdningseffekt, SOC-skydd, mätaren och Price Control förblir som de är. I ett kluster gäller gruppens inställningar.",
-          "apply_profile": "Några inställningar följer av ditt avtal: Stop charging below, SOC protection och Cost price. Tre korta steg visar vad som ändras innan något tillämpas. Operation mode, maxeffekterna, mätaren och Price Control lämnas orörda."
+          "apply_profile": "Några inställningar följer av ditt avtal: Stop charging below, SOC protection och Cost price. Tre korta steg visar vad som ändras innan något tillämpas. Operation mode, maxeffekterna, mätaren och Price Control lämnas orörda.",
+          "reset_economics": "Bokföringen, Realized margin och Control cost börjar om; deras historik och långtidsstatistik raderas, även för Expected margin. Det kan inte ångras."
         }
       },
       "external": {
@@ -202,12 +204,14 @@
           "reset_copies": "Återställ kopior: varje kopia stoppas och startas igen runt ditt batteris laddningsnivå",
           "reset_settings": "Reset settings: every setting of the Virtual cluster and its copies back to its default",
           "rebuild_dashboard": "Bygg om instrumentpanelen (dina egna ändringar går förlorade)",
-          "apply_profile": "Tillämpa profil: inställningar för ditt land och avtal"
+          "apply_profile": "Tillämpa profil: inställningar för ditt land och avtal",
+          "reset_economics": "Återställ ekonomi: bokföringen börjar om (kan inte ångras)"
         },
         "data_description": {
           "reset_copies": "The copies stop, both limits go to 0, and each starts again at your battery's state of charge plus its SoC offset.",
           "reset_settings": "Varje inställning för Virtual cluster och dess kopior tillbaka till sitt standardvärde (se dokumentationen). Kopiorna fortsätter att gå; kryssa även i Återställ kopior för att starta dem med de nya förskjutningarna. Ditt eget batteri och Price Control påverkas inte.",
-          "apply_profile": "Några inställningar följer av ditt avtal: Stop charging below, SOC protection och Cost price. Tre korta steg visar vad som ändras innan något tillämpas. Operation mode, maxeffekterna, mätaren och Price Control lämnas orörda."
+          "apply_profile": "Några inställningar följer av ditt avtal: Stop charging below, SOC protection och Cost price. Tre korta steg visar vad som ändras innan något tillämpas. Operation mode, maxeffekterna, mätaren och Price Control lämnas orörda.",
+          "reset_economics": "Bokföringen för Virtual cluster, dess Realized margin och Control cost börjar om; deras historik och långtidsstatistik raderas, även för Expected margin. Det kan inte ångras. Ditt eget batteri påverkas inte."
         }
       },
       "profile_country": {
@@ -777,7 +781,7 @@
         "name": "Discharge limit"
       },
       "cluster_status": {
-        "name": "Status",
+        "name": "Regulatorstatus",
         "state": {
           "standby": "Standby",
           "idle": "Inaktiv",
@@ -835,11 +839,8 @@
       "grid_while_empty": {
         "name": "Nät vid tomt batteri"
       },
-      "battery_benefit": {
-        "name": "Batterivinst"
-      },
       "battery_benefit_total": {
-        "name": "Batterivinst sedan start"
+        "name": "Batterivinst"
       },
       "grid_charging_cost": {
         "name": "Kostnad nätladdning"
@@ -877,11 +878,8 @@
       "group_battery_to_grid": {
         "name": "Batteri till nät"
       },
-      "group_battery_benefit": {
-        "name": "Batterivinst"
-      },
       "group_battery_benefit_total": {
-        "name": "Batterivinst sedan start"
+        "name": "Batterivinst"
       },
       "group_economic_efficiency": {
         "name": "Ekonomisk effektivitet"
@@ -1110,17 +1108,6 @@
       },
       "take_part": {
         "name": "Delta"
-      }
-    },
-    "button": {
-      "reset": {
-        "name": "Reset"
-      },
-      "rebuild_dashboard": {
-        "name": "Bygg om instrumentpanelen"
-      },
-      "reset_economics": {
-        "name": "Återställ ekonomi"
       }
     }
   },

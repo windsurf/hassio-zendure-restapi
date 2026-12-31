@@ -29,6 +29,8 @@ from .const import (
     OPERATION_MODES,
     OPT_METER_SOURCE,
     OPT_OPERATION_MODE,
+    OPT_COST_PRICE,
+    OPT_RELAY_COST,
     OPT_PRICE_CONTAINS,
     OPT_PRICE_DECISION,
     OPT_SOLAR_FORECAST,
@@ -125,6 +127,20 @@ class ZendureSettings:
         self._hass.config_entries.async_update_entry(self._entry, options=options)
         _LOGGER.debug("Setting %s = %s", key, value)
 
+    def store(self, values: dict[str, Any]) -> None:
+        """Store values as they are, also one equal to its default (v1.10.3).
+
+        set() and set_many() skip a value equal to what get() reads, which for
+        a key not yet stored is its default; a value taken over once must be
+        stored all the same, or it is taken over again at every start.
+        """
+        options = getattr(self._entry, "options", None) or {}
+        changed = {k: v for k, v in values.items() if options.get(k, object()) != v}
+        if not changed:
+            return
+        self._hass.config_entries.async_update_entry(self._entry, options={**options, **changed})
+        _LOGGER.debug("Stored %s", changed)
+
     def set_many(self, values: dict[str, Any]) -> None:
         """Persist several settings in one write: one update, not one per key."""
         changed = {k: v for k, v in values.items() if self.get(k) != v}
@@ -165,6 +181,9 @@ class SettingsView:
         self.own = own
         self.group: ZendureSettings | None = None
         self.group_name: str | None = None
+        # The cluster's entry (v1.10.3): its Price Control prices the books
+        # of a battery that takes part and has none of its own.
+        self.group_entry_id: str | None = None
         self.role: str | None = None
         self.max_share = 0
 
@@ -213,3 +232,26 @@ class SettingsView:
 
     def set_many(self, values: dict[str, Any]) -> None:
         self.own.set_many(values)
+
+
+# What the control cost and the books count with (v1.10.3).
+COST_KEYS = (OPT_RELAY_COST, OPT_COST_PRICE)
+
+
+def start_costs(settings: ZendureSettings, source: Any, name: str, origin: str) -> None:
+    """Give a cluster its Relay cost and Cost price once (v1.10.3).
+
+    Until v1.10.2 a cluster counted with the values of a battery without
+    showing them. The first start of a cluster without its own takes them from
+    `source` (the settings of that battery) and says so; from then on they are
+    the cluster's and are set there.
+    """
+    missing = [key for key in COST_KEYS if settings.stored(key) is None]
+    if not missing or source is None:
+        return
+    values = {key: source.get_float(key) for key in missing}
+    # Stored even when equal to the default: otherwise not stored at all, and
+    # taken from the battery again at the next start.
+    settings.store(values)
+    _LOGGER.info("%s: Relay cost %s and Cost price %s taken from %s; set them on the cluster from now on",
+                 name, settings.get_float(OPT_RELAY_COST), settings.get_float(OPT_COST_PRICE), origin)

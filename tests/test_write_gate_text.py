@@ -31,7 +31,7 @@ def test_the_cluster_soc_limit_sensor_takes_a_decision():
     (description, value) = next((d, f) for d, f in CE.GROUP_OPTIONAL if f is CE._soc_limit)
     entity = CE.ClusterOptional.__new__(CE.ClusterOptional)
     entity._cluster, entity._value, entity._extra = cluster, value, {}
-    entity._gate = WriteGate(1, 60)
+    entity._gate, entity._attributes = WriteGate(1, 60), CE.AttributeGate()
     assert entity._due()
     assert not entity._due()
     reading.full = True

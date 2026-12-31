@@ -21,7 +21,6 @@ from __future__ import annotations
 import dataclasses
 from typing import Any
 
-from homeassistant.components.button import ButtonEntity, ButtonEntityDescription
 from homeassistant.components.number import NumberEntityDescription, NumberMode
 from homeassistant.components.select import SelectEntityDescription
 import time
@@ -34,7 +33,7 @@ from homeassistant.components.sensor import (
     SensorStateClass,
 )
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.const import PERCENTAGE, EntityCategory, Platform, UnitOfEnergy, UnitOfPower, UnitOfTime
+from homeassistant.const import PERCENTAGE, Platform, UnitOfEnergy, UnitOfPower, UnitOfTime
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.device_registry import DeviceInfo
 
@@ -59,10 +58,9 @@ from ..const import (
 from ..energy import WriteGate
 from ..cluster_entities import (
     CLUSTER_NUMBERS,
+    cost_numbers,
     CONTROL_COST_DESCRIPTION,
     KEEP_READY_DESCRIPTION,
-    REBUILD_DESCRIPTION,
-    RebuildButton,
     MEMBERS_DESCRIPTION,
     POWER_DESCRIPTION,
     SOC_DESCRIPTION,
@@ -139,10 +137,6 @@ VIRTUAL_P1_DESCRIPTIONS = (
         key="virtual_p1_real_grid", name="Real grid power", icon="mdi:transmission-tower", **_W,
     ), "real_grid"),
 )
-RESET_DESCRIPTION = ButtonEntityDescription(key="reset", name="Reset", icon="mdi:restart")
-# The books of the cluster start afresh (v1.10.1), as Reset economics on a battery.
-RESET_ECONOMICS_DESCRIPTION = ButtonEntityDescription(
-    key="reset_economics", name="Reset economics", icon="mdi:cash-refund")
 # What a cluster would have taken from and given to the grid (v1.10.1).
 _KWH = dict(native_unit_of_measurement=UnitOfEnergy.KILO_WATT_HOUR, device_class=SensorDeviceClass.ENERGY,
             state_class=SensorStateClass.TOTAL_INCREASING, suggested_display_precision=2)
@@ -205,6 +199,7 @@ def virtual_entities(platform: Platform, hass: HomeAssistant, entry: ConfigEntry
                      if key == OPT_SOC_PROTECTION]
     elif platform == Platform.NUMBER:
         entities = [ClusterNumber(entry, vc, d, vc.settings, key) for d, key in CLUSTER_NUMBERS]
+        entities += cost_numbers(entry, vc, vc.settings)
         for description, key in TEST_NUMBERS:
             cls = FloatNumber if key == OPT_LOAD_FACTOR else ClusterNumber
             entities.append(cls(entry, vc, description, vc.settings, key))
@@ -217,9 +212,6 @@ def virtual_entities(platform: Platform, hass: HomeAssistant, entry: ConfigEntry
                     cls = FloatNumber if kind == "float" else ClusterNumber
                     copies.append(cls(entry, vc, description, vc.settings, key))
                 _on_copy(copies[-1], clone)
-    elif platform == Platform.BUTTON:
-        entities = [ResetButton(entry, vc, RESET_DESCRIPTION), RebuildButton(entry, vc, REBUILD_DESCRIPTION),
-                    ResetEconomicsButton(entry, vc, RESET_ECONOMICS_DESCRIPTION)]
     elif platform == Platform.SWITCH:
         entities = [
             ClusterTraceSwitch(entry, vc, TRACE_DESCRIPTION, vc.cluster.trace),
@@ -438,24 +430,6 @@ class VirtualP1Energy(VirtualP1Sensor, RestoreSensor):
             self._gate.mark(value, value is not None, now)
             return True
         return False
-
-
-class ResetButton(ClusterEntity, ButtonEntity):
-    """Every clone back to the start; the twin on the real state of charge."""
-
-    _attr_entity_category = EntityCategory.CONFIG
-
-    async def async_press(self) -> None:
-        await self._cluster.async_reset()
-
-
-class ResetEconomicsButton(ClusterEntity, ButtonEntity):
-    """The books of the cluster start afresh (v1.10.1)."""
-
-    _attr_entity_category = EntityCategory.CONFIG
-
-    async def async_press(self) -> None:
-        await self._cluster.async_reset_books()
 
 
 # ── Entity ids of v1.7.1/v1.7.2 ─────────────────────────────────────

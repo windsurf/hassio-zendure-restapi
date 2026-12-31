@@ -97,8 +97,8 @@ With a currency other than the euro only the share is filled in.
 
 ## On a cluster
 
-- **Battery cluster:** *Stop charging below* and *SOC protection* are set on the cluster, which hands them to its batteries; *Cost price* is set on each battery.
-- **Virtual cluster:** *Stop charging below* and *SOC protection* are set on the Virtual cluster; *Cost price* is not (it uses your battery's, or its own Price Control). Your own battery is not touched.
+- **Battery cluster:** *Stop charging below* and *SOC protection* are set on the cluster, which hands them to its batteries; so is *Cost price* (v1.10.3; until v1.10.2 on each battery).
+- **Virtual cluster:** *Stop charging below* and *SOC protection* are set on the Virtual cluster; so is its *Cost price* (v1.10.3; until v1.10.2 it used your battery's). Your own battery is not touched.
 
 <a id="the-first-day"></a>
 

@@ -13,7 +13,6 @@ import logging
 import time
 from typing import Any
 
-from homeassistant.components.button import ButtonEntity, ButtonEntityDescription
 from homeassistant.components.switch import SwitchEntity, SwitchEntityDescription
 from homeassistant.components.number import NumberDeviceClass, NumberEntity, NumberEntityDescription, NumberMode
 from homeassistant.components.select import SelectEntity, SelectEntityDescription
@@ -50,6 +49,8 @@ from .const import (
     OPT_SOFT_START_ABOVE,
     OPT_SOFT_START_AFTER,
     OPT_REDISTRIBUTE,
+    OPT_RELAY_COST,
+    OPT_COST_PRICE,
     OPT_SOC_BALANCE,
     OPT_PROFILE,
     OPT_SOC_PROTECTION,
@@ -65,6 +66,7 @@ from .energy import WriteGate
 from .properties import SOC_LIMIT_MAP
 from .entity import TranslatedName
 from .cluster.runtime import ClusterCoordinator
+from .running import since_reset
 from .settings import ZendureSettings
 from .profiles import sum_usage
 
@@ -134,6 +136,22 @@ CLUSTER_NUMBERS: tuple[tuple[NumberEntityDescription, str], ...] = (
     ), OPT_SOC_BALANCE),
 )
 
+# What the control cost and the books of the group count with (v1.10.3): the
+# same keys, names and ranges as on a battery. A battery that takes part uses
+# the cluster's, the copies of a Virtual cluster too; the books of a Virtual
+# cluster use its Cost price when its own Price Control has no price.
+CLUSTER_COST_NUMBERS: tuple[tuple[NumberEntityDescription, str, str], ...] = (
+    (NumberEntityDescription(
+        key="relay_cost", name="Relay cost", native_min_value=0, native_max_value=0.1, native_step=0.001,
+        device_class=NumberDeviceClass.MONETARY,
+        mode=NumberMode.BOX, entity_category=EntityCategory.CONFIG, icon="mdi:electric-switch-closed",
+    ), OPT_RELAY_COST, ""),
+    (NumberEntityDescription(
+        key="cost_price", name="Cost price", native_min_value=0, native_max_value=2, native_step=0.01,
+        mode=NumberMode.BOX, entity_category=EntityCategory.CONFIG, icon="mdi:cash",
+    ), OPT_COST_PRICE, "/kWh"),
+)
+
 CLUSTER_SELECTS: tuple[tuple[SelectEntityDescription, str], ...] = (
     # The mode names stay untranslated, like the Operation mode of a battery.
     (SelectEntityDescription(
@@ -155,8 +173,10 @@ CLUSTER_SELECTS: tuple[tuple[SelectEntityDescription, str], ...] = (
     ), OPT_SOC_PROTECTION),
 )
 
+# Controller status since v1.10.3, as on a battery (Status until v1.10.2);
+# the key, and so the unique id, stays.
 STATUS_DESCRIPTION = SensorEntityDescription(
-    key="cluster_status", translation_key="cluster_status", name="Status",
+    key="cluster_status", translation_key="cluster_status", name="Controller status",
     device_class=SensorDeviceClass.ENUM, options=list(CLUSTER_STATUSES), icon="mdi:battery-sync",
 )
 POWER_DESCRIPTION = SensorEntityDescription(
@@ -169,15 +189,13 @@ SOC_DESCRIPTION = SensorEntityDescription(
     # Whole percent as on a battery (v1.8.10); the value keeps its decimal.
     suggested_display_precision=0,
 )
-REBUILD_DESCRIPTION = ButtonEntityDescription(
-    key="rebuild_dashboard", name="Rebuild dashboard", icon="mdi:view-dashboard-edit-outline",
-    entity_category=EntityCategory.CONFIG,
-)
 # Since v1.7.3 the power and state of charge of the cluster are named as on a
 # battery, Battery power and State of charge; the device says it is the
 # cluster. Until v1.7.2 Group power and Group state of charge: the keys, and so
 # the unique ids, stay; migrate_group_ids() moves the entity ids once.
 GROUP_ID_TAILS = {"_group_power": "_battery_power", "_group_state_of_charge": "_state_of_charge"}
+# v1.10.3: Status became Controller status, as on a battery: …_status → …_controller_status.
+STATUS_ID_TAIL = ("cluster_status", "_status", "_controller_status")
 
 # Keep converter ready of the group (v1.9.9): the same key, and so the same
 # name in every language, as on a battery. The primary holds the floor with it;
@@ -192,8 +210,8 @@ KEEP_READY_DESCRIPTION = SwitchEntityDescription(
 # Control cost of the group (v1.9.9): the same key as on a battery; its
 # batteries added up.
 CONTROL_COST_DESCRIPTION = SensorEntityDescription(
-    key="control_cost", name="Control cost", state_class=SensorStateClass.MEASUREMENT,
-    icon="mdi:cash-clock",
+    key="control_cost", name="Control cost", device_class=SensorDeviceClass.MONETARY,
+    state_class=SensorStateClass.TOTAL, icon="mdi:cash-clock",
 )
 
 MEMBERS_DESCRIPTION = SensorEntityDescription(
@@ -267,9 +285,23 @@ def _economies(cluster: Any) -> list[Any]:
 
 def _books(cluster: Any, period: str) -> dict[str, float] | None:
     books = _economies(cluster)
-    if not books:
+    # A period none of the books has (yesterday right after Reset economics)
+    # is empty, as on a battery, not a day of zeros (v1.10.3).
+    parts = [p for p in (getattr(e, period) for e in books) if p is not None]
+    if not parts:
         return None
-    return E.add([getattr(e, period) or {} for e in books])
+    return E.add(parts)
+
+
+def _since(cluster: Any) -> str | None:
+    """The day the group's books started: the earliest of its books (v1.10.3)."""
+    days = [e.since for e in _economies(cluster) if isinstance(getattr(e, "since", None), str)]
+    return min(days) if days else None
+
+
+def _period_flow(cluster: Any, period: str, key: str) -> float | None:
+    books = _books(cluster, period)
+    return None if books is None or key not in books else round(books[key], 3)
 
 
 def _group_stored_cost(cluster: Any) -> float | None:
@@ -338,12 +370,12 @@ GROUP_FLOWS = (
     (_flow_description("battery_to_grid", "Battery to grid", "mdi:transmission-tower-import"),
      _flow_value("battery_to_grid")),
 )
-GROUP_BENEFIT = SensorEntityDescription(
-    key="group_battery_benefit", name="Battery benefit", icon="mdi:cash-plus",
-    state_class=SensorStateClass.MEASUREMENT, suggested_display_precision=2,
-)
+# Battery benefit since the start, as on a battery (v1.10.3): monetary, its
+# start as last reset; today, yesterday and this month as attributes. Until
+# v1.10.2 "Battery benefit since start" next to a sensor of today's benefit
+# (key group_battery_benefit); that one is gone and this one took its id.
 GROUP_BENEFIT_TOTAL = SensorEntityDescription(
-    key="group_battery_benefit_total", name="Battery benefit since start", icon="mdi:cash-plus",
+    key="group_battery_benefit_total", name="Battery benefit", icon="mdi:cash-plus",
     device_class=SensorDeviceClass.MONETARY, state_class=SensorStateClass.TOTAL, suggested_display_precision=2,
 )
 GROUP_EFFICIENCY = SensorEntityDescription(
@@ -370,10 +402,6 @@ def _balance(p: dict[str, float] | None) -> dict[str, Any] | None:
 def book_sensors(entry: ConfigEntry, cluster: Any) -> list[Any]:
     """The group's books as a battery has them (v1.10.1): the flows, the benefit, the efficiency
     and the stored cost. A battery cluster adds up its batteries; a Virtual cluster has its own."""
-    def benefit(c: Any) -> float | None:
-        today = _books(c, "today")
-        return None if today is None else round(E.benefit(today), 2) + 0.0
-
     def benefit_total(c: Any) -> float | None:
         total = _books(c, "total")
         return None if total is None else round(E.benefit(total), 2) + 0.0
@@ -382,16 +410,26 @@ def book_sensors(entry: ConfigEntry, cluster: Any) -> list[Any]:
         total = _books(c, "total")
         return None if total is None else E.efficiency(total)
 
-    entities: list[Any] = [ClusterValue(entry, cluster, d, fn, step=0.01) for d, fn in GROUP_FLOWS]
+    # Today, yesterday and this month as attributes, as on a battery (v1.10.3):
+    # the Economics tab shows the flows per period, and the day the books
+    # started heads its last column.
+    entities: list[Any] = [
+        ClusterFlow(entry, cluster, d, fn, {
+            **{period: (lambda c, k=d.key[len("group_"):], p=period: _period_flow(c, p, k))
+               for period in ("today", "yesterday", "this_month")},
+            "since": _since,
+        }, step=0.01)
+        for d, fn in GROUP_FLOWS
+    ]
     entities += [
-        ClusterMoney(entry, cluster, GROUP_BENEFIT, benefit, {
+        ClusterMoney(entry, cluster, GROUP_BENEFIT_TOTAL, benefit_total, {
             "today": lambda c: _balance(_books(c, "today")),
             "yesterday": lambda c: _balance(_books(c, "yesterday")),
             "this_month": lambda c: _balance(_books(c, "this_month")),
             "since_start": lambda c: _balance(_books(c, "total")),
+            "since": _since,
         }, step=0.01),
-        ClusterMoney(entry, cluster, GROUP_BENEFIT_TOTAL, benefit_total, step=0.01),
-        ClusterOptional(entry, cluster, GROUP_EFFICIENCY, efficiency),
+        ClusterOptional(entry, cluster, GROUP_EFFICIENCY, efficiency, {"since": _since}),
         ClusterMoney(entry, cluster, GROUP_STORED_COST, _group_stored_cost, per_kwh=True, step=0.001),
     ]
     return entities
@@ -412,9 +450,8 @@ def cluster_entities(platform: Platform, hass: HomeAssistant, entry: ConfigEntry
     if platform == Platform.SELECT:
         return [ClusterSelect(entry, cluster, d, settings, key) for d, key in CLUSTER_SELECTS]
     if platform == Platform.NUMBER:
-        return [ClusterNumber(entry, cluster, d, settings, key) for d, key in CLUSTER_NUMBERS]
-    if platform == Platform.BUTTON:
-        return [RebuildButton(entry, cluster, REBUILD_DESCRIPTION)]
+        return [ClusterNumber(entry, cluster, d, settings, key) for d, key in CLUSTER_NUMBERS] + cost_numbers(
+            entry, cluster, settings)
     if platform == Platform.SWITCH:
         return [
             ClusterTraceSwitch(entry, cluster, TRACE_DESCRIPTION, cluster.trace),
@@ -512,6 +549,32 @@ class ClusterNumber(_Setting, NumberEntity):
     async def async_set_native_value(self, value: float) -> None:
         self._settings.set(self._key, int(value))
         self.async_write_ha_state()
+
+
+class ClusterCostNumber(ClusterNumber):
+    """Relay cost or Cost price of the group, in the currency of Home Assistant (v1.10.3)."""
+
+    def __init__(self, entry, cluster, description, settings: ZendureSettings, key: str, suffix: str) -> None:
+        super().__init__(entry, cluster, description, settings, key)
+        self._suffix = suffix
+
+    @property
+    def native_unit_of_measurement(self) -> str | None:
+        currency = getattr(getattr(self.hass, "config", None), "currency", None)
+        return f"{currency}{self._suffix}" if currency else None
+
+    @property
+    def native_value(self) -> float:
+        return float(self._settings.get_float(self._key))
+
+    async def async_set_native_value(self, value: float) -> None:
+        self._settings.set(self._key, round(float(value), 4))
+        self.async_write_ha_state()
+
+
+def cost_numbers(entry, cluster, settings: ZendureSettings) -> list[ClusterCostNumber]:
+    """Relay cost and Cost price of a battery cluster or a Virtual cluster (v1.10.3)."""
+    return [ClusterCostNumber(entry, cluster, d, settings, key, suffix) for d, key, suffix in CLUSTER_COST_NUMBERS]
 
 
 class ClusterSwitch(_Setting, SwitchEntity):
@@ -645,6 +708,36 @@ def control_cost_totals(cluster: Any) -> dict[str, Any]:
     return {**summed, "batteries": batteries, "yesterday": _add_up(yesterday)}
 
 
+def control_cost_running(cluster: Any) -> dict[str, Any]:
+    """Control cost of the group since the start (v1.10.3).
+
+    A Virtual cluster keeps the running total itself, as its copies keep
+    nothing across a restart; a battery cluster adds up its batteries'.
+    """
+    today = control_cost_totals(cluster).get("control_error")
+    own = getattr(cluster, "control_running", None)
+    if own is not None:
+        own.observe(dt_util.now().date().isoformat(), today)
+        if own.since is None:
+            return {"total": None, "today": None, "this_month": None, "since": None}
+        return {"total": own.total(), "today": round(own.today(), 3) + 0.0,
+                "this_month": own.this_month(own.day), "since": own.since}
+    runtime = getattr(cluster, "cluster", cluster)
+    members = getattr(runtime, "members", None) or {}
+    controls = [getattr(getattr(getattr(m, "controller", None), "measure", None), "control", None)
+                for m in members.values()]
+    controls = [c for c in controls if c is not None and c.value is not None]
+    if not controls:
+        return {"total": None, "today": None, "this_month": None, "since": None}
+    periods = [c.periods() for c in controls]
+    days = [p["since"] for p in periods if p.get("since")]
+    todays = [p["today"] for p in periods if isinstance(p.get("today"), (int, float))]
+    return {"total": round(sum(c.value for c in controls), 3) + 0.0,
+            "today": round(sum(todays), 3) + 0.0 if todays else today,
+            "this_month": round(sum(p["this_month"] for p in periods), 3) + 0.0,
+            "since": min(days) if days else None}
+
+
 class ClusterControlCost(ClusterEntity, SensorEntity):
     """Control cost of the group, in the currency of Home Assistant (v1.9.9)."""
 
@@ -653,15 +746,20 @@ class ClusterControlCost(ClusterEntity, SensorEntity):
     def __init__(self, entry, cluster, description) -> None:
         super().__init__(entry, cluster, description)
         self._gate = WriteGate(0.001, WRITE_INTERVAL)
+        self._attributes = AttributeGate()
 
     @property
     def native_unit_of_measurement(self) -> str | None:
         return getattr(getattr(self.hass, "config", None), "currency", None)
 
+    @property
+    def last_reset(self) -> Any:
+        """The start of the running total (v1.10.3)."""
+        return since_reset(control_cost_running(self._cluster).get("since"))
+
     def _value(self) -> float | None:
-        totals = control_cost_totals(self._cluster)
-        value = totals.get("control_error")
-        return None if value is None else round(float(value), 3) + 0.0
+        """Since the start (v1.10.3; today's until then)."""
+        return control_cost_running(self._cluster).get("total")
 
     def _due(self) -> bool:
         value = self._value()
@@ -669,8 +767,11 @@ class ClusterControlCost(ClusterEntity, SensorEntity):
         now = time.monotonic()
         if self._gate.due(value, available, now):
             self._gate.mark(value, available, now)
+            self._attributes.mark(control_cost_totals(self._cluster), now)
             return True
-        return False
+        # v1.10.3: the day, the relay closes and yesterday move while the
+        # control cost itself stays 0, in the quick modes above all.
+        return self._attributes.due(lambda: control_cost_totals(self._cluster), now)
 
     @property
     def available(self) -> bool:
@@ -682,9 +783,11 @@ class ClusterControlCost(ClusterEntity, SensorEntity):
 
     @property
     def extra_state_attributes(self) -> dict[str, Any]:
+        running = control_cost_running(self._cluster)
         return {
             **control_cost_totals(self._cluster),
-            "basis": "the batteries of the cluster added up: the grid share sampled by the primary, which runs "
+            "today": running.get("today"), "this_month": running.get("this_month"), "since": running.get("since"),
+            "basis": "since the start, today's in today; the batteries of the cluster added up: the grid share sampled by the primary, which runs "
                      "the loop; relay closes and conversion loss of every battery, of a secondary too while the "
                      "cluster steers in a smart mode",
         }
@@ -701,6 +804,33 @@ def usage_totals(cluster: Any) -> dict[str, Any]:
     return sum_usage(profiles) if profiles else {}
 
 
+class AttributeGate:
+    """Whether the attributes of a figure changed while its value did not (v1.10.3).
+
+    A total that stands still keeps its periods: after midnight its today was
+    still yesterday's until the total moved again. Checked at most once a
+    minute; due when they differ from what was last written.
+    """
+
+    def __init__(self, interval: float = WRITE_INTERVAL) -> None:
+        self._interval = interval
+        self._written: str | None = None
+        self._at = 0.0
+
+    def mark(self, attributes: Any, now: float) -> None:
+        self._written, self._at = repr(attributes), now
+
+    def due(self, attributes: Any, now: float) -> bool:
+        if now - self._at < self._interval:
+            return False
+        printed = repr(attributes())
+        self._at = now
+        if printed == self._written:
+            return False
+        self._written = printed
+        return True
+
+
 class ClusterValue(ClusterEntity, SensorEntity):
     """One number about the group."""
 
@@ -710,6 +840,7 @@ class ClusterValue(ClusterEntity, SensorEntity):
         self._extra = attributes or {}
         # Written per step or once a minute when it moved, like the energy counters (v1.6.7).
         self._gate = WriteGate(step, WRITE_INTERVAL)
+        self._attributes = AttributeGate()
 
     def _due(self) -> bool:
         value = self._value(self._cluster)
@@ -717,8 +848,10 @@ class ClusterValue(ClusterEntity, SensorEntity):
         now = time.monotonic()
         if self._gate.due(value, available, now):
             self._gate.mark(value, available, now)
+            self._attributes.mark(self.extra_state_attributes, now)
             return True
-        return False
+        # v1.10.3: the periods move without the value, at midnight above all.
+        return bool(self._extra) and self._attributes.due(lambda: self.extra_state_attributes, now)
 
     @property
     def available(self) -> bool:
@@ -733,6 +866,12 @@ class ClusterValue(ClusterEntity, SensorEntity):
         if not self._extra:
             return None
         return {key: fn(self._cluster) for key, fn in self._extra.items()}
+
+
+class ClusterFlow(ClusterValue):
+    """A flow of the group with its periods; the periods stay out of the recorder (v1.10.3)."""
+
+    _unrecorded_attributes = frozenset({"today", "yesterday", "this_month"})
 
 
 class ClusterOptional(ClusterValue):
@@ -752,6 +891,11 @@ class ClusterMoney(ClusterOptional):
                  step: float = 0.01) -> None:
         super().__init__(entry, cluster, description, value, attributes, step=step)
         self._per_kwh = per_kwh
+
+    @property
+    def last_reset(self) -> Any:
+        """The start of the books for Battery benefit (v1.10.3); Reset economics starts a new one."""
+        return since_reset(_since(self._cluster)) if self.entity_description is GROUP_BENEFIT_TOTAL else None
 
     @property
     def native_unit_of_measurement(self) -> str | None:
@@ -812,20 +956,6 @@ class ClusterTraceSwitch(ClusterEntity, SwitchEntity):
         self.async_write_ha_state()
 
 
-class RebuildButton(ClusterEntity, ButtonEntity):
-    """Build the cluster dashboard again: a Cluster tab and a tab per battery (v1.7.1)."""
-
-    def __init__(self, entry: ConfigEntry, cluster: Any, description: ButtonEntityDescription) -> None:
-        super().__init__(entry, cluster, description)
-        self._entry = entry
-
-    async def async_press(self) -> None:
-
-        from .cluster_dashboard import async_rebuild
-
-        await async_rebuild(self.hass, self._entry)
-
-
 def migrate_group_ids(hass: HomeAssistant, entry: ConfigEntry) -> int:
     """sensor.…_group_power → …_battery_power, …_group_state_of_charge → …_state_of_charge (v1.7.3).
 
@@ -850,4 +980,17 @@ def migrate_group_ids(hass: HomeAssistant, entry: ConfigEntry) -> int:
     if moved:
         _LOGGER.info("%s: renamed %d entity ids to Battery power / State of charge (v1.7.3); history is kept",
                      entry.title, moved)
+    # v1.10.3: Status → Controller status, once; an id renamed by hand stays.
+    key, tail, new_tail = STATUS_ID_TAIL
+    current = registry.async_get_entity_id("sensor", DOMAIN, f"{entry.entry_id}_{key}")
+    if current is not None and current.endswith(tail) and not current.endswith(new_tail):
+        wanted = current[: -len(tail)] + new_tail
+        if registry.async_is_registered(wanted) or hass.states.get(wanted) is not None:
+            _LOGGER.warning("Not renaming %s: %s is already in use", current, wanted)
+        else:
+            registry.async_update_entity(current, new_entity_id=wanted)
+            _LOGGER.warning("%s: %s is now %s (Controller status, as on a battery); history is kept, "
+                            "an automation or template that reads the old id needs the new one",
+                            entry.title, current, wanted)
+            moved += 1
     return moved

@@ -2,7 +2,7 @@
 
 import asyncio
 from types import SimpleNamespace
-from unittest.mock import MagicMock
+from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
@@ -193,7 +193,8 @@ def test_reset_settings_keeps_the_profile_as_history():
     assert data[OPT_PROFILE] == {"country": "de", "applied": False}
 
 
-def test_a_battery_cluster_sets_the_group_and_the_cost_price_of_each_battery():
+def test_a_battery_cluster_sets_its_own_cost_price_and_leaves_the_batteries_alone():
+    """Since v1.10.3 a cluster has a Cost price of its own, used by its batteries while they take part."""
     member = SimpleNamespace(entry_id="bat1", data={}, options={"x": 1}, title="bat1")
     cluster = SimpleNamespace(data={CONF_DEVICE_TYPE: DEVICE_TYPE_CLUSTER}, options={}, entry_id="C",
                               title="Cluster", subentries={"s": SimpleNamespace(data={CONF_BATTERY_ENTRY: "bat1"})})
@@ -202,8 +203,8 @@ def test_a_battery_cluster_sets_the_group_and_the_cost_price_of_each_battery():
     _run(flow, {"country": "de", "import_kind": "fixed", "export_kind": "fixed_feed_in",
                 "import_price": 0.362, "export_price": 0.077})
     data = seen["entry"]["data"]
-    assert data[OPT_STOP_CHARGE_BELOW] == 70 and OPT_COST_PRICE not in data
-    flow.hass.config_entries.async_update_entry.assert_called_once_with(member, options={"x": 1, OPT_COST_PRICE: 0.362})
+    assert data[OPT_STOP_CHARGE_BELOW] == 70 and data[OPT_COST_PRICE] == 0.362
+    flow.hass.config_entries.async_update_entry.assert_not_called()
 
 
 def test_a_virtual_cluster_sets_the_group_and_leaves_your_battery_alone():
@@ -234,3 +235,56 @@ def test_the_profile_is_read_from_the_options_for_the_status():
     assert own.stored(OPT_PROFILE) == {"country": "de"}
     assert SettingsView(own).stored(OPT_PROFILE) == {"country": "de"}
     assert ZendureSettings(MagicMock(), SimpleNamespace(data={}, options={})).stored(OPT_PROFILE) is None
+
+
+# ── The resets under Configure, lightest first (v1.10.3) ───────────────────
+
+def _ticks(form):
+    return [str(k) for k in form["data_schema"].schema if str(k) in (
+        "apply_profile", "reset_copies", "rebuild_dashboard", "reset_settings", "reset_economics")]
+
+
+def test_the_steps_are_under_configure_lightest_first():
+    flow, seen = _flow(_battery())
+    asyncio.run(flow.async_step_init())
+    assert _ticks(seen["forms"][-1]) == ["apply_profile", "rebuild_dashboard", "reset_settings", "reset_economics"]
+    vc = SimpleNamespace(data={CONF_DEVICE_TYPE: DEVICE_TYPE_VIRTUAL}, options={}, entry_id="V",
+                         title="Virtual cluster", subentries={})
+    flow, seen = _flow(vc)
+    asyncio.run(flow.async_step_init())
+    assert _ticks(seen["forms"][-1]) == ["apply_profile", "reset_copies", "rebuild_dashboard", "reset_settings",
+                                         "reset_economics"]
+
+
+def test_reset_economics_from_configure(monkeypatch):
+    from custom_components.zendure_restapi import books_reset
+
+    done = []
+
+    async def reset(hass, entry):
+        done.append(entry.entry_id)
+        return True
+
+    monkeypatch.setattr(books_reset, "async_reset_battery_economics", reset)
+    entry = _battery({"scan_interval": 10})
+    flow, seen = _flow(entry)
+    asyncio.run(flow.async_step_init({"scan_interval": 10, "reset_economics": True}))
+    assert done == ["B"] and "reset_economics" not in seen["entry"]["data"], "the tick is not stored"
+    vc = SimpleNamespace(data={CONF_DEVICE_TYPE: DEVICE_TYPE_VIRTUAL}, options={}, entry_id="V",
+                         title="Virtual cluster", subentries={})
+    cluster = SimpleNamespace(async_reset_books=AsyncMock())
+    flow, seen = _flow(vc)
+    flow.hass.data = {"zendure_restapi": {"V": cluster}}
+    asyncio.run(flow.async_step_init({"reset_economics": True}))
+    cluster.async_reset_books.assert_awaited_once()
+
+
+def test_no_buttons_on_the_devices():
+    from pathlib import Path
+
+    import custom_components.zendure_restapi as I
+
+    for platforms in (I.PLATFORMS, I.CLUSTER_PLATFORMS, I.VIRTUAL_PLATFORMS):
+        assert "button" not in [str(p) for p in platforms]
+    root = Path(I.__file__).parent
+    assert not (root / "button.py").exists()

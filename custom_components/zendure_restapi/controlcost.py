@@ -28,6 +28,8 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Any
 
+from .running import RunningTotal
+
 # The device's AC state: 0 off (relay open), 1 and 2 on, one per direction.
 AC_STATUS_OFF = 0
 # Draw at rest, measured with the relay open; the loss above it counts.
@@ -179,6 +181,8 @@ class ControlCost:
     floor_drops_total: int = 0
     returns: dict[str, dict[str, int]] = field(default_factory=dict)        # hour -> bin -> count
     episodes: dict[str, dict[str, int]] = field(default_factory=dict)       # size -> time -> count
+    # The control cost since the start (v1.10.3): the sensor shows it running.
+    running: RunningTotal = field(default_factory=RunningTotal)
 
     # Transient: not stored.
     _grid_at: datetime | None = None
@@ -193,7 +197,9 @@ class ControlCost:
         if day is None or day.day != today:
             if day is not None:
                 self.yesterday = day.summary()
+                self.running.close(day.day, day.control_error)
             day = self.today = CostDay(today)
+            self.running.start(today)
         return day
 
     # ── The grid, on every meter sample ──────────────────────────────
@@ -393,8 +399,30 @@ class ControlCost:
     # ── Reading ──────────────────────────────────────────────────────
 
     @property
-    def value(self) -> float | None:
+    def today_value(self) -> float | None:
         return None if self.today is None else round(self.today.control_error, 3) + 0.0
+
+    @property
+    def value(self) -> float | None:
+        """The control cost since the start (v1.10.3; today's until then)."""
+        if self.today is None and self.running.since is None:
+            return None
+        return self.running.total(self.today_value or 0.0)
+
+    def reset(self, day: str) -> None:
+        """Reset economics (v1.10.3): the running total starts afresh; today's
+        diagnostics stay, its control cost so far is left out."""
+        today = self.today_value
+        self.running.reset(day, today or 0.0, self.today.day if self.today is not None else day)
+
+    def periods(self) -> dict[str, Any]:
+        """Today, this month and the start of the running total (v1.10.3)."""
+        day = self.today.day if self.today is not None else None
+        today = self.today_value
+        # Since a Reset economics today: only what came after it.
+        shown = None if today is None else round(self.running.today(today), 3) + 0.0
+        return {"today": shown, "this_month": self.running.this_month(day, today or 0.0),
+                "since": self.running.since}
 
     def returns_total(self) -> dict[str, int]:
         out = {name: 0 for name in _return_names()}
@@ -415,6 +443,7 @@ class ControlCost:
             "returns_by_hour": {hour: dict(bins) for hour, bins in sorted(self.returns.items(), key=lambda kv: int(kv[0]))},
             "demand_episodes": {size: dict(bins) for size, bins in self.episodes.items()},
             "yesterday": self.yesterday,
+            **self.periods(),
         }
 
     # ── Storage ──────────────────────────────────────────────────────
@@ -429,6 +458,7 @@ class ControlCost:
             "floor_drops_total": self.floor_drops_total,
             "returns": self.returns,
             "episodes": self.episodes,
+            "running": self.running.to_dict(),
         }
 
     def load(self, data: Any) -> None:
@@ -444,6 +474,14 @@ class ControlCost:
                 setattr(self, key, 0)
         self.returns = _counts(data.get("returns"))
         self.episodes = _counts(data.get("episodes"))
+        # Until v1.10.2 only today and yesterday were kept: the total starts with yesterday.
+        if isinstance(data.get("running"), dict):
+            self.running = RunningTotal()
+            self.running.load(data["running"])
+        else:
+            self.running = RunningTotal.from_yesterday(self.yesterday, "control_error")
+            if self.today is not None:
+                self.running.start(self.today.day)
 
 
 def _counts(value: Any) -> dict[str, dict[str, int]]:

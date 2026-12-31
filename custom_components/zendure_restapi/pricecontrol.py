@@ -155,7 +155,7 @@ from .dayplan import (
     price_scale,
     read_prices,
 )
-from .measure import BatteryMeasure, Prices
+from .measure import BatteryMeasure, GroupMargin, Prices
 from .registry import pack_model
 from .settings import ZendureSettings
 from .solarforecast import SolarForecast
@@ -442,7 +442,18 @@ class PriceControl:
         return list(members.values()) if isinstance(members, dict) else []
 
     @property
-    def measure(self) -> BatteryMeasure | None:
+    def measure(self) -> BatteryMeasure | GroupMargin | None:
+        """What the realized margin reads: the battery's measure, or for a
+        cluster its batteries or copies added up (v1.10.3; until then none)."""
+        if self.group:
+            measures = [getattr(getattr(m, "controller", None), "measure", None) for m in self.group_members()]
+            measures = [m for m in measures if m is not None]
+            if not measures:
+                return None
+            # A Virtual cluster keeps its running total itself (v1.10.3).
+            target = self.hass.data.get(DOMAIN, {}).get(self._battery_entry_id)
+            running = getattr(target, "margin_running", None)
+            return GroupMargin(measures, running, dt_util.now().date().isoformat() if running is not None else None)
         controller = self.battery_controller
         return controller.measure if controller is not None else None
 
@@ -854,7 +865,11 @@ class PriceControl:
             self._solar_store.async_delay_save(self.solar.accuracy.to_dict, 600)
         except Exception as err:  # noqa: BLE001
             _LOGGER.debug("Solar forecast accuracy not saved: %s", err)
-        return self.solar.for_periods([(p.start, p.end) for p in periods])
+        # Out of the event loop (v1.10.3): with a long forecast this took seconds
+        # every quarter, and the meters were not read meanwhile.
+        return await self.hass.async_add_executor_job(
+            self.solar.for_periods, [(p.start, p.end) for p in periods]
+        )
 
     def _release(self) -> None:
         """Switched off: a Virtual cluster follows the real battery again (v1.8.0).

@@ -29,16 +29,16 @@ At the prices of the moment: with Price Control its import price and export valu
 
 | Entity | Formula | On by default |
 |---|---|---|
-| *Grid charging cost* | grid to battery × import price | no |
-| *PV opportunity cost* | PV to battery × export value: the export not earned | no |
-| *Avoided grid cost* | battery to home × import price | no |
-| *Feed-in revenue* | battery to grid × export value | no |
-| *Battery benefit* | avoided + feed-in − grid charging − PV opportunity, today | yes |
+| *Grid charging cost* | grid to battery × import price, since the start | no |
+| *PV opportunity cost* | PV to battery × export value: the export not earned, since the start | no |
+| *Avoided grid cost* | battery to home × import price, since the start | no |
+| *Feed-in revenue* | battery to grid × export value, since the start | no |
+| *Battery benefit* | avoided + feed-in − grid charging − PV opportunity, since the start (v1.10.3; until v1.10.2 today's, next to *Battery benefit since start*) | yes |
 | *Economic efficiency* | (avoided + feed-in) ÷ (grid charging + PV opportunity) × 100 % since the start; shown after 1 kWh each way; 100 % is break-even | yes |
 | *Stored energy cost* | what a kWh in the cells cost, weighted over grid and solar | yes |
 | *Discharge value* | (avoided + feed-in) ÷ discharged kWh since the start | yes |
 
-*Battery benefit* carries yesterday, this month and since the start as attributes, the four balances, and `including_stored_at_cost`: the result with each discharge booked against what the stored energy cost. A day that charges for tomorrow is negative; the figure since the start is the one that counts. *Stored energy cost* carries the average import price of today and, with Price Control, `break_even_price`: from that import price on, discharging the stock pays.
+*Battery benefit* carries today, yesterday, this month and since the start as attributes, each with the four balances, the day the books started (`since`), and `including_stored_at_cost`: the result with each discharge booked against what the stored energy cost. A day that charges for tomorrow is negative; the figure since the start is the one that counts. Every amount runs since its start (v1.10.3): *Battery benefit*, the four balances, *Realized margin* (the days' results added up) and *Control cost* (the days added up), each monetary with its start as last reset, so Home Assistant's statistics make the bars per day, week and month; today's figure is an attribute. *Reset economics* starts *Battery benefit*, the balances, *Realized margin* and *Control cost* afresh. *Realized margin* added up over days is not exactly the profit: each day values the stock at that day's average price; the exact figure is *Battery benefit*. On updating, today's *Battery benefit* goes with its history, and *Battery benefit since start* takes its entity id with its own history; *Realized margin* and *Control cost* start their total with yesterday, the days before are in the statistics. *Stored energy cost* carries the average import price of today and, with Price Control, `break_even_price`: from that import price on, discharging the stock pays.
 
 Wear is not in the books: it is a brake in the day plan, not a cost here. *Realized margin* of Price Control stays next to *Expected margin*; *Battery benefit* is the result.
 
@@ -48,8 +48,8 @@ Wear is not in the books: it is a brake in the day plan, not a cost here. *Reali
 
 ## Reset and limits
 
-- **Reset economics** starts the books afresh: the flows, the balances and the stored cost.
-- Energy that was in the battery when the books started counts as neither gain nor loss when it is discharged.
+- **Reset economics** (under *Configure*) starts the books afresh: the flows, the balances and the stored cost, and since v1.10.3 *Realized margin* and *Control cost*, leaving out what today had before the reset (today's diagnostics of the control cost stay). It also clears what Home Assistant recorded of them, their history and long-term statistics, so the trends and the bars per day, week and month start at the reset; this cannot be undone. The history of *Expected margin* goes too, so the margins start at the reset together; its value is the plan's and stays. It is a tick under *Configure* (a button until v1.10.2), the last and heaviest of the steps there. On a Virtual cluster the same tick does this for the cluster's books; a battery cluster adds up its batteries, so a reset there is a reset of each battery.
+- Energy that was in the battery when the books started counts as neither gain nor loss in `including_stored_at_cost` and *Realized margin* when it is discharged; *Battery benefit* counts it as revenue without a charging cost until the battery charges again ([FAQ](faq.md#battery-benefit-is-high-right-after-reset-economics)). All resets: [FAQ](faq.md#what-do-the-reset-buttons-do).
 - With panels on the device and charging from the grid at the same time, the split between grid and solar is an estimate.
 
 ---
@@ -58,9 +58,17 @@ Wear is not in the books: it is a brake in the day plan, not a cost here. *Reali
 
 ## On a cluster
 
-*Battery benefit since start* is the benefit since the start as a running total. Home Assistant's statistics turn it into the benefit per day, week and month: the *Result* section of the *Economics* tab shows those as bars. The *Price Control* tab puts *Expected margin*, *Realized margin* and *Battery benefit* side by side under *Plan and result*.
+<a id="the-economics-tab"></a>
 
-A battery cluster adds up its batteries: *Energy charged*, *Energy discharged*, *Remaining discharge time*, *Remaining charge time*, *Relay switches*, *Lost writes*, *SOC limit status*, the four flows, *Battery benefit*, *Economic efficiency* and *Stored energy cost*, on its *Cluster* and *Economics* tabs. A Virtual cluster counts what its virtual P1 imported and exported, *Energy imported* and *Energy exported*, kept across a restart. It keeps books of its own: what the copies together charged and discharged against the virtual P1, at the prices of its own Price Control (net metering on or off), else at *Cost price* of the real battery, with the same flows and amounts as a battery and *Reset economics* under *Configure*. One set for the group: copies that run at the same time share one grid. A battery cluster adds up the books of its batteries, each against the same meter; while several charge from solar and the grid at once, its grid share can come out too high.
+**The Economics tab** (v1.10.3; tiles and bar charts until v1.10.2) shows the books as three tables, each with the period in its columns. Every cell carries its unit, as a tile does: amounts with the currency sign, energy in kWh, prices per kWh; the last column is headed *Since start*, as are *Discharge value* and *Economic efficiency* (the day itself is the `since` attribute; *Reset economics* clears the history with the books, so the start is the start of everything shown). Above them *Relay cost*, *Cost price* and *Control cost* with a week's trend; under them, as on *Profiling*, tiles over the full width with a week's trend in three groups: *Margins* (*Expected margin*, *Realized margin*, *Battery benefit*; on a cluster those of its own Price Control and books), *Since start* (*Battery benefit since start*, *Economic efficiency*, *Discharge value* on a battery, *Stored energy cost*) and *Energy since start* (the four flows):
+
+- **Result:** *Avoided grid cost* and *Feed-in revenue* as gains, *Grid charging cost* and *PV opportunity cost* as costs (negative), and *Battery benefit*, their sum, for today, yesterday and since the start; under it the same with the energy still stored counted at what it cost. A day that charges for later is negative, the last row shows what it is worth.
+- **Energy flows:** the four flows today, yesterday and since the start, and the stock in the books: the energy stored since the books started, with its share from solar (energy that was in the battery before does not count).
+- **Per kWh:** *Stored energy cost* now, the average import price today, the break-even price now (with Price Control), *Discharge value* and *Economic efficiency* since the start; a value that is not there yet shows as a dash.
+
+*Battery benefit* is a running total: Home Assistant's statistics keep it per day, week and month for a card of your own. The *Price Control* tab puts *Expected margin*, *Realized margin* and *Battery benefit* side by side under *Plan and result*; on a cluster the same three, with *Realized margin* as its batteries or copies added up, each at the prices of the cluster's Price Control (v1.10.3; while several run at once the grid share can come out too high, as in the books; with net metering that makes no difference). *Battery benefit*, *Control cost* and the balances are monetary sensors that run since their start, with today's amount as an attribute, so they show the currency sign like *Realized margin* (v1.10.3).
+
+A battery cluster adds up its batteries: *Energy charged*, *Energy discharged*, *Remaining discharge time*, *Remaining charge time*, *Relay switches*, *Lost writes*, *SOC limit status*, the four flows, *Battery benefit*, *Economic efficiency* and *Stored energy cost*, on its *Cluster* and *Economics* tabs; the *Economics* tab of a cluster has the same three tables (without *Discharge value* and what is stored now), and the group's flows carry today, yesterday and this month as attributes (v1.10.3). A Virtual cluster counts what its virtual P1 imported and exported, *Energy imported* and *Energy exported*, kept across a restart. It keeps books of its own: what the copies together charged and discharged against the virtual P1, at the prices of its own Price Control (net metering on or off), else at its own *Cost price* (v1.10.3; until v1.10.2 that of the real battery), with the same flows and amounts as a battery and *Reset economics* under *Configure*. One set for the group: copies that run at the same time share one grid. A battery cluster adds up the books of its batteries, each against the same meter; while several charge from solar and the grid at once, its grid share can come out too high.
 
 ---
 

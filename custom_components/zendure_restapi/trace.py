@@ -28,8 +28,11 @@ silently resumes is worse than one you have to start yourself.
 from __future__ import annotations
 
 import csv
+import io
 import logging
 import random
+import time
+from collections import deque
 from pathlib import Path
 from typing import Any, Callable
 
@@ -40,6 +43,8 @@ from .const import (
     TRACE_DIR,
     TRACE_FLUSH_ROWS,
     TRACE_MAX_ROWS,
+    TRACE_RING_MAX_ROWS,
+    TRACE_RING_S,
     TRACE_ROWS_JITTER,
 )
 
@@ -163,6 +168,10 @@ class ZendureTrace:
         # Switching off and on again is the retry.
         self._failed = False
         self._listeners: list[Any] = []
+        # The last minutes in memory, switch or no switch (v1.10.3): one CSV
+        # line per row with the time it was taken, for the diagnostics.
+        self._ring: deque[tuple[float, str]] = deque(maxlen=TRACE_RING_MAX_ROWS)
+        self._ring_columns: tuple[str, ...] | None = None
 
     @property
     def wanted(self) -> bool:
@@ -223,8 +232,44 @@ class ZendureTrace:
 
     # ── Recording ────────────────────────────────────────────────────────
 
+    def remember(self, values: dict[str, Any], now: float | None = None) -> None:
+        """Keep one row in memory for the last TRACE_RING_S seconds (v1.10.3).
+
+        Runs on every sample, recording or not. A cluster that gains or loses a
+        battery changes its header; the rows of the old header are dropped
+        rather than shown under the wrong columns.
+        """
+        columns = tuple(self._columns_of())
+        if columns != self._ring_columns:
+            self._ring.clear()
+            self._ring_columns = columns
+        at = time.monotonic() if now is None else now
+        handle = io.StringIO()
+        csv.writer(handle).writerow([values.get(column, "") for column in columns])
+        self._ring.append((at, handle.getvalue().rstrip("\r\n")))
+        cutoff = at - TRACE_RING_S
+        while self._ring and self._ring[0][0] < cutoff:
+            self._ring.popleft()
+
+    def recent(self, now: float | None = None) -> dict[str, Any]:
+        """The rows of the last TRACE_RING_S seconds, as CSV lines with their header."""
+        cutoff = (time.monotonic() if now is None else now) - TRACE_RING_S
+        columns = self._ring_columns if self._ring_columns is not None else tuple(self._columns_of())
+        return {
+            "seconds": TRACE_RING_S,
+            "columns": list(columns),
+            "rows": [row for at, row in self._ring if at >= cutoff],
+        }
+
     async def async_sample(self, values: dict[str, Any]) -> None:
-        """Record one row. Never raises: a recorder must not stop a loop."""
+        """Record one row. Never raises: a recorder must not stop a loop.
+
+        The row is kept in memory first (v1.10.3), whether a recording runs or not.
+        """
+        try:
+            self.remember(values)
+        except Exception:  # noqa: BLE001 - the memory copy must not stop a loop
+            _LOGGER.debug("Trace: row not kept in memory", exc_info=True)
         if not self.wanted:
             if self.active:
                 await self.async_close()

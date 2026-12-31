@@ -101,6 +101,8 @@ COUNTRIES: dict[str, Country] = {
 }
 
 # Models: the defaults and the stop limit were measured on the 3000 Mix AC+.
+# A model that is not measured links to the report form (v1.10.3).
+MODEL_REPORT_URL = "https://github.com/windsurf/hassio-zendure-restapi/issues/new?template=new_model.yml"
 MODEL_MEASURED = "measured"
 MODEL_SAME_PLATFORM = "same platform"
 MODEL_UNMEASURED = "unmeasured"
@@ -118,8 +120,9 @@ MODEL_NOTES = {
     MODEL_MEASURED: "Measured on this model.",
     MODEL_SAME_PLATFORM: "Same platform as the measured 3000 Mix AC+.",
     MODEL_UNMEASURED: "Unmeasured: the stop limit uses the values of the 3000 Mix AC+. A model report with "
-                      "diagnostics helps.",
-    MODEL_EXPERIMENTAL: "Experimental: the control is not proven on a model with solar on the device.",
+                      "diagnostics helps: " + MODEL_REPORT_URL,
+    MODEL_EXPERIMENTAL: "Experimental: the control is not proven on a model with solar on the device. "
+                        "A model report with diagnostics helps: " + MODEL_REPORT_URL,
 }
 
 

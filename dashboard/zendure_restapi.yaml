@@ -1,5 +1,5 @@
 # ============================================================
-# ZENDURE RESTAPI DASHBOARD - v1.10.2
+# ZENDURE RESTAPI DASHBOARD - v1.10.3
 # ============================================================
 #
 # The dashboard "Zendure RestAPI" in three views, read through
@@ -215,6 +215,11 @@ views:
       entity: sensor.zendure_solarflow_3000_mix_ac_controller_status
       name:
         type: entity
+    - type: tile
+      entity: switch.zendure_solarflow_3000_mix_ac_trace_recording
+      name:
+        type: entity
+      vertical: false
     - type: tile
       entity: number.zendure_solarflow_3000_mix_ac_manual_power
       name:
@@ -1678,7 +1683,103 @@ views:
       heading_style: title
       icon: mdi:cash-clock
     - type: tile
+      entity: number.zendure_solarflow_3000_mix_ac_relay_cost
+      name:
+        type: entity
+      features:
+      - type: numeric-input
+        style: slider
+      grid_options:
+        columns: 6
+        rows: 2
+    - type: tile
+      entity: number.zendure_solarflow_3000_mix_ac_cost_price
+      name:
+        type: entity
+      features:
+      - type: numeric-input
+        style: slider
+      grid_options:
+        columns: 6
+        rows: 2
+    - type: tile
       entity: sensor.zendure_solarflow_3000_mix_ac_control_cost
+      name:
+        type: entity
+      features:
+      - type: trend-graph
+        hours_to_show: 168
+      grid_options:
+        columns: 12
+        rows: 2
+  - type: grid
+    column_span: 2
+    cards:
+    - type: heading
+      heading: Result
+      heading_style: title
+      icon: mdi:cash-plus
+    - type: markdown
+      content: |
+        {% set b = 'sensor.zendure_solarflow_3000_mix_ac_battery_benefit' %}{% set t = state_attr(b, 'today') or {} %}{% set y = state_attr(b, 'yesterday') or {} %}{% set s = state_attr(b, 'since_start') or {} %}{% set u = (state_attr('sensor.zendure_solarflow_3000_mix_ac_battery_benefit', 'unit_of_measurement') or '').split('/')[0] %}{% set cur = {'EUR': '€', 'USD': '$', 'GBP': '£', 'JPY': '¥', 'INR': '₹', 'CNY': '¥'}.get(u, (u ~ ' ') if u else '') %}{% macro v(p, k, sign=1) %}{% set x = p.get(k) %}{% if x is none %}–{% elif (x * sign) | round(2) == 0 %}{{ cur }}0.00{% else %}{{ ('+' if x * sign > 0 else '-') ~ cur ~ ('%.2f' | format((x * sign) | abs)) }}{% endif %}{% endmacro %}| | Today | Yesterday | Since start |
+        |:--|--:|--:|--:|
+        | Avoided grid cost | {{ v(t, 'avoided_grid_cost', 1) }} | {{ v(y, 'avoided_grid_cost', 1) }} | {{ v(s, 'avoided_grid_cost', 1) }} |
+        | Feed-in revenue | {{ v(t, 'feed_in_revenue', 1) }} | {{ v(y, 'feed_in_revenue', 1) }} | {{ v(s, 'feed_in_revenue', 1) }} |
+        | Grid charging cost | {{ v(t, 'grid_charging_cost', -1) }} | {{ v(y, 'grid_charging_cost', -1) }} | {{ v(s, 'grid_charging_cost', -1) }} |
+        | PV opportunity cost | {{ v(t, 'pv_opportunity_cost', -1) }} | {{ v(y, 'pv_opportunity_cost', -1) }} | {{ v(s, 'pv_opportunity_cost', -1) }} |
+        | **Battery benefit** | **{{ v(t, 'benefit') }}** | **{{ v(y, 'benefit') }}** | **{{ v(s, 'benefit') }}** |
+        | With the stored energy at cost | {{ v(t, 'including_stored_at_cost') }} | {{ v(y, 'including_stored_at_cost') }} | {{ v(s, 'including_stored_at_cost') }} |
+      grid_options:
+        columns: full
+        rows: auto
+  - type: grid
+    column_span: 2
+    cards:
+    - type: heading
+      heading: Energy flows
+      heading_style: title
+      icon: mdi:swap-vertical
+    - type: markdown
+      content: |
+        {% macro v(e, k) %}{% set x = state_attr(e, k) if k else states(e) %}{% if x is none or x in ['unknown', 'unavailable'] %}–{% else %}{{ '%.2f' | format(x | float(0)) }} kWh{% endif %}{% endmacro %}| | Today | Yesterday | Since start |
+        |:--|--:|--:|--:|
+        | Grid to battery | {{ v('sensor.zendure_solarflow_3000_mix_ac_grid_to_battery', 'today') }} | {{ v('sensor.zendure_solarflow_3000_mix_ac_grid_to_battery', 'yesterday') }} | {{ v('sensor.zendure_solarflow_3000_mix_ac_grid_to_battery', none) }} |
+        | PV to battery | {{ v('sensor.zendure_solarflow_3000_mix_ac_pv_to_battery', 'today') }} | {{ v('sensor.zendure_solarflow_3000_mix_ac_pv_to_battery', 'yesterday') }} | {{ v('sensor.zendure_solarflow_3000_mix_ac_pv_to_battery', none) }} |
+        | Battery to home | {{ v('sensor.zendure_solarflow_3000_mix_ac_battery_to_home', 'today') }} | {{ v('sensor.zendure_solarflow_3000_mix_ac_battery_to_home', 'yesterday') }} | {{ v('sensor.zendure_solarflow_3000_mix_ac_battery_to_home', none) }} |
+        | Battery to grid | {{ v('sensor.zendure_solarflow_3000_mix_ac_battery_to_grid', 'today') }} | {{ v('sensor.zendure_solarflow_3000_mix_ac_battery_to_grid', 'yesterday') }} | {{ v('sensor.zendure_solarflow_3000_mix_ac_battery_to_grid', none) }} |
+        {% set k = state_attr('sensor.zendure_solarflow_3000_mix_ac_stored_energy_cost', 'stored_kwh') %}{% set pv = state_attr('sensor.zendure_solarflow_3000_mix_ac_stored_energy_cost', 'share_from_pv') %}{% if k is not none %}
+        Stock in the books: {{ '%.2f' | format(k) }} kWh{{ ', ' ~ (pv * 100) | round(0) | int ~ ' % from solar' if pv is not none else '' }}{% endif %}
+      grid_options:
+        columns: full
+        rows: auto
+  - type: grid
+    column_span: 2
+    cards:
+    - type: heading
+      heading: Per kWh
+      heading_style: title
+      icon: mdi:cash-multiple
+    - type: markdown
+      content: |
+        {% set u = (state_attr('sensor.zendure_solarflow_3000_mix_ac_stored_energy_cost', 'unit_of_measurement') or '').split('/')[0] %}{% set cur = {'EUR': '€', 'USD': '$', 'GBP': '£', 'JPY': '¥', 'INR': '₹', 'CNY': '¥'}.get(u, (u ~ ' ') if u else '') %}{% macro p(x) %}{% if x is none or x in ['unknown', 'unavailable'] %}–{% else %}{{ cur ~ ('%.3f' | format(x | float(0))) }}/kWh{% endif %}{% endmacro %}{% macro pct(x) %}{% if x is none or x in ['unknown', 'unavailable'] %}–{% else %}{{ '%.1f' | format(x | float(0)) }} %{% endif %}{% endmacro %}| | Value |
+        |:--|--:|
+        | Stored energy cost, now | {{ p(states('sensor.zendure_solarflow_3000_mix_ac_stored_energy_cost')) }} |
+        {% if state_attr('sensor.zendure_solarflow_3000_mix_ac_stored_energy_cost', 'average_price_today') is not none %}| Average import price, today | {{ p(state_attr('sensor.zendure_solarflow_3000_mix_ac_stored_energy_cost', 'average_price_today')) }} |
+        {% endif %}{% if state_attr('sensor.zendure_solarflow_3000_mix_ac_stored_energy_cost', 'break_even_price') is not none %}| Break-even price, now | {{ p(state_attr('sensor.zendure_solarflow_3000_mix_ac_stored_energy_cost', 'break_even_price')) }} |
+        {% endif %}| Discharge value, since start | {{ p(states('sensor.zendure_solarflow_3000_mix_ac_discharge_value')) }} |
+        | Economic efficiency, since start | {{ pct(states('sensor.zendure_solarflow_3000_mix_ac_economic_efficiency')) }} |
+      grid_options:
+        columns: full
+        rows: auto
+  - type: grid
+    column_span: 2
+    cards:
+    - type: heading
+      heading: Margins
+      heading_style: title
+      icon: mdi:cash-check
+    - type: tile
+      entity: sensor.price_control_expected_margin
       name:
         type: entity
       features:
@@ -1698,207 +1799,99 @@ views:
         columns: 12
         rows: 2
     - type: tile
-      entity: number.zendure_solarflow_3000_mix_ac_relay_cost
+      entity: sensor.zendure_solarflow_3000_mix_ac_battery_benefit
       name:
         type: entity
       features:
-      - type: numeric-input
-        style: slider
-    - type: tile
-      entity: number.zendure_solarflow_3000_mix_ac_cost_price
-      name:
-        type: entity
-      features:
-      - type: numeric-input
-        style: slider
+      - type: trend-graph
+        hours_to_show: 168
+      grid_options:
+        columns: 12
+        rows: 2
   - type: grid
     column_span: 2
     cards:
     - type: heading
-      heading: Economics
+      heading: Since start
       heading_style: title
-      icon: mdi:cash-multiple
-    - type: tile
-      entity: sensor.zendure_solarflow_3000_mix_ac_battery_benefit
-      name:
-        type: entity
-    - type: tile
-      entity: sensor.zendure_solarflow_3000_mix_ac_battery_benefit_since_start
-      name:
-        type: entity
+      icon: mdi:chart-line
     - type: tile
       entity: sensor.zendure_solarflow_3000_mix_ac_economic_efficiency
       name:
         type: entity
-    - type: tile
-      entity: sensor.zendure_solarflow_3000_mix_ac_stored_energy_cost
-      name:
-        type: entity
+      features:
+      - type: trend-graph
+        hours_to_show: 168
+      grid_options:
+        columns: 12
+        rows: 2
     - type: tile
       entity: sensor.zendure_solarflow_3000_mix_ac_discharge_value
       name:
         type: entity
+      features:
+      - type: trend-graph
+        hours_to_show: 168
+      grid_options:
+        columns: 12
+        rows: 2
+    - type: tile
+      entity: sensor.zendure_solarflow_3000_mix_ac_stored_energy_cost
+      name:
+        type: entity
+      features:
+      - type: trend-graph
+        hours_to_show: 168
+      grid_options:
+        columns: 12
+        rows: 2
+  - type: grid
+    column_span: 2
+    cards:
+    - type: heading
+      heading: Energy since start
+      heading_style: title
+      icon: mdi:swap-vertical
     - type: tile
       entity: sensor.zendure_solarflow_3000_mix_ac_grid_to_battery
       name:
         type: entity
+      features:
+      - type: trend-graph
+        hours_to_show: 168
+      grid_options:
+        columns: 12
+        rows: 2
     - type: tile
       entity: sensor.zendure_solarflow_3000_mix_ac_pv_to_battery
       name:
         type: entity
+      features:
+      - type: trend-graph
+        hours_to_show: 168
+      grid_options:
+        columns: 12
+        rows: 2
     - type: tile
       entity: sensor.zendure_solarflow_3000_mix_ac_battery_to_home
       name:
         type: entity
+      features:
+      - type: trend-graph
+        hours_to_show: 168
+      grid_options:
+        columns: 12
+        rows: 2
     - type: tile
       entity: sensor.zendure_solarflow_3000_mix_ac_battery_to_grid
       name:
         type: entity
-  - type: grid
-    cards:
-    - type: heading
-      heading: Result
-      heading_style: title
-      icon: mdi:chart-bar
-    - type: statistics-graph
-      title: Per day
-      entities:
-      - entity: sensor.zendure_solarflow_3000_mix_ac_battery_benefit_since_start
-        name: Battery benefit
-      chart_type: bar
-      stat_types:
-      - change
-      period: day
-      days_to_show: 30
-      hide_legend: true
+      features:
+      - type: trend-graph
+        hours_to_show: 168
       grid_options:
-        columns: full
-    - type: statistics-graph
-      title: Per week
-      entities:
-      - entity: sensor.zendure_solarflow_3000_mix_ac_battery_benefit_since_start
-        name: Battery benefit
-      chart_type: bar
-      stat_types:
-      - change
-      period: week
-      days_to_show: 91
-      hide_legend: true
-      grid_options:
-        columns: full
-    - type: statistics-graph
-      title: Per month
-      entities:
-      - entity: sensor.zendure_solarflow_3000_mix_ac_battery_benefit_since_start
-        name: Battery benefit
-      chart_type: bar
-      stat_types:
-      - change
-      period: month
-      days_to_show: 365
-      hide_legend: true
-      grid_options:
-        columns: full
-    column_span: 2
-  - type: grid
-    column_span: 4
-    cards:
-    - type: heading
-      heading: Per day
-      heading_style: title
-      icon: mdi:chart-bar
-    - type: custom:apexcharts-card
-      graph_span: 30d
-      span:
-        end: day
-      header:
-        show: true
-        title: Energy flows
-        show_states: false
-      yaxis:
-      - id: energy
-        min: 0
-        decimals: 1
-      apex_config:
-        chart:
-          height: 220
-        legend:
-          show: true
-        tooltip:
-          x:
-            format: dd-MM
-        grid:
-          borderColor: rgba(127, 127, 127, 0.25)
-          strokeDashArray: 0
-      series:
-      - entity: sensor.zendure_solarflow_3000_mix_ac_grid_to_battery
-        name: Grid to battery
-        type: column
-        unit: kWh
-        color: '#E53935'
-        opacity: 0.5
-        float_precision: 2
-        statistics:
-          type: change
-          period: day
-          align: middle
-        show:
-          in_header: false
-          legend_value: false
-        yaxis_id: energy
-        stroke_width: 1
-      - entity: sensor.zendure_solarflow_3000_mix_ac_pv_to_battery
-        name: PV to battery
-        type: column
-        unit: kWh
-        color: '#FFB300'
-        opacity: 0.5
-        float_precision: 2
-        statistics:
-          type: change
-          period: day
-          align: middle
-        show:
-          in_header: false
-          legend_value: false
-        yaxis_id: energy
-        stroke_width: 1
-      - entity: sensor.zendure_solarflow_3000_mix_ac_battery_to_home
-        name: Battery to home
-        type: column
-        unit: kWh
-        color: '#4CAF50'
-        opacity: 0.5
-        float_precision: 2
-        statistics:
-          type: change
-          period: day
-          align: middle
-        show:
-          in_header: false
-          legend_value: false
-        yaxis_id: energy
-        stroke_width: 1
-      - entity: sensor.zendure_solarflow_3000_mix_ac_battery_to_grid
-        name: Battery to grid
-        type: column
-        unit: kWh
-        color: '#1E88E5'
-        opacity: 0.5
-        float_precision: 2
-        statistics:
-          type: change
-          period: day
-          align: middle
-        show:
-          in_header: false
-          legend_value: false
-        yaxis_id: energy
-        stroke_width: 1
-      grid_options:
-        columns: full
-        rows: auto
-      hours_12: false
+        columns: 12
+        rows: 2
 - title: Profiling
   path: profiling
   icon: mdi:account-clock-outline

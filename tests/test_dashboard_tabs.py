@@ -60,9 +60,12 @@ def test_the_settings_of_the_control_are_on_settings_not_on_the_first_tab():
         return {c.get("entity") for s in view["sections"] for c in s["cards"]}
     first, settings = entities(views["Battery"]), entities(views["Settings"])
     for key in ("number.{b}charge_buffer", "select.{b}meter_source", "number.{b}trim_strength",
-                "switch.{b}trace_recording", "switch.{b}keep_converter_ready"):
+                "switch.{b}keep_converter_ready"):
         entity = key.format(b=D.TEMPLATE_BATTERY)
         assert entity in settings and entity not in first, entity
+    # v1.10.3: Trace recording next to the controller status as well, as on a cluster.
+    trace = f"switch.{D.TEMPLATE_BATTERY}trace_recording"
+    assert trace in settings and trace in first
 
 
 def test_tables_carry_no_explanation_only_an_empty_one_says_why():

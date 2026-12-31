@@ -26,6 +26,7 @@ from typing import Any
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import EVENT_HOMEASSISTANT_STOP
 from homeassistant.core import HomeAssistant, callback
+from homeassistant.util import dt as dt_util
 from homeassistant.helpers.dispatcher import async_dispatcher_connect, async_dispatcher_send
 from homeassistant.helpers.event import async_track_time_interval
 from homeassistant.helpers.storage import Store
@@ -86,7 +87,8 @@ from ..cluster.contract import GroupSettings
 from ..cluster.runtime import ClusterCoordinator
 from ..member import ZendureMember
 from ..registry import model_name, pack_model
-from ..settings import SettingsView, ZendureSettings
+from ..running import RunningTotal
+from ..settings import SettingsView, ZendureSettings, start_costs
 from .api import VirtualApi
 from .device import VirtualDevice
 from .meter import VirtualMeter
@@ -238,6 +240,10 @@ class VirtualCluster:
         self.start_offsets: list[float] = []
         self._running = False
         self._books_store: Store | None = None
+        # Realized margin and Control cost since the start (v1.10.3): kept by
+        # the cluster, as its copies keep nothing across a restart.
+        self.margin_running = RunningTotal()
+        self.control_running = RunningTotal()
 
     # ── What the entities read ──────────────────────────────────────────
 
@@ -434,9 +440,11 @@ class VirtualCluster:
 
         self.meter = VirtualMeter(self.source, lambda: [c.device for c in self.clones], self.load_factor)
         self.meter.entry_id = self.entry.entry_id
-        # The books (v1.10.1): the cluster's own Price Control, else Cost price of the real battery.
+        # The books (v1.10.1): the cluster's own Price Control, else its own
+        # Cost price (v1.10.3; until v1.10.2 that of the real battery, unseen).
+        start_costs(self.settings, self.source_settings, self.entry.title, f"the real battery {self.source_name}")
         self.meter.prices = self._group_prices
-        self.meter.cost_price = lambda: max(0.0, float(self.source_settings.get_float(OPT_COST_PRICE)))
+        self.meter.cost_price = lambda: max(0.0, float(self.settings.get_float(OPT_COST_PRICE)))
         await self._load_books()
 
         own = dict(source_entry.options) if source_entry is not None else {}
@@ -475,7 +483,8 @@ class VirtualCluster:
         for clone in self.clones:
             await clone.coordinator.async_refresh()
             clone.controller.attach_external(self.meter)
-            clone.member.join(self.group, self.entry.title, self.cluster.secondaries_against)
+            clone.member.join(self.group, self.entry.title, self.cluster.secondaries_against,
+                              self.entry.entry_id)
 
             def _on_update(c: Clone = clone) -> None:
                 c.controller.observe()
@@ -633,18 +642,41 @@ class VirtualCluster:
     async def _load_books(self) -> None:
         self._books_store = Store(self.hass, BOOKS_STORE_VERSION, f"{DOMAIN}.economics_{self.entry.entry_id}")
         try:
-            self.meter.economics.load(await self._books_store.async_load())
+            data = await self._books_store.async_load()
+            self.meter.economics.load(data)
+            if isinstance(data, dict):
+                # The copies start today from nothing: what they had stays as carry.
+                self.margin_running.load(data.get("margin_running"), restarted=True)
+                self.control_running.load(data.get("control_running"), restarted=True)
         except Exception:  # noqa: BLE001 - a broken file must not stop the cluster
             _LOGGER.warning("Virtual cluster: the books could not be read; starting afresh")
 
     async def async_save_books(self) -> None:
         if self._books_store is not None and self.meter is not None:
-            await self._books_store.async_save(self.meter.economics.to_dict())
+            await self._books_store.async_save({
+                **self.meter.economics.to_dict(),
+                "margin_running": self.margin_running.to_dict(),
+                "control_running": self.control_running.to_dict(),
+            })
 
     async def async_reset_books(self) -> None:
         """Reset economics of the cluster: the books start afresh."""
         if self.meter is not None:
+            # v1.10.3: the history and statistics of the books go first, so the
+            # trends start at the reset.
+            from ..books_reset import async_forget_books, cluster_book_keys
+
+            await async_forget_books(self.hass, self.entry.entry_id, self.entry.entry_id, cluster_book_keys(),
+                                     self.entry.title)
+            today = dt_util.now().date().isoformat()
             self.meter.economics.reset()
+            # The realized margin starts afresh with the books, the copies' too;
+            # the control cost leaves out what today had so far (v1.10.3).
+            for clone in self.clones:
+                clone.controller.measure.reset_margin(today)
+            self.margin_running.reset(today)
+            own = self.control_running
+            own.reset(today, own.carry + own.last, own.day)
             await self.async_save_books()
             async_dispatcher_send(self.hass, self.signal)
 

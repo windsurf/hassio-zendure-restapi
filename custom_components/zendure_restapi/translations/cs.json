@@ -140,14 +140,16 @@
           "solar_energy_entity": "Solární energie mimo baterii (volitelné, pro nástěnku)",
           "reset_settings": "Obnovit nastavení: nastavení regulace zpět na výchozí hodnoty",
           "rebuild_dashboard": "Znovu sestavit nástěnku (vaše úpravy se ztratí)",
-          "apply_profile": "Použít profil: nastavení pro zemi a smlouvu"
+          "apply_profile": "Použít profil: nastavení pro zemi a smlouvu",
+          "reset_economics": "Resetovat ekonomiku: účetnictví začne znovu (nelze vrátit)"
         },
         "data_description": {
           "scan_interval": "Baterie: ponechte výchozí hodnotu 10. Při kratším intervalu může výkon začít kolísat a baterie nereaguje rychleji. Elektroměr P1 Zendure: použijte 1, výchozí hodnotu od v1.10.0.",
           "solar_power_entity": "Chytrá zásuvka na mikroměniči nebo druhý měnič. Řady PV na nástěnce ji ukazují: místo vlastního PV baterie, pokud se nepoužívá, jinak vedle něj. Řízení ji nepotřebuje, síťový elektroměr tento výkon už vidí.",
           "solar_energy_entity": "Její počítadlo kWh, pro denní součty na kartě History.",
           "reset_settings": "Rezervy, prahy, čekací doby, minimální výkony a síla korekce se vrátí na výchozí hodnoty (viz dokumentace). Operation mode, Max. nabíjecí a vybíjecí výkon, ochrana SOC, měřič a Price Control zůstávají beze změny. V clusteru platí nastavení skupiny.",
-          "apply_profile": "Několik nastavení vyplývá ze smlouvy: Stop charging below, SOC protection a Cost price. Tři krátké kroky ukážou, co se změní, než se cokoli použije. Operation mode, maximální výkony, elektroměr a Price Control zůstávají beze změny."
+          "apply_profile": "Několik nastavení vyplývá ze smlouvy: Stop charging below, SOC protection a Cost price. Tři krátké kroky ukážou, co se změní, než se cokoli použije. Operation mode, maximální výkony, elektroměr a Price Control zůstávají beze změny.",
+          "reset_economics": "Účetnictví, Realized margin a Control cost začnou znovu; jejich historie a dlouhodobé statistiky se smažou, také u Expected margin. Tento krok nelze vrátit."
         }
       },
       "external": {
@@ -202,12 +204,14 @@
           "reset_copies": "Resetovat kopie: každá kopie se zastaví a znovu spustí kolem stavu nabití vaší baterie",
           "reset_settings": "Reset settings: every setting of the Virtual cluster and its copies back to its default",
           "rebuild_dashboard": "Znovu sestavit nástěnku (vaše úpravy se ztratí)",
-          "apply_profile": "Použít profil: nastavení pro zemi a smlouvu"
+          "apply_profile": "Použít profil: nastavení pro zemi a smlouvu",
+          "reset_economics": "Resetovat ekonomiku: účetnictví začne znovu (nelze vrátit)"
         },
         "data_description": {
           "reset_copies": "The copies stop, both limits go to 0, and each starts again at your battery's state of charge plus its SoC offset.",
           "reset_settings": "Každé nastavení Virtual cluster a jeho kopií se vrátí na výchozí hodnotu (viz dokumentace). Kopie běží dál; zaškrtněte také Resetovat kopie, aby se spustily s novými odchylkami. Vaše vlastní baterie a Price Control zůstávají beze změny.",
-          "apply_profile": "Několik nastavení vyplývá ze smlouvy: Stop charging below, SOC protection a Cost price. Tři krátké kroky ukážou, co se změní, než se cokoli použije. Operation mode, maximální výkony, elektroměr a Price Control zůstávají beze změny."
+          "apply_profile": "Několik nastavení vyplývá ze smlouvy: Stop charging below, SOC protection a Cost price. Tři krátké kroky ukážou, co se změní, než se cokoli použije. Operation mode, maximální výkony, elektroměr a Price Control zůstávají beze změny.",
+          "reset_economics": "Účetnictví Virtual cluster, jeho Realized margin a Control cost začnou znovu; jejich historie a dlouhodobé statistiky se smažou, také u Expected margin. Tento krok nelze vrátit. Vaší vlastní baterie se to netýká."
         }
       },
       "profile_country": {
@@ -777,7 +781,7 @@
         "name": "Discharge limit"
       },
       "cluster_status": {
-        "name": "Stav",
+        "name": "Stav regulátoru",
         "state": {
           "standby": "Pohotovost",
           "idle": "Nečinný",
@@ -835,11 +839,8 @@
       "grid_while_empty": {
         "name": "Síť při prázdné baterii"
       },
-      "battery_benefit": {
-        "name": "Přínos baterie"
-      },
       "battery_benefit_total": {
-        "name": "Přínos baterie od začátku"
+        "name": "Přínos baterie"
       },
       "grid_charging_cost": {
         "name": "Náklady na nabíjení ze sítě"
@@ -877,11 +878,8 @@
       "group_battery_to_grid": {
         "name": "Baterie do sítě"
       },
-      "group_battery_benefit": {
-        "name": "Přínos baterie"
-      },
       "group_battery_benefit_total": {
-        "name": "Přínos baterie od začátku"
+        "name": "Přínos baterie"
       },
       "group_economic_efficiency": {
         "name": "Ekonomická účinnost"
@@ -1110,17 +1108,6 @@
       },
       "take_part": {
         "name": "Účastnit se"
-      }
-    },
-    "button": {
-      "reset": {
-        "name": "Reset"
-      },
-      "rebuild_dashboard": {
-        "name": "Znovu sestavit nástěnku"
-      },
-      "reset_economics": {
-        "name": "Resetovat ekonomiku"
       }
     }
   },

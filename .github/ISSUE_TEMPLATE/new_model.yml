@@ -8,6 +8,10 @@ body:
       value: |
         Thank you. A diagnostics download from a real device is what turns a model from
         "experimental" into "supported". Serial numbers and IP addresses are redacted from it.
+
+        The most useful report: let the battery run 15 minutes in `smart_matching` with a few
+        changing loads (a kettle, a microwave), then download the diagnostics. Since v1.10.3
+        the download holds those 15 minutes of the control.
   - type: input
     id: model
     attributes:
@@ -50,15 +54,23 @@ body:
         - "Yes"
     validations:
       required: true
+  - type: checkboxes
+    id: tested
+    attributes:
+      label: What did you test
+      options:
+        - label: Zero on the meter (`smart_matching`)
+        - label: Price Control
+        - label: A battery cluster
   - type: textarea
     id: diagnostics
     attributes:
       label: Diagnostics
-      description: Device page → three dots → Download diagnostics. Drag the file in here.
+      description: Device page → three dots → Download diagnostics, within 15 minutes of the test. Drag the file in here.
     validations:
       required: true
   - type: textarea
     id: behaviour
     attributes:
       label: What works, and what does not
-      description: Entities missing or showing nonsense, how the smart modes behave. A trace file (Trace recording switch) from a smart mode is very welcome.
+      description: Entities missing or showing nonsense, how the smart modes behave. For a longer test a trace file (Trace recording switch) is welcome.

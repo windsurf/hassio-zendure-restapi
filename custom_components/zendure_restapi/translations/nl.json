@@ -140,14 +140,16 @@
           "solar_energy_entity": "Zonne-energie van buiten de batterij (optioneel, voor het dashboard)",
           "reset_settings": "Instellingen terugzetten: de regelinstellingen terug naar hun standaardwaarde",
           "rebuild_dashboard": "Dashboard opnieuw opbouwen (je eigen wijzigingen daarin gaan verloren)",
-          "apply_profile": "Profiel toepassen: instellingen voor je land en contract"
+          "apply_profile": "Profiel toepassen: instellingen voor je land en contract",
+          "reset_economics": "Boekhouding opnieuw beginnen (niet terug te draaien)"
         },
         "data_description": {
           "scan_interval": "Batterij: houd de standaardwaarde 10 aan. Met een korter interval kan het vermogen gaan slingeren, en de batterij reageert er niet sneller door. Zendure P1-meter: gebruik 1, de standaard sinds v1.10.0.",
           "solar_power_entity": "Een slimme stekker aan een micro-omvormer of een tweede omvormer. De PV-series van het dashboard tonen hem: in plaats van de eigen PV van de batterij als die niet in gebruik is, anders ernaast. Voor het sturen is hij niet nodig, de netmeter ziet dit vermogen al.",
           "solar_energy_entity": "De kWh-teller ervan, voor de dagtotalen op het tabblad History.",
           "reset_settings": "Buffers, drempels, wachttijden, minimale vermogens en bijstuursterkte terug naar hun standaardwaarde (zie de documentatie). Operation mode, Max. laadvermogen en Max. ontlaadvermogen, SOC-bescherming, de meter en Price Control blijven zoals ze zijn. In een cluster gelden de instellingen van de groep.",
-          "apply_profile": "Een paar instellingen volgen uit je contract: Stop charging below, SOC protection en Cost price. Drie korte stappen tonen wat er verandert voordat er iets wordt toegepast. Operation mode, de maximale vermogens, de meter en Price Control blijven zoals ze zijn."
+          "apply_profile": "Een paar instellingen volgen uit je contract: Stop charging below, SOC protection en Cost price. Drie korte stappen tonen wat er verandert voordat er iets wordt toegepast. Operation mode, de maximale vermogens, de meter en Price Control blijven zoals ze zijn.",
+          "reset_economics": "De boeken, Realized margin en Control cost beginnen opnieuw; hun geschiedenis en langetermijnstatistiek worden gewist, ook die van Expected margin. Dit is niet terug te draaien."
         }
       },
       "external": {
@@ -202,12 +204,14 @@
           "reset_copies": "Kopieën resetten: elke kopie stil en opnieuw gestart rond de laadtoestand van je batterij",
           "reset_settings": "Instellingen terugzetten: alle instellingen van het virtuele cluster en zijn kopieën terug naar de standaardwaarde",
           "rebuild_dashboard": "Dashboard opnieuw opbouwen (je eigen wijzigingen daarin gaan verloren)",
-          "apply_profile": "Profiel toepassen: instellingen voor je land en contract"
+          "apply_profile": "Profiel toepassen: instellingen voor je land en contract",
+          "reset_economics": "Boekhouding opnieuw beginnen (niet terug te draaien)"
         },
         "data_description": {
           "reset_copies": "De kopieën stoppen, beide limieten gaan naar 0, en elke kopie begint opnieuw op de laadtoestand van je batterij plus zijn SoC-afwijking.",
           "reset_settings": "Elke instelling van het Virtual cluster en zijn kopieën terug naar de standaardwaarde (zie de documentatie). De kopieën blijven doorlopen; vink ook Kopieën resetten aan om ze met de nieuwe afwijkingen te starten. Je eigen batterij en Price Control blijven ongemoeid.",
-          "apply_profile": "Een paar instellingen volgen uit je contract: Stop charging below, SOC protection en Cost price. Drie korte stappen tonen wat er verandert voordat er iets wordt toegepast. Operation mode, de maximale vermogens, de meter en Price Control blijven zoals ze zijn."
+          "apply_profile": "Een paar instellingen volgen uit je contract: Stop charging below, SOC protection en Cost price. Drie korte stappen tonen wat er verandert voordat er iets wordt toegepast. Operation mode, de maximale vermogens, de meter en Price Control blijven zoals ze zijn.",
+          "reset_economics": "De boeken van het Virtual cluster, zijn Realized margin en Control cost beginnen opnieuw; hun geschiedenis en langetermijnstatistiek worden gewist, ook die van Expected margin. Dit is niet terug te draaien. Je eigen batterij blijft ongemoeid."
         }
       },
       "profile_country": {
@@ -777,7 +781,7 @@
         "name": "Ontlaadlimiet"
       },
       "cluster_status": {
-        "name": "Status",
+        "name": "Regelaarstatus",
         "state": {
           "standby": "Stand-by",
           "idle": "Inactief",
@@ -835,11 +839,8 @@
       "grid_while_empty": {
         "name": "Net bij lege batterij"
       },
-      "battery_benefit": {
-        "name": "Batterijopbrengst"
-      },
       "battery_benefit_total": {
-        "name": "Batterijopbrengst sinds de start"
+        "name": "Batterijopbrengst"
       },
       "grid_charging_cost": {
         "name": "Kosten laden uit net"
@@ -877,11 +878,8 @@
       "group_battery_to_grid": {
         "name": "Batterij naar net"
       },
-      "group_battery_benefit": {
-        "name": "Batterijopbrengst"
-      },
       "group_battery_benefit_total": {
-        "name": "Batterijopbrengst sinds de start"
+        "name": "Batterijopbrengst"
       },
       "group_economic_efficiency": {
         "name": "Economisch rendement"
@@ -1110,17 +1108,6 @@
       },
       "take_part": {
         "name": "Meedoen"
-      }
-    },
-    "button": {
-      "reset": {
-        "name": "Reset"
-      },
-      "rebuild_dashboard": {
-        "name": "Dashboard opnieuw opbouwen"
-      },
-      "reset_economics": {
-        "name": "Boekhouding opnieuw beginnen"
       }
     }
   },

@@ -2,7 +2,8 @@
   "domain": "zendure_restapi",
   "name": "Zendure RestAPI",
   "after_dependencies": [
-    "energy"
+    "energy",
+    "recorder"
   ],
   "codeowners": [
     "@windsurf"
@@ -14,7 +15,7 @@
   "iot_class": "local_polling",
   "issue_tracker": "https://github.com/windsurf/hassio-zendure-restapi/issues",
   "requirements": [],
-  "version": "1.10.2",
+  "version": "1.10.3",
   "zeroconf": [
     "_zendure._tcp.local.",
     {

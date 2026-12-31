@@ -1,5 +1,5 @@
 # ============================================================
-# VIRTUAL CLUSTER DASHBOARD - v1.10.2
+# VIRTUAL CLUSTER DASHBOARD - v1.10.3
 # ============================================================
 #
 # The dashboard "Virtual Cluster" as the integration builds it
@@ -42,7 +42,7 @@ views:
       - type: entity
         entity: sensor.virtual_cluster_state_of_charge
       - type: entity
-        entity: sensor.virtual_cluster_status
+        entity: sensor.virtual_cluster_controller_status
       - type: entity
         entity: select.virtual_cluster_operation_mode
     - type: tile
@@ -73,7 +73,7 @@ views:
       entity: sensor.price_control_virtual_cluster_status
       name: Price Control
     - type: tile
-      entity: sensor.virtual_cluster_status
+      entity: sensor.virtual_cluster_controller_status
       name: Integration
       icon: mdi:tag-outline
       state_content: integration_version
@@ -88,10 +88,10 @@ views:
       - type: entity
         entity: select.virtual_cluster_operation_mode
       - type: entity
-        entity: sensor.virtual_cluster_status
+        entity: sensor.virtual_cluster_controller_status
     - type: markdown
       content: |
-        {% set s = 'sensor.virtual_cluster_status' %}{% set b = state_attr(s, 'batteries') or {} %}
+        {% set s = 'sensor.virtual_cluster_controller_status' %}{% set b = state_attr(s, 'batteries') or {} %}
         **Status** {{ states(s) }} – {{ state_attr(s, 'reason') }}
 
         **Primary** {{ state_attr(s, 'primary') or '–' }} | **Running** {{ b.values() | selectattr('limit', 'gt', 0) | list | count + (1 if state_attr(s, 'primary') else 0) }} of {{ b | count }} | **Demand** {{ state_attr(s, 'demand') }} W | **Grid at last distribution** {{ state_attr(s, 'grid') }} W
@@ -109,6 +109,15 @@ views:
       grid_options:
         columns: 12
         rows: 2
+    - type: tile
+      entity: sensor.virtual_cluster_controller_status
+      name:
+        type: entity
+    - type: tile
+      entity: switch.virtual_cluster_trace_recording
+      name:
+        type: entity
+      vertical: false
   - type: grid
     column_span: 2
     cards:
@@ -196,7 +205,7 @@ views:
       name:
         type: entity
     - type: tile
-      entity: sensor.virtual_cluster_status
+      entity: sensor.virtual_cluster_controller_status
       name:
         type: entity
   - type: grid
@@ -210,7 +219,7 @@ views:
       content: |-
         | Battery | Role | Direction | Limit | Power |
         |---|---|---|---:|---:|
-        {% set b = state_attr('sensor.virtual_cluster_status', 'batteries') or {} %}{% set p = {"Real": "sensor.zendure_solarflow_3000_mix_ac_battery_power", "Virtual copy 1": "sensor.virtual_copy_1_battery_power", "Virtual copy 2": "sensor.virtual_copy_2_battery_power", "Virtual copy 3": "sensor.virtual_copy_3_battery_power"} %}{% for name, v in b.items() %}{% set w = states(p[name]) | float(none) if name in p else none %}{% if v.role == 'primary' %}{% set d = 'none' if w is none or (w | abs) <= 25 else ('discharge' if w > 0 else 'charge') %}| {{ name }} | primary | {{ d }} | own loop |{% else %}| {{ name }} | {{ v.role }} | {{ v.direction }} | {{ v.limit }} W |{% endif %} {{ (w | round(0) | int) ~ ' W' if w is not none else '–' }} |
+        {% set b = state_attr('sensor.virtual_cluster_controller_status', 'batteries') or {} %}{% set p = {"Real": "sensor.zendure_solarflow_3000_mix_ac_battery_power", "Virtual copy 1": "sensor.virtual_copy_1_battery_power", "Virtual copy 2": "sensor.virtual_copy_2_battery_power", "Virtual copy 3": "sensor.virtual_copy_3_battery_power"} %}{% for name, v in b.items() %}{% set w = states(p[name]) | float(none) if name in p else none %}{% if v.role == 'primary' %}{% set d = 'none' if w is none or (w | abs) <= 25 else ('discharge' if w > 0 else 'charge') %}| {{ name }} | primary | {{ d }} | own loop |{% else %}| {{ name }} | {{ v.role }} | {{ v.direction }} | {{ v.limit }} W |{% endif %} {{ (w | round(0) | int) ~ ' W' if w is not none else '–' }} |
         {% endfor %}
       grid_options:
         columns: full
@@ -325,6 +334,10 @@ views:
         - day_plan_solar
     - type: tile
       entity: sensor.price_control_virtual_cluster_realized_margin
+      name:
+        type: entity
+    - type: tile
+      entity: sensor.virtual_cluster_battery_benefit
       name:
         type: entity
     column_span: 4
@@ -1626,94 +1639,204 @@ views:
       heading_style: title
       icon: mdi:cash-clock
     - type: tile
+      entity: number.virtual_cluster_relay_cost
+      name:
+        type: entity
+      features:
+      - type: numeric-input
+        style: slider
+      grid_options:
+        columns: 6
+        rows: 2
+    - type: tile
+      entity: number.virtual_cluster_cost_price
+      name:
+        type: entity
+      features:
+      - type: numeric-input
+        style: slider
+      grid_options:
+        columns: 6
+        rows: 2
+    - type: tile
       entity: sensor.virtual_cluster_control_cost
       name:
         type: entity
-  - type: grid
-    column_span: 2
-    cards:
-    - type: heading
-      heading: Economics
-      heading_style: title
-      icon: mdi:cash-multiple
-    - type: tile
-      entity: sensor.virtual_cluster_battery_benefit
-      name:
-        type: entity
-    - type: tile
-      entity: sensor.virtual_cluster_battery_benefit_since_start
-      name:
-        type: entity
-    - type: tile
-      entity: sensor.virtual_cluster_economic_efficiency
-      name:
-        type: entity
-    - type: tile
-      entity: sensor.virtual_cluster_stored_energy_cost
-      name:
-        type: entity
-    - type: tile
-      entity: sensor.virtual_cluster_grid_to_battery
-      name:
-        type: entity
-    - type: tile
-      entity: sensor.virtual_cluster_pv_to_battery
-      name:
-        type: entity
-    - type: tile
-      entity: sensor.virtual_cluster_battery_to_home
-      name:
-        type: entity
-    - type: tile
-      entity: sensor.virtual_cluster_battery_to_grid
-      name:
-        type: entity
+      features:
+      - type: trend-graph
+        hours_to_show: 168
+      grid_options:
+        columns: 12
+        rows: 2
   - type: grid
     column_span: 2
     cards:
     - type: heading
       heading: Result
       heading_style: title
-      icon: mdi:chart-bar
-    - type: statistics-graph
-      title: Per day
-      entities:
-      - entity: sensor.virtual_cluster_battery_benefit_since_start
-        name: Battery benefit
-      chart_type: bar
-      stat_types:
-      - change
-      period: day
-      days_to_show: 30
-      hide_legend: true
+      icon: mdi:cash-plus
+    - type: markdown
+      content: |
+        {% set b = 'sensor.virtual_cluster_battery_benefit' %}{% set t = state_attr(b, 'today') or {} %}{% set y = state_attr(b, 'yesterday') or {} %}{% set s = state_attr(b, 'since_start') or {} %}{% set u = (state_attr('sensor.virtual_cluster_battery_benefit', 'unit_of_measurement') or '').split('/')[0] %}{% set cur = {'EUR': '€', 'USD': '$', 'GBP': '£', 'JPY': '¥', 'INR': '₹', 'CNY': '¥'}.get(u, (u ~ ' ') if u else '') %}{% macro v(p, k, sign=1) %}{% set x = p.get(k) %}{% if x is none %}–{% elif (x * sign) | round(2) == 0 %}{{ cur }}0.00{% else %}{{ ('+' if x * sign > 0 else '-') ~ cur ~ ('%.2f' | format((x * sign) | abs)) }}{% endif %}{% endmacro %}| | Today | Yesterday | Since start |
+        |:--|--:|--:|--:|
+        | Avoided grid cost | {{ v(t, 'avoided_grid_cost', 1) }} | {{ v(y, 'avoided_grid_cost', 1) }} | {{ v(s, 'avoided_grid_cost', 1) }} |
+        | Feed-in revenue | {{ v(t, 'feed_in_revenue', 1) }} | {{ v(y, 'feed_in_revenue', 1) }} | {{ v(s, 'feed_in_revenue', 1) }} |
+        | Grid charging cost | {{ v(t, 'grid_charging_cost', -1) }} | {{ v(y, 'grid_charging_cost', -1) }} | {{ v(s, 'grid_charging_cost', -1) }} |
+        | PV opportunity cost | {{ v(t, 'pv_opportunity_cost', -1) }} | {{ v(y, 'pv_opportunity_cost', -1) }} | {{ v(s, 'pv_opportunity_cost', -1) }} |
+        | **Battery benefit** | **{{ v(t, 'benefit') }}** | **{{ v(y, 'benefit') }}** | **{{ v(s, 'benefit') }}** |
+        | With the stored energy at cost | {{ v(t, 'including_stored_at_cost') }} | {{ v(y, 'including_stored_at_cost') }} | {{ v(s, 'including_stored_at_cost') }} |
       grid_options:
         columns: full
-    - type: statistics-graph
-      title: Per week
-      entities:
-      - entity: sensor.virtual_cluster_battery_benefit_since_start
-        name: Battery benefit
-      chart_type: bar
-      stat_types:
-      - change
-      period: week
-      days_to_show: 91
-      hide_legend: true
+        rows: auto
+  - type: grid
+    column_span: 2
+    cards:
+    - type: heading
+      heading: Energy flows
+      heading_style: title
+      icon: mdi:swap-vertical
+    - type: markdown
+      content: |
+        {% macro v(e, k) %}{% set x = state_attr(e, k) if k else states(e) %}{% if x is none or x in ['unknown', 'unavailable'] %}–{% else %}{{ '%.2f' | format(x | float(0)) }} kWh{% endif %}{% endmacro %}| | Today | Yesterday | Since start |
+        |:--|--:|--:|--:|
+        | Grid to battery | {{ v('sensor.virtual_cluster_grid_to_battery', 'today') }} | {{ v('sensor.virtual_cluster_grid_to_battery', 'yesterday') }} | {{ v('sensor.virtual_cluster_grid_to_battery', none) }} |
+        | PV to battery | {{ v('sensor.virtual_cluster_pv_to_battery', 'today') }} | {{ v('sensor.virtual_cluster_pv_to_battery', 'yesterday') }} | {{ v('sensor.virtual_cluster_pv_to_battery', none) }} |
+        | Battery to home | {{ v('sensor.virtual_cluster_battery_to_home', 'today') }} | {{ v('sensor.virtual_cluster_battery_to_home', 'yesterday') }} | {{ v('sensor.virtual_cluster_battery_to_home', none) }} |
+        | Battery to grid | {{ v('sensor.virtual_cluster_battery_to_grid', 'today') }} | {{ v('sensor.virtual_cluster_battery_to_grid', 'yesterday') }} | {{ v('sensor.virtual_cluster_battery_to_grid', none) }} |
+        {% set k = state_attr('sensor.virtual_cluster_stored_energy_cost', 'stored_kwh') %}{% set pv = state_attr('sensor.virtual_cluster_stored_energy_cost', 'share_from_pv') %}{% if k is not none %}
+        Stock in the books: {{ '%.2f' | format(k) }} kWh{{ ', ' ~ (pv * 100) | round(0) | int ~ ' % from solar' if pv is not none else '' }}{% endif %}
       grid_options:
         columns: full
-    - type: statistics-graph
-      title: Per month
-      entities:
-      - entity: sensor.virtual_cluster_battery_benefit_since_start
-        name: Battery benefit
-      chart_type: bar
-      stat_types:
-      - change
-      period: month
-      days_to_show: 365
-      hide_legend: true
+        rows: auto
+  - type: grid
+    column_span: 2
+    cards:
+    - type: heading
+      heading: Per kWh
+      heading_style: title
+      icon: mdi:cash-multiple
+    - type: markdown
+      content: |
+        {% set u = (state_attr('sensor.virtual_cluster_stored_energy_cost', 'unit_of_measurement') or '').split('/')[0] %}{% set cur = {'EUR': '€', 'USD': '$', 'GBP': '£', 'JPY': '¥', 'INR': '₹', 'CNY': '¥'}.get(u, (u ~ ' ') if u else '') %}{% macro p(x) %}{% if x is none or x in ['unknown', 'unavailable'] %}–{% else %}{{ cur ~ ('%.3f' | format(x | float(0))) }}/kWh{% endif %}{% endmacro %}{% macro pct(x) %}{% if x is none or x in ['unknown', 'unavailable'] %}–{% else %}{{ '%.1f' | format(x | float(0)) }} %{% endif %}{% endmacro %}| | Value |
+        |:--|--:|
+        | Stored energy cost, now | {{ p(states('sensor.virtual_cluster_stored_energy_cost')) }} |
+        {% if state_attr('sensor.virtual_cluster_stored_energy_cost', 'average_price_today') is not none %}| Average import price, today | {{ p(state_attr('sensor.virtual_cluster_stored_energy_cost', 'average_price_today')) }} |
+        {% endif %}{% if state_attr('sensor.virtual_cluster_stored_energy_cost', 'break_even_price') is not none %}| Break-even price, now | {{ p(state_attr('sensor.virtual_cluster_stored_energy_cost', 'break_even_price')) }} |
+        {% endif %}| Economic efficiency, since start | {{ pct(states('sensor.virtual_cluster_economic_efficiency')) }} |
       grid_options:
         columns: full
+        rows: auto
+  - type: grid
+    column_span: 2
+    cards:
+    - type: heading
+      heading: Margins
+      heading_style: title
+      icon: mdi:cash-check
+    - type: tile
+      entity: sensor.price_control_virtual_cluster_expected_margin
+      name:
+        type: entity
+      features:
+      - type: trend-graph
+        hours_to_show: 168
+      grid_options:
+        columns: 12
+        rows: 2
+    - type: tile
+      entity: sensor.price_control_virtual_cluster_realized_margin
+      name:
+        type: entity
+      features:
+      - type: trend-graph
+        hours_to_show: 168
+      grid_options:
+        columns: 12
+        rows: 2
+    - type: tile
+      entity: sensor.virtual_cluster_battery_benefit
+      name:
+        type: entity
+      features:
+      - type: trend-graph
+        hours_to_show: 168
+      grid_options:
+        columns: 12
+        rows: 2
+  - type: grid
+    column_span: 2
+    cards:
+    - type: heading
+      heading: Since start
+      heading_style: title
+      icon: mdi:chart-line
+    - type: tile
+      entity: sensor.virtual_cluster_economic_efficiency
+      name:
+        type: entity
+      features:
+      - type: trend-graph
+        hours_to_show: 168
+      grid_options:
+        columns: 12
+        rows: 2
+    - type: tile
+      entity: sensor.virtual_cluster_stored_energy_cost
+      name:
+        type: entity
+      features:
+      - type: trend-graph
+        hours_to_show: 168
+      grid_options:
+        columns: 12
+        rows: 2
+  - type: grid
+    column_span: 2
+    cards:
+    - type: heading
+      heading: Energy since start
+      heading_style: title
+      icon: mdi:swap-vertical
+    - type: tile
+      entity: sensor.virtual_cluster_grid_to_battery
+      name:
+        type: entity
+      features:
+      - type: trend-graph
+        hours_to_show: 168
+      grid_options:
+        columns: 12
+        rows: 2
+    - type: tile
+      entity: sensor.virtual_cluster_pv_to_battery
+      name:
+        type: entity
+      features:
+      - type: trend-graph
+        hours_to_show: 168
+      grid_options:
+        columns: 12
+        rows: 2
+    - type: tile
+      entity: sensor.virtual_cluster_battery_to_home
+      name:
+        type: entity
+      features:
+      - type: trend-graph
+        hours_to_show: 168
+      grid_options:
+        columns: 12
+        rows: 2
+    - type: tile
+      entity: sensor.virtual_cluster_battery_to_grid
+      name:
+        type: entity
+      features:
+      - type: trend-graph
+        hours_to_show: 168
+      grid_options:
+        columns: 12
+        rows: 2
 - title: Settings
   path: settings
   icon: mdi:tune

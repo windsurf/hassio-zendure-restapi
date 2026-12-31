@@ -140,14 +140,16 @@
           "solar_energy_entity": "Énergie solaire hors batterie (facultatif, pour le tableau de bord)",
           "reset_settings": "Réinitialiser les réglages : les réglages de la régulation à leurs valeurs par défaut",
           "rebuild_dashboard": "Reconstruire le tableau de bord (vos modifications sont perdues)",
-          "apply_profile": "Appliquer un profil : réglages pour votre pays et votre contrat"
+          "apply_profile": "Appliquer un profil : réglages pour votre pays et votre contrat",
+          "reset_economics": "Réinitialiser l'économie : les comptes repartent de zéro (irréversible)"
         },
         "data_description": {
           "scan_interval": "Batterie : gardez la valeur par défaut de 10. Avec un intervalle plus court, la puissance peut osciller et la batterie ne réagit pas plus vite. Compteur P1 Zendure : utilisez 1, la valeur par défaut depuis v1.10.0.",
           "solar_power_entity": "Une prise connectée sur un micro-onduleur ou un second onduleur. Les séries PV du tableau de bord l'affichent : à la place du PV de la batterie s'il n'est pas utilisé, à côté sinon. La régulation n'en a pas besoin, le compteur réseau voit déjà cette puissance.",
           "solar_energy_entity": "Son compteur kWh, pour les totaux journaliers de l'onglet History.",
           "reset_settings": "Marges, seuils, temps d'attente, puissances minimales et force de correction reviennent à leurs valeurs par défaut (voir la documentation). Operation mode, puissance de charge et de décharge max., protection SOC, le compteur et Price Control restent tels quels. Dans un cluster, les réglages du groupe s'appliquent.",
-          "apply_profile": "Quelques réglages découlent de votre contrat : Stop charging below, SOC protection et Cost price. Trois courtes étapes montrent ce qui change avant toute application. Operation mode, les puissances maximales, le compteur et Price Control ne sont pas modifiés."
+          "apply_profile": "Quelques réglages découlent de votre contrat : Stop charging below, SOC protection et Cost price. Trois courtes étapes montrent ce qui change avant toute application. Operation mode, les puissances maximales, le compteur et Price Control ne sont pas modifiés.",
+          "reset_economics": "Les comptes, Realized margin et Control cost repartent de zéro ; leur historique et leurs statistiques à long terme sont supprimés, ceux de Expected margin aussi. C'est irréversible."
         }
       },
       "external": {
@@ -202,12 +204,14 @@
           "reset_copies": "Réinitialiser les copies : chaque copie s'arrête et redémarre autour de l'état de charge de votre batterie",
           "reset_settings": "Reset settings: every setting of the Virtual cluster and its copies back to its default",
           "rebuild_dashboard": "Reconstruire le tableau de bord (vos modifications sont perdues)",
-          "apply_profile": "Appliquer un profil : réglages pour votre pays et votre contrat"
+          "apply_profile": "Appliquer un profil : réglages pour votre pays et votre contrat",
+          "reset_economics": "Réinitialiser l'économie : les comptes repartent de zéro (irréversible)"
         },
         "data_description": {
           "reset_copies": "The copies stop, both limits go to 0, and each starts again at your battery's state of charge plus its SoC offset.",
           "reset_settings": "Chaque réglage du Virtual cluster et de ses copies revient à sa valeur par défaut (voir la documentation). Les copies continuent de tourner ; cochez aussi Réinitialiser les copies pour les démarrer avec les nouveaux écarts. Votre propre batterie et Price Control ne sont pas modifiés.",
-          "apply_profile": "Quelques réglages découlent de votre contrat : Stop charging below, SOC protection et Cost price. Trois courtes étapes montrent ce qui change avant toute application. Operation mode, les puissances maximales, le compteur et Price Control ne sont pas modifiés."
+          "apply_profile": "Quelques réglages découlent de votre contrat : Stop charging below, SOC protection et Cost price. Trois courtes étapes montrent ce qui change avant toute application. Operation mode, les puissances maximales, le compteur et Price Control ne sont pas modifiés.",
+          "reset_economics": "Les comptes du Virtual cluster, sa Realized margin et son Control cost repartent de zéro ; leur historique et leurs statistiques à long terme sont supprimés, ceux de Expected margin aussi. C'est irréversible. Votre propre batterie n'est pas touchée."
         }
       },
       "profile_country": {
@@ -777,7 +781,7 @@
         "name": "Discharge limit"
       },
       "cluster_status": {
-        "name": "Statut",
+        "name": "État du régulateur",
         "state": {
           "standby": "Veille",
           "idle": "Inactif",
@@ -835,11 +839,8 @@
       "grid_while_empty": {
         "name": "Réseau batterie vide"
       },
-      "battery_benefit": {
-        "name": "Gain de la batterie"
-      },
       "battery_benefit_total": {
-        "name": "Gain de la batterie depuis le début"
+        "name": "Gain de la batterie"
       },
       "grid_charging_cost": {
         "name": "Coût de charge réseau"
@@ -877,11 +878,8 @@
       "group_battery_to_grid": {
         "name": "Batterie vers réseau"
       },
-      "group_battery_benefit": {
-        "name": "Gain de la batterie"
-      },
       "group_battery_benefit_total": {
-        "name": "Gain de la batterie depuis le début"
+        "name": "Gain de la batterie"
       },
       "group_economic_efficiency": {
         "name": "Efficacité économique"
@@ -1110,17 +1108,6 @@
       },
       "take_part": {
         "name": "Participer"
-      }
-    },
-    "button": {
-      "reset": {
-        "name": "Reset"
-      },
-      "rebuild_dashboard": {
-        "name": "Reconstruire le tableau de bord"
-      },
-      "reset_economics": {
-        "name": "Réinitialiser l'économie"
       }
     }
   },

@@ -79,6 +79,7 @@ from .const import (
 )
 from .entity import TranslatedName
 from .pricecontrol import PriceControl
+from .running import since_reset
 from .settings import ZendureSettings
 from .solarforecast import solcast_installed
 
@@ -278,6 +279,7 @@ def price_entities(platform: Platform, hass: HomeAssistant, entry: ConfigEntry) 
             PriceFormulaSensor(entry, price, exp, "export_value"),
             PlanSensor(entry, price, plan),
             MarginSensor(entry, price, margin),
+            # On a cluster its batteries or copies added up (v1.10.3).
             RealizedMarginSensor(entry, price, REALIZED_MARGIN_DESCRIPTION),
             SolarForecastSensor(entry, price, SOLAR_FORECAST_SENSOR),
         ]
@@ -592,7 +594,8 @@ REFRESH = timedelta(minutes=1)
 
 
 class RealizedMarginSensor(PriceEntity, SensorEntity):
-    """Today's result of the battery at the prices of each moment."""
+    """Today's result of the battery at the prices of each moment; on a
+    cluster, its batteries or copies added up (v1.10.3)."""
 
     _unrecorded_attributes = frozenset({"yesterday"})
 
@@ -612,22 +615,30 @@ class RealizedMarginSensor(PriceEntity, SensorEntity):
 
     @property
     def native_value(self) -> float | None:
+        """Since the start (v1.10.3; today's until then): Home Assistant's
+        statistics make the bars per day, week and month."""
         measure = self._price.measure
-        return measure.realized_margin if measure is not None else None
+        return measure.realized_margin_total if measure is not None else None
 
     @property
     def native_unit_of_measurement(self) -> str | None:
         return _currency(self.hass)
 
     @property
-    def last_reset(self) -> datetime:
-        return dt_util.start_of_local_day()
+    def last_reset(self) -> datetime | None:
+        """The start of the running total; Reset economics starts a new one."""
+        measure = self._price.measure
+        return since_reset(measure.margin_periods().get("since")) if measure is not None else None
 
     @property
     def extra_state_attributes(self) -> dict[str, Any] | None:
         measure = self._price.measure
         if measure is None:
             return None
-        today = measure.margin.summary() if measure.margin is not None else {}
+        if hasattr(measure, "today"):
+            today = measure.today() or {}
+        else:
+            today = measure.margin.summary() if measure.margin is not None else {}
+        today = dict(today)
         today.pop("day", None)
-        return {**today, "yesterday": measure.margin_yesterday}
+        return {**today, "yesterday": measure.margin_yesterday, **measure.margin_periods()}

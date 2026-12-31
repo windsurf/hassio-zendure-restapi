@@ -29,7 +29,9 @@ Start from what you see: a status text, a notification, a number on the dashboar
 | Most cards are missing from the dashboard | ⚠️ no | [Entity IDs](#the-dashboard-misses-most-cards-after-a-fresh-installation) |
 | Every entity of the battery goes unavailable for a moment | ⚠️ a weak connection | [The connection](#everything-goes-unavailable-for-a-moment) |
 | The pack says discharging while nothing goes to the house | ✅ yes | [The converter](#the-pack-says-discharging-while-nothing-goes-to-the-house) |
-| *Battery benefit* is negative today | ✅ yes, on a day that charges | [The books](#battery-benefit-is-negative-today) |
+| *Battery benefit* drops on a day that charges | ✅ yes, it comes right over a cycle | [The books](#battery-benefit-drops-on-a-day-that-charges) |
+| *Battery benefit* is high right after *Reset economics* | ✅ yes, until the battery charges again | [After a reset](#battery-benefit-is-high-right-after-reset-economics) |
+| What the resets under *Configure* do | ✅ | [The resets](#what-do-the-reset-buttons-do) |
 | A second home battery behind the same meter | 🔋 one steers at a time | [Two batteries](#a-second-home-battery-behind-the-same-meter) |
 | A notification in Home Assistant | 🔔 | [Notifications](#notifications) |
 | Which country and contract to choose in *Apply profile* | 💶 | [The profile](#which-country-and-contract-do-i-choose) |
@@ -41,6 +43,7 @@ Start from what you see: a status text, a notification, a number on the dashboar
 | The other batteries of the cluster start on every short peak | 🔋 only with *Concentrate below* at 0 | [Peaks](#the-other-batteries-start-on-every-short-peak) |
 | The relays of the cluster switch often | 🔋 two settings help | [Relay switches](#how-do-i-limit-relay-switches-in-a-cluster) |
 | Does a cluster need a Price Control of its own? | 🔋 only for a day plan for the group | [Price Control for a cluster](#does-a-cluster-need-a-price-control-of-its-own) |
+| What the diagnostics download contains | 🐞 | [The download](#what-does-the-diagnostics-download-contain) |
 
 **Sections:** ✅ [This is normal](#this-is-normal) · 🛠️ [Something is wrong](#something-is-wrong) · 🔔 [Notifications](#notifications) · 💶 [Price Control](#price-control) · 🔋 [Clusters](#clusters) · 🐞 [Before you open an issue](#before-you-open-an-issue)
 
@@ -152,11 +155,38 @@ How much sun is lost? With panels outside the battery, the surplus is not lost b
 
 **This is normal** in `smart_charge_only` and the other smart modes. The converter stays awake to start at once, and that costs roughly 15 to 60 W, taken from the cells. The pack reports it as discharging; *Battery power* and *Home output power*, the AC side, stay at 0 W. In `standby` the battery rests and the draw drops to a few watts.
 
-<a id="battery-benefit-is-negative-today"></a>
+<a id="battery-benefit-drops-on-a-day-that-charges"></a>
 
-### *Battery benefit* is negative today
+### *Battery benefit* drops on a day that charges
 
-**This is normal** on a day that charges for tomorrow: charging is booked when it happens, the discharge that pays for it comes later. The figure since the start counts, in the attributes of *Battery benefit*; `including_stored_at_cost` books each discharge against what the stored energy cost and stays calm per day. See [Economics](economics.md#what-it-is-worth).
+**This is normal.** *Battery benefit* runs since the start of the books. Charging is booked when it happens, the discharge that pays for it comes later, so on a day that charges for tomorrow the total drops and today's part in the attributes is negative. Over a full cycle it comes right. `including_stored_at_cost` books each discharge against what the stored energy cost and stays calm per day. See [Economics](economics.md#what-it-is-worth).
+
+<a id="battery-benefit-is-high-right-after-reset-economics"></a>
+
+### *Battery benefit* is high right after *Reset economics*
+
+**This is normal.** The books start empty, but the battery is usually not: everything discharged after the reset counts as revenue without a charging cost. It evens out once the battery charges again; with the same state of charge at the start and the end, the total is right. Meanwhile `including_stored_at_cost` and *Realized margin* give the calm figure: energy from before the books counts as neither gain nor loss. To avoid it, reset with an empty battery.
+
+<a id="what-do-the-reset-buttons-do"></a>
+
+### What do the resets under *Configure* do?
+
+Since v1.10.3 none of them is a button on the device: a step that cannot be undone is not one press away. Open the entry with *Configure* and tick the one you want; ticks are not stored. They are listed with the lightest first.
+
+| Where | Tick under *Configure* | What it does |
+|---|---|---|
+| Battery | *Apply profile* | A few settings from your country and contract; three short steps show what changes before anything is applied |
+| Battery | *Rebuild dashboard* | The dashboard again; your own changes to it are lost |
+| Battery | *Reset settings* | The controller settings back to their defaults; *Operation mode*, the maximum powers, SOC protection, the meter and Price Control stay |
+| Battery | *Reset economics* | The books, *Realized margin* and *Control cost* start afresh; their history and long-term statistics are deleted, those of *Expected margin* too |
+| Battery cluster | *Apply profile*, *Rebuild dashboard* | As on a battery. No reset of its own: its books add up its batteries, so *Reset economics* on each battery starts them afresh |
+| Virtual cluster | *Apply profile* | As on a battery, for the group; your own battery is not touched |
+| Virtual cluster | *Reset copies* | Every copy still, both limits 0, and started again at your battery's state of charge plus its SoC offset |
+| Virtual cluster | *Rebuild dashboard* | As on a battery |
+| Virtual cluster | *Reset settings* | Every setting of the cluster and its copies back to its default; the copies keep running, your own battery and Price Control are not touched |
+| Virtual cluster | *Reset economics* | As on a battery, for the books of the cluster |
+
+**Reset economics cannot be undone:** the bars per day, week and month from before the reset are gone too. See [Reset and limits](economics.md#reset-and-limits).
 
 <a id="a-setting-is-gone-from-the-first-tab-of-the-dashboard"></a>
 
@@ -219,7 +249,7 @@ Why: a reading that is too old, missing, not a number, or beyond the 17.25 kW of
 What you do:
 1. Check for a second controller: the Zendure app on an energy plan of its own, or another automation that writes to the battery. Another integration that only reads the battery every few seconds counts too: its requests keep the device busy, also when it is set to standby. Disable its polling, or the integration itself.
 2. Look at the attribute `by_gap`: losses in `under_1_3_s` mean writes came too fast after each other.
-3. Turn on debug logging and *Trace recording* for an hour, and attach both to an issue.
+3. Download the diagnostics within 15 minutes of a rise: they hold the last 15 minutes of the control. For a longer look, turn on debug logging and *Trace recording* for an hour, and attach both to an issue.
 
 ### The battery charges from the grid after a firmware upgrade
 
@@ -413,7 +443,7 @@ Only the primary keeps its relay closed at 30 W; the relay of another battery op
 
 ### Only one battery of my cluster runs
 
-**This is normal at a low demand.** Below *Concentrate below* the primary works alone; the others come in once the demand has lasted the cluster's *Start after*. See [Battery cluster](cluster.md).
+**This is normal at a low demand.** Below *Concentrate below* the primary works alone; the others come in once the demand has lasted the cluster's *Start after*, and only when they have room in that direction (a full battery does not charge). The status then reads `concentrated`. Its attribute `batteries` shows what the cluster orders: the primary steers itself and reads `own loop`, its power is `primary_power`. See [Battery cluster](cluster.md#reading-the-status).
 
 <a id="the-other-batteries-start-on-every-short-peak"></a>
 
@@ -442,9 +472,15 @@ For a day plan for the group, choose **Add integration → Zendure RestAPI → P
 ## 🐞 Before you open an issue
 
 1. Note the version: *Controller status*, attribute `integration_version`.
-2. Download the diagnostics from the device page.
-3. Turn on debug logging (see [Debug logging](../README2.md#debug-logging)) and *Trace recording* on the battery, and reproduce the problem. The trace is written to the folder `zendure_restapi` in the Home Assistant configuration directory.
-4. Open an [issue](https://github.com/windsurf/hassio-zendure-restapi/issues) with what you saw, what you expected, the diagnostics and the trace.
+2. Download the diagnostics from the device page, within 15 minutes of the problem: since v1.10.3 they hold the last 15 minutes of the control (see [What does the diagnostics download contain?](#what-does-the-diagnostics-download-contain)). For a cluster, download them from the cluster too; for Price Control, from Price Control or from the battery it steers.
+3. Only for a problem that needs longer: turn on debug logging (see [Debug logging](../README2.md#debug-logging)) and *Trace recording* on the battery, and reproduce the problem. The trace is written to the folder `zendure_restapi` in the Home Assistant configuration directory.
+4. Open an [issue](https://github.com/windsurf/hassio-zendure-restapi/issues) with what you saw, what you expected and the diagnostics, and the trace if you made one.
+
+<a id="what-does-the-diagnostics-download-contain"></a>
+
+### What does the diagnostics download contain?
+
+**What the device reports, what was measured, and the last 15 minutes of the control** (v1.10.3). The battery's download holds the version, the settings, firmware and packs, the keys without an entity, restarts, the last report, the meters and the measured diagnostics; the controller status with its reason; `recent_trace`, one row per meter sample over the last 15 minutes with the columns of a trace file, kept in memory also when *Trace recording* is off; and, when a Price Control steers the battery, its status, settings and plan. A battery cluster and a Virtual cluster hold their status, their readings and their own `recent_trace`, one row per decision. Serial numbers, IP addresses and the trace file name are left out. Not in it: the log, and anything older than 15 minutes or from before a restart.
 
 ---
 

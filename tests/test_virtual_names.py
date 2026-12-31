@@ -134,3 +134,19 @@ def test_group_ids_are_moved_for_both_kinds(monkeypatch):
     assert CE.migrate_group_ids(hass, entry) == 1
     assert registry.ids[("sensor", "E_group_power")] == "sensor.battery_cluster_battery_power"
     assert registry.ids[("sensor", "E_group_state_of_charge")] == "sensor.my_soc"
+
+
+def test_the_cluster_status_is_named_controller_status_as_on_a_battery(monkeypatch):
+    """Status until v1.10.2; the id moves once, an id renamed by hand stays."""
+    assert CE.STATUS_DESCRIPTION.name == "Controller status" and CE.STATUS_DESCRIPTION.key == "cluster_status"
+    registry, entry, _clones, hass = setup(monkeypatch, {
+        ("sensor", "E_cluster_status"): "sensor.virtual_cluster_status",
+    })
+    entry.title = "Virtual cluster"
+    assert CE.migrate_group_ids(hass, entry) == 1
+    assert registry.ids[("sensor", "E_cluster_status")] == "sensor.virtual_cluster_controller_status"
+    assert CE.migrate_group_ids(hass, entry) == 0, "once"
+    registry, entry, _clones, hass = setup(monkeypatch, {("sensor", "E_cluster_status"): "sensor.my_cluster"})
+    entry.title = "Virtual cluster"
+    assert CE.migrate_group_ids(hass, entry) == 0
+    assert registry.ids[("sensor", "E_cluster_status")] == "sensor.my_cluster"

@@ -5,7 +5,7 @@ from __future__ import annotations
 import logging
 import time
 from dataclasses import dataclass
-from datetime import timedelta
+from datetime import datetime, timedelta
 from typing import Any
 
 from homeassistant.components.sensor import (
@@ -51,6 +51,7 @@ from .p1meter import ExternalMeter
 from .registry import pack_model
 from .energy import EnergyAccumulator, WriteGate, split_signed
 from .coordinator import ZendureCoordinator
+from .running import since_reset
 from .entity import align_entity_ids, device_prefix, TranslatedName, ZendureEntity, entity_shows_values
 from .properties import (
     AC_STATUS_MAP,
@@ -943,6 +944,11 @@ class ZendureMeasureDescription(SensorEntityDescription):
     attributes: Any = None
     # In the currency Home Assistant is set to (v1.9.4).
     currency: bool = False
+    # An amount since a start (v1.10.3): monetary with the start as its last
+    # reset, so Home Assistant shows the currency sign and its statistics make
+    # the bars per day, week and month. A function of the measure giving the
+    # day it started.
+    since: Any = None
 
 
 def _blocks(direction: str):
@@ -1118,9 +1124,11 @@ MEASURE_SENSORS: tuple[ZendureMeasureDescription, ...] = (
     ZendureMeasureDescription(
         key="control_cost",
         name="Control cost",
-        state_class=SensorStateClass.MEASUREMENT,
+        device_class=SensorDeviceClass.MONETARY,
+        state_class=SensorStateClass.TOTAL,
         icon="mdi:cash-clock",
         currency=True,
+        since=lambda m: m.control.running.since,
         value=lambda m: m.control.value,
         attributes=lambda m: {
             **m.control.attributes(),
@@ -1208,15 +1216,17 @@ def _flow(key: str, name: str, icon: str, enabled: bool = True) -> ZendureMeasur
 
 def _money(key: str, name: str, icon: str, enabled: bool = False) -> ZendureMeasureDescription:
     return ZendureMeasureDescription(
-        key=key, name=name, icon=icon, currency=True,
-        state_class=SensorStateClass.MEASUREMENT,
+        key=key, name=name, icon=icon, currency=True, since=lambda m: m.economics.since,
+        device_class=SensorDeviceClass.MONETARY, state_class=SensorStateClass.TOTAL,
         suggested_display_precision=2,
         entity_registry_enabled_default=enabled,
-        value=lambda m, k=key: round(m.economics.today[k], 2) + 0.0,
+        # Since the start (v1.10.3; today's until then).
+        value=lambda m, k=key: round(m.economics.total[k], 2) + 0.0,
         attributes=lambda m, k=key: {
+            "today": round(m.economics.today[k], 2),
             "yesterday": None if m.economics.yesterday is None else round(m.economics.yesterday[k], 2),
             "this_month": round(m.economics.this_month[k], 2),
-            "since_start": round(m.economics.total[k], 2),
+            "since": m.economics.since,
             "price_source": m.economics.source,
         },
     )
@@ -1232,8 +1242,9 @@ def _benefit_attributes(m: Any) -> dict[str, Any]:
         "since_start": e.balance(e.total),
         "since": e.since,
         "price_source": e.source,
-        "basis": "avoided grid cost + feed-in revenue - grid charging cost - PV opportunity cost, today; "
-                 "a day that charges for tomorrow can be negative, the total since the start counts. "
+        "basis": "avoided grid cost + feed-in revenue - grid charging cost - PV opportunity cost, since the "
+                 "start; today, yesterday and this month in their attributes; a day that charges for tomorrow "
+                 "can be negative. "
                  "including_stored_at_cost: each discharge against what the stored energy cost instead",
     }
 
@@ -1245,19 +1256,16 @@ ECONOMICS_SENSORS: tuple[ZendureMeasureDescription, ...] = (
     _flow("battery_to_grid", "Battery to grid", "mdi:transmission-tower-import"),
     _flow("grid_export", "Grid export", "mdi:transmission-tower-import", enabled=False),
     _flow("grid_while_empty", "Grid while empty", "mdi:battery-alert-variant-outline", enabled=False),
+    # Battery benefit since the start, as a running total: Home Assistant's
+    # statistics turn it into the benefit per day, week and month. Until
+    # v1.10.2 named "Battery benefit since start", next to a sensor of today's
+    # benefit; that one is gone and this one took its entity id (v1.10.3).
     ZendureMeasureDescription(
-        key="battery_benefit", name="Battery benefit", icon="mdi:cash-plus", currency=True,
-        state_class=SensorStateClass.MEASUREMENT, suggested_display_precision=2,
-        value=lambda m: round(economics_benefit(m.economics.today), 2) + 0.0,
-        attributes=_benefit_attributes,
-    ),
-    # The same since the start, as a running total (v1.10.1): Home Assistant's
-    # statistics turn it into the benefit per day, week and month.
-    ZendureMeasureDescription(
-        key="battery_benefit_total", name="Battery benefit since start", icon="mdi:cash-plus", currency=True,
+        key="battery_benefit_total", name="Battery benefit", icon="mdi:cash-plus", currency=True,
+        since=lambda m: m.economics.since,
         device_class=SensorDeviceClass.MONETARY, state_class=SensorStateClass.TOTAL, suggested_display_precision=2,
         value=lambda m: round(economics_benefit(m.economics.total), 2) + 0.0,
-        attributes=lambda m: {"since": m.economics.since, "price_source": m.economics.source},
+        attributes=_benefit_attributes,
     ),
     _money("grid_charging_cost", "Grid charging cost", "mdi:cash-minus"),
     _money("pv_opportunity_cost", "PV opportunity cost", "mdi:solar-power-variant-outline"),
@@ -1344,6 +1352,12 @@ class ZendureMeasureSensor(ZendureEntity, SensorEntity):
         if self.entity_description.currency:
             return getattr(getattr(self.hass, "config", None), "currency", None)
         return self.entity_description.native_unit_of_measurement
+
+    @property
+    def last_reset(self) -> datetime | None:
+        """The start of an amount since a start (v1.10.3); Reset economics starts a new one."""
+        since = self.entity_description.since
+        return since_reset(since(self._controller.measure)) if since else None
 
     @property
     def extra_state_attributes(self) -> dict[str, Any] | None:

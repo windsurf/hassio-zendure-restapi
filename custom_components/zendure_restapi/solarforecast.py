@@ -14,6 +14,13 @@ Where it comes from:
 None of this is a promise of Home Assistant to other integrations: any error
 gives no forecast, and the plan goes on without the sun.
 
+How much of it is used (v1.10.3): an energy platform may return its whole
+history with the forecast. Solcast keeps up to two years by default, some
+23,000 half hours, and spreading all of them over each quarter of the plan held
+Home Assistant's event loop for seconds every quarter. Only the slots from the
+start of yesterday on are kept, they are read outside the event loop, and each
+quarter looks only at the slots that can overlap it.
+
 How good it is: each day the forecast of the morning is kept next to what the
 solar panels produced (the energy sensor of the Energy dashboard's solar
 source), for the last 14 days. The ratio and the mean error are shown; the
@@ -23,6 +30,7 @@ plan does not use them.
 from __future__ import annotations
 
 import logging
+from bisect import bisect_left
 from datetime import date, datetime, timedelta
 from typing import Any
 
@@ -46,19 +54,25 @@ def per_period(slots: dict[datetime, float], starts_ends: list[tuple[datetime, d
     """kWh per period from kWh per slot, spread evenly over each slot.
 
     The slot length is the smallest step between slots (an hour, or half an
-    hour), an hour when there is only one.
+    hour), an hour when there is only one. Each period looks only at the slots
+    that can overlap it (v1.10.3): a sorted search instead of every slot.
     """
     if not slots:
         return [0.0] * len(starts_ends)
     keys = sorted(slots)
     steps = [(b - a).total_seconds() for a, b in zip(keys, keys[1:]) if b > a]
     length = min(steps) if steps else 3600.0
+    span = timedelta(seconds=length)
     out = []
     for start, end in starts_ends:
         total = 0.0
-        for key in keys:
-            slot_end = key + timedelta(seconds=length)
-            if slot_end <= start or key >= end:
+        # The first slot that can overlap starts at most one slot length before the period.
+        index = bisect_left(keys, start - span)
+        while index < len(keys) and keys[index] < end:
+            key = keys[index]
+            index += 1
+            slot_end = key + span
+            if slot_end <= start:
                 continue
             overlap = (min(end, slot_end) - max(start, key)).total_seconds()
             total += slots[key] * overlap / length
@@ -81,6 +95,21 @@ def merge(forecasts: list[dict[str, Any] | None]) -> dict[datetime, float]:
             except (TypeError, ValueError):
                 continue
     return merged
+
+
+def recent(slots: dict[datetime, float], now: datetime) -> dict[datetime, float]:
+    """The slots from the start of yesterday (local time) on (v1.10.3).
+
+    Yesterday stays for the accuracy of the day that just ended; older slots
+    are history the plan never uses.
+    """
+    cutoff = dt_util.start_of_local_day(dt_util.as_local(now)) - timedelta(days=1)
+    return {moment: kwh for moment, kwh in slots.items() if moment >= cutoff}
+
+
+def merge_recent(forecasts: list[dict[str, Any] | None], now: datetime) -> dict[datetime, float]:
+    """merge() and recent() together, for the executor: no event loop time for a long history."""
+    return recent(merge(forecasts), now)
 
 
 def day_total(slots: dict[datetime, float], day: date) -> float:
@@ -122,7 +151,9 @@ async def async_read(hass: HomeAssistant, source: str) -> tuple[dict[datetime, f
             if entry is None or entry.domain not in platforms:
                 continue
             forecasts.append(await platforms[entry.domain](hass, entry_id))
-        return merge(forecasts), produced
+        # Out of the event loop: a platform's set can hold years of history (v1.10.3).
+        slots = await hass.async_add_executor_job(merge_recent, forecasts, dt_util.utcnow())
+        return slots, produced
     except Exception as err:  # noqa: BLE001 - no forecast, never a broken plan
         _LOGGER.debug("Solar forecast not available: %s", err)
         return {}, None

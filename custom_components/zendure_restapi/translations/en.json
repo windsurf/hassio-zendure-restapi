@@ -140,14 +140,16 @@
           "solar_energy_entity": "Solar energy from outside the battery (optional, for the dashboard)",
           "reset_settings": "Reset settings: the controller settings back to their defaults",
           "rebuild_dashboard": "Rebuild dashboard (your own changes to it are lost)",
-          "apply_profile": "Apply profile: settings for your country and contract"
+          "apply_profile": "Apply profile: settings for your country and contract",
+          "reset_economics": "Reset economics: the books start afresh (cannot be undone)"
         },
         "data_description": {
           "scan_interval": "Battery: keep the default of 10. With a shorter interval its power can start to swing, and it does not respond faster. Zendure P1 meter: use 1, the default since v1.10.0.",
           "solar_power_entity": "A smart plug on a micro inverter or a second inverter. The dashboard's PV series show it: instead of the battery's own PV when that is not in use, beside it otherwise. Control does not need it, the grid meter already sees this power.",
           "solar_energy_entity": "Its kWh counter, for the daily totals on the History tab.",
           "reset_settings": "Buffers, thresholds, waiting times, minimum powers and trim strength back to their defaults (see the documentation). Operation mode, Max charge power and Max discharge power, SOC protection, the meter and Price Control stay as they are. In a cluster the group's settings apply.",
-          "apply_profile": "A few settings follow from your contract: Stop charging below, SOC protection and Cost price. Three short steps show what changes before anything is applied. Operation mode, the maximum powers, the meter and Price Control are not touched."
+          "apply_profile": "A few settings follow from your contract: Stop charging below, SOC protection and Cost price. Three short steps show what changes before anything is applied. Operation mode, the maximum powers, the meter and Price Control are not touched.",
+          "reset_economics": "The books, Realized margin and Control cost start afresh; their history and long-term statistics are deleted, those of Expected margin too. This cannot be undone."
         }
       },
       "external": {
@@ -202,12 +204,14 @@
           "reset_copies": "Reset copies: every copy still and started again around your battery's state of charge",
           "reset_settings": "Reset settings: every setting of the Virtual cluster and its copies back to its default",
           "rebuild_dashboard": "Rebuild dashboard (your own changes to it are lost)",
-          "apply_profile": "Apply profile: settings for your country and contract"
+          "apply_profile": "Apply profile: settings for your country and contract",
+          "reset_economics": "Reset economics: the books start afresh (cannot be undone)"
         },
         "data_description": {
           "reset_copies": "The copies stop, both limits go to 0, and each starts again at your battery's state of charge plus its SoC offset.",
           "reset_settings": "Every setting of the Virtual cluster and its copies back to its default (see the documentation). The copies keep running; tick Reset copies as well to start them with the new offsets. Your own battery and Price Control are not touched.",
-          "apply_profile": "A few settings follow from your contract: Stop charging below, SOC protection and Cost price. Three short steps show what changes before anything is applied. Operation mode, the maximum powers, the meter and Price Control are not touched."
+          "apply_profile": "A few settings follow from your contract: Stop charging below, SOC protection and Cost price. Three short steps show what changes before anything is applied. Operation mode, the maximum powers, the meter and Price Control are not touched.",
+          "reset_economics": "The books of the Virtual cluster, its Realized margin and Control cost start afresh; their history and long-term statistics are deleted, those of Expected margin too. This cannot be undone. Your own battery is not touched."
         }
       },
       "profile_country": {
@@ -777,7 +781,7 @@
         "name": "Discharge limit"
       },
       "cluster_status": {
-        "name": "Status",
+        "name": "Controller status",
         "state": {
           "standby": "Standby",
           "idle": "Idle",
@@ -835,11 +839,8 @@
       "grid_while_empty": {
         "name": "Grid while empty"
       },
-      "battery_benefit": {
-        "name": "Battery benefit"
-      },
       "battery_benefit_total": {
-        "name": "Battery benefit since start"
+        "name": "Battery benefit"
       },
       "grid_charging_cost": {
         "name": "Grid charging cost"
@@ -877,11 +878,8 @@
       "group_battery_to_grid": {
         "name": "Battery to grid"
       },
-      "group_battery_benefit": {
-        "name": "Battery benefit"
-      },
       "group_battery_benefit_total": {
-        "name": "Battery benefit since start"
+        "name": "Battery benefit"
       },
       "group_economic_efficiency": {
         "name": "Economic efficiency"
@@ -1110,17 +1108,6 @@
       },
       "take_part": {
         "name": "Take part"
-      }
-    },
-    "button": {
-      "reset": {
-        "name": "Reset"
-      },
-      "rebuild_dashboard": {
-        "name": "Rebuild dashboard"
-      },
-      "reset_economics": {
-        "name": "Reset economics"
       }
     }
   },

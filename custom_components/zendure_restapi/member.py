@@ -60,9 +60,11 @@ class ZendureMember:
 
     # ── Joining and leaving ──────────────────────────────────────────────
 
-    def join(self, group: ZendureSettings, group_name: str, start_check: Any) -> None:
+    def join(self, group: ZendureSettings, group_name: str, start_check: Any,
+             group_entry_id: str | None = None) -> None:
         self.view.group = group
         self.view.group_name = group_name
+        self.view.group_entry_id = group_entry_id
         self.view.max_share = self.max_share
         # Standby until the first decision: never steer on a role not yet given.
         self.view.role = "standby"
@@ -72,6 +74,7 @@ class ZendureMember:
         self.controller.house_group = None
         self.view.group = None
         self.view.group_name = None
+        self.view.group_entry_id = None
         self.view.role = None
         self.view.max_share = 0
         self.controller.start_check = None

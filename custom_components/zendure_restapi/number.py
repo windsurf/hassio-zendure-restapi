@@ -549,6 +549,8 @@ SETTING_NUMBERS: tuple[tuple[ZendureNumberDescription, str], ...] = (
     (ZendureNumberDescription(
         key="relay_cost",
         name="Relay cost",
+        # v1.10.3: an amount, shown with the currency sign.
+        device_class=NumberDeviceClass.MONETARY,
         native_min_value=0,
         native_max_value=0.1,
         native_step=0.001,

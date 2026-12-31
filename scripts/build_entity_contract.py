@@ -43,7 +43,7 @@ from homeassistant.helpers.entity import EntityDescription  # noqa: E402
 CONTRACT = ROOT / "tests" / "entity_contract.json"
 PACKAGE = "custom_components.zendure_restapi"
 MODULES = (
-    "binary_sensor", "button", "number", "select", "sensor", "switch",
+    "binary_sensor", "number", "select", "sensor", "switch",
     "price_entities", "cluster_entities", "virtual.entities",
 )
 FIELDS = (

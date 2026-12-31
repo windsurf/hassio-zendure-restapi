@@ -140,14 +140,16 @@
           "solar_energy_entity": "Solarenergie von außerhalb des Speichers (optional, für das Dashboard)",
           "reset_settings": "Einstellungen zurücksetzen: die Regeleinstellungen auf ihre Standardwerte",
           "rebuild_dashboard": "Dashboard neu aufbauen (eigene Änderungen daran gehen verloren)",
-          "apply_profile": "Profil anwenden: Einstellungen für Land und Vertrag"
+          "apply_profile": "Profil anwenden: Einstellungen für Land und Vertrag",
+          "reset_economics": "Wirtschaftlichkeit zurücksetzen: die Bücher beginnen neu (nicht rückgängig zu machen)"
         },
         "data_description": {
           "scan_interval": "Batterie: den Standardwert 10 beibehalten. Mit einem kürzeren Abstand kann die Leistung zu schwanken beginnen, und die Batterie reagiert dadurch nicht schneller. Zendure-P1-Zähler: 1 verwenden, der Standard seit v1.10.0.",
           "solar_power_entity": "Eine smarte Steckdose an einem Mikrowechselrichter oder ein zweiter Wechselrichter. Die PV-Reihen des Dashboards zeigen sie: statt der eigenen PV des Speichers, wenn diese nicht genutzt wird, sonst daneben. Für die Regelung ist sie nicht nötig, der Netzzähler sieht diese Leistung bereits.",
           "solar_energy_entity": "Ihr kWh-Zähler, für die Tagessummen im Tab History.",
           "reset_settings": "Puffer, Schwellen, Wartezeiten, Mindestleistungen und Nachregelstärke zurück auf ihre Standardwerte (siehe Dokumentation). Operation mode, Max. Ladeleistung und Max. Entladeleistung, SOC-Schutz, der Zähler und Price Control bleiben, wie sie sind. In einem Cluster gelten die Einstellungen der Gruppe.",
-          "apply_profile": "Einige Einstellungen folgen aus dem Vertrag: Stop charging below, SOC protection und Cost price. Drei kurze Schritte zeigen, was sich ändert, bevor etwas angewendet wird. Operation mode, die Höchstleistungen, der Zähler und Price Control bleiben unverändert."
+          "apply_profile": "Einige Einstellungen folgen aus dem Vertrag: Stop charging below, SOC protection und Cost price. Drei kurze Schritte zeigen, was sich ändert, bevor etwas angewendet wird. Operation mode, die Höchstleistungen, der Zähler und Price Control bleiben unverändert.",
+          "reset_economics": "Die Bücher, Realized margin und Control cost beginnen neu; ihr Verlauf und ihre Langzeitstatistik werden gelöscht, auch die von Expected margin. Das lässt sich nicht rückgängig machen."
         }
       },
       "external": {
@@ -202,12 +204,14 @@
           "reset_copies": "Kopien zurücksetzen: jede Kopie anhalten und um den Ladezustand deiner Batterie neu starten",
           "reset_settings": "Einstellungen zurücksetzen: alle Einstellungen des virtuellen Clusters und seiner Kopien auf den Standardwert",
           "rebuild_dashboard": "Dashboard neu aufbauen (eigene Änderungen daran gehen verloren)",
-          "apply_profile": "Profil anwenden: Einstellungen für Land und Vertrag"
+          "apply_profile": "Profil anwenden: Einstellungen für Land und Vertrag",
+          "reset_economics": "Wirtschaftlichkeit zurücksetzen: die Bücher beginnen neu (nicht rückgängig zu machen)"
         },
         "data_description": {
           "reset_copies": "Die Kopien halten an, beide Limits gehen auf 0, und jede beginnt neu beim Ladezustand deiner Batterie plus ihrer SoC-Abweichung.",
           "reset_settings": "Jede Einstellung des Virtual cluster und seiner Kopien zurück auf ihren Standardwert (siehe Dokumentation). Die Kopien laufen weiter; hake auch Kopien zurücksetzen an, um sie mit den neuen Abweichungen zu starten. Deine eigene Batterie und Price Control bleiben unberührt.",
-          "apply_profile": "Einige Einstellungen folgen aus dem Vertrag: Stop charging below, SOC protection und Cost price. Drei kurze Schritte zeigen, was sich ändert, bevor etwas angewendet wird. Operation mode, die Höchstleistungen, der Zähler und Price Control bleiben unverändert."
+          "apply_profile": "Einige Einstellungen folgen aus dem Vertrag: Stop charging below, SOC protection und Cost price. Drei kurze Schritte zeigen, was sich ändert, bevor etwas angewendet wird. Operation mode, die Höchstleistungen, der Zähler und Price Control bleiben unverändert.",
+          "reset_economics": "Die Bücher des Virtual cluster, seine Realized margin und Control cost beginnen neu; ihr Verlauf und ihre Langzeitstatistik werden gelöscht, auch die von Expected margin. Das lässt sich nicht rückgängig machen. Ihre eigene Batterie bleibt unberührt."
         }
       },
       "profile_country": {
@@ -777,7 +781,7 @@
         "name": "Entladelimit"
       },
       "cluster_status": {
-        "name": "Status",
+        "name": "Reglerstatus",
         "state": {
           "standby": "Standby",
           "idle": "Untätig",
@@ -835,11 +839,8 @@
       "grid_while_empty": {
         "name": "Netz bei leerer Batterie"
       },
-      "battery_benefit": {
-        "name": "Batterienutzen"
-      },
       "battery_benefit_total": {
-        "name": "Batterienutzen seit Beginn"
+        "name": "Batterienutzen"
       },
       "grid_charging_cost": {
         "name": "Kosten Netzladung"
@@ -877,11 +878,8 @@
       "group_battery_to_grid": {
         "name": "Batterie ins Netz"
       },
-      "group_battery_benefit": {
-        "name": "Batterienutzen"
-      },
       "group_battery_benefit_total": {
-        "name": "Batterienutzen seit Beginn"
+        "name": "Batterienutzen"
       },
       "group_economic_efficiency": {
         "name": "Wirtschaftliche Effizienz"
@@ -1110,17 +1108,6 @@
       },
       "take_part": {
         "name": "Mitmachen"
-      }
-    },
-    "button": {
-      "reset": {
-        "name": "Zurücksetzen"
-      },
-      "rebuild_dashboard": {
-        "name": "Dashboard neu aufbauen"
-      },
-      "reset_economics": {
-        "name": "Wirtschaftlichkeit zurücksetzen"
       }
     }
   },

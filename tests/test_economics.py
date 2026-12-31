@@ -171,8 +171,10 @@ def test_without_any_price_nothing_is_booked():
 
 def test_the_core_is_on_and_the_details_are_off_by_default():
     on = {d.key for d in ECONOMICS_SENSORS if d.entity_registry_enabled_default}
-    assert on == {"grid_to_battery", "pv_to_battery", "battery_to_home", "battery_to_grid", "battery_benefit",
+    # v1.10.3: one Battery benefit, the running total (key battery_benefit_total).
+    assert on == {"grid_to_battery", "pv_to_battery", "battery_to_home", "battery_to_grid",
                   "battery_benefit_total", "economic_efficiency", "stored_energy_cost", "discharge_value"}
+    assert not any(d.key == "battery_benefit" for d in ECONOMICS_SENSORS)
 
 
 def _member(key, ac_in, ac_out, relay, lost, books):
@@ -220,33 +222,6 @@ def test_the_virtual_p1_counts_its_energy():
     assert meter.energy["imported"] == pytest.approx(1800 * 10 / 3_600_000)
     assert meter.energy["exported"] == pytest.approx(360 * 10 / 3_600_000)
 
-
-def test_reset_economics_is_available_while_the_battery_is_reached():
-    from custom_components.zendure_restapi.button import ResetEconomicsButton
-
-    button = ResetEconomicsButton.__new__(ResetEconomicsButton)
-    button.coordinator = SimpleNamespace(last_update_success=True, data={})
-    assert button.available
-    button.coordinator.last_update_success = False
-    assert not button.available
-
-
-
-def test_reset_economics_is_held_through_a_missed_poll():
-    # As every other entity of the battery: a missed poll within the hold time
-    # keeps the button available.
-    from custom_components.zendure_restapi.button import ResetEconomicsButton
-
-    class Held(SimpleNamespace):
-        @property
-        def shows_values(self):
-            return self.held
-
-    button = ResetEconomicsButton.__new__(ResetEconomicsButton)
-    button.coordinator = Held(last_update_success=False, held=True, data={})
-    assert button.available
-    button.coordinator.held = False
-    assert not button.available
 
 # ── The books of a Virtual cluster (v1.10.1) ───────────────────────────────
 
@@ -307,4 +282,5 @@ def test_the_group_sensors_read_the_virtual_clusters_own_books():
     vc = SimpleNamespace(economics=books)
     assert CE._books(vc, "total")["battery_to_home"] == 1.0
     names = {s.entity_description.key for s in CE.book_sensors(SimpleNamespace(entry_id="x", data={}), vc)}
-    assert {"group_battery_benefit", "group_battery_benefit_total", "group_grid_to_battery"} <= names
+    assert {"group_battery_benefit_total", "group_grid_to_battery"} <= names
+    assert "group_battery_benefit" not in names, "one Battery benefit, the running total (v1.10.3)"

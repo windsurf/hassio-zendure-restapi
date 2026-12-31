@@ -83,11 +83,20 @@
    "key": "second_controller",
    "name": "Second controller"
   },
-  "button.RESET_ECONOMICS_DESCRIPTION[reset_economics]": {
+  "cluster_entities.CLUSTER_COST_NUMBERS[cost_price]": {
    "entity_category": "config",
    "entity_registry_enabled_default": true,
-   "key": "reset_economics",
-   "name": "Reset economics"
+   "key": "cost_price",
+   "name": "Cost price",
+   "option": "cost_price"
+  },
+  "cluster_entities.CLUSTER_COST_NUMBERS[relay_cost]": {
+   "device_class": "monetary",
+   "entity_category": "config",
+   "entity_registry_enabled_default": true,
+   "key": "relay_cost",
+   "name": "Relay cost",
+   "option": "relay_cost"
   },
   "cluster_entities.CLUSTER_NUMBERS[charge_buffer]": {
    "device_class": "power",
@@ -231,22 +240,17 @@
    "translation_key": "soc_protection"
   },
   "cluster_entities.CONTROL_COST_DESCRIPTION[control_cost]": {
+   "device_class": "monetary",
    "entity_registry_enabled_default": true,
    "key": "control_cost",
    "name": "Control cost",
-   "state_class": "measurement"
-  },
-  "cluster_entities.GROUP_BENEFIT[group_battery_benefit]": {
-   "entity_registry_enabled_default": true,
-   "key": "group_battery_benefit",
-   "name": "Battery benefit",
-   "state_class": "measurement"
+   "state_class": "total"
   },
   "cluster_entities.GROUP_BENEFIT_TOTAL[group_battery_benefit_total]": {
    "device_class": "monetary",
    "entity_registry_enabled_default": true,
    "key": "group_battery_benefit_total",
-   "name": "Battery benefit since start",
+   "name": "Battery benefit",
    "state_class": "total"
   },
   "cluster_entities.GROUP_EFFICIENCY[group_economic_efficiency]": {
@@ -366,12 +370,6 @@
    "native_unit_of_measurement": "W",
    "state_class": "measurement"
   },
-  "cluster_entities.REBUILD_DESCRIPTION[rebuild_dashboard]": {
-   "entity_category": "config",
-   "entity_registry_enabled_default": true,
-   "key": "rebuild_dashboard",
-   "name": "Rebuild dashboard"
-  },
   "cluster_entities.SOC_DESCRIPTION[group_state_of_charge]": {
    "device_class": "battery",
    "entity_registry_enabled_default": true,
@@ -384,7 +382,7 @@
    "device_class": "enum",
    "entity_registry_enabled_default": true,
    "key": "cluster_status",
-   "name": "Status",
+   "name": "Controller status",
    "translation_key": "cluster_status"
   },
   "cluster_entities.TRACE_DESCRIPTION[trace_recording]": {
@@ -539,6 +537,7 @@
    "option": "raise_after"
   },
   "number.SETTING_NUMBERS[relay_cost]": {
+   "device_class": "monetary",
    "entity_category": "config",
    "entity_registry_enabled_default": true,
    "key": "relay_cost",
@@ -1271,22 +1270,17 @@
    "name": "Write response"
   },
   "sensor.ECONOMICS_SENSORS[avoided_grid_cost]": {
+   "device_class": "monetary",
    "entity_registry_enabled_default": false,
    "key": "avoided_grid_cost",
    "name": "Avoided grid cost",
-   "state_class": "measurement"
-  },
-  "sensor.ECONOMICS_SENSORS[battery_benefit]": {
-   "entity_registry_enabled_default": true,
-   "key": "battery_benefit",
-   "name": "Battery benefit",
-   "state_class": "measurement"
+   "state_class": "total"
   },
   "sensor.ECONOMICS_SENSORS[battery_benefit_total]": {
    "device_class": "monetary",
    "entity_registry_enabled_default": true,
    "key": "battery_benefit_total",
-   "name": "Battery benefit since start",
+   "name": "Battery benefit",
    "state_class": "total"
   },
   "sensor.ECONOMICS_SENSORS[battery_to_grid]": {
@@ -1319,16 +1313,18 @@
    "state_class": "measurement"
   },
   "sensor.ECONOMICS_SENSORS[feed_in_revenue]": {
+   "device_class": "monetary",
    "entity_registry_enabled_default": false,
    "key": "feed_in_revenue",
    "name": "Feed-in revenue",
-   "state_class": "measurement"
+   "state_class": "total"
   },
   "sensor.ECONOMICS_SENSORS[grid_charging_cost]": {
+   "device_class": "monetary",
    "entity_registry_enabled_default": false,
    "key": "grid_charging_cost",
    "name": "Grid charging cost",
-   "state_class": "measurement"
+   "state_class": "total"
   },
   "sensor.ECONOMICS_SENSORS[grid_export]": {
    "device_class": "energy",
@@ -1355,10 +1351,11 @@
    "state_class": "total_increasing"
   },
   "sensor.ECONOMICS_SENSORS[pv_opportunity_cost]": {
+   "device_class": "monetary",
    "entity_registry_enabled_default": false,
    "key": "pv_opportunity_cost",
    "name": "PV opportunity cost",
-   "state_class": "measurement"
+   "state_class": "total"
   },
   "sensor.ECONOMICS_SENSORS[pv_to_battery]": {
    "device_class": "energy",
@@ -1422,10 +1419,11 @@
    "translation_key": "external_status"
   },
   "sensor.MEASURE_SENSORS[control_cost]": {
+   "device_class": "monetary",
    "entity_registry_enabled_default": true,
    "key": "control_cost",
    "name": "Control cost",
-   "state_class": "measurement"
+   "state_class": "total"
   },
   "sensor.MEASURE_SENSORS[followed_peaks]": {
    "entity_registry_enabled_default": true,
@@ -1852,10 +1850,11 @@
    "translation_key": "soc_protection"
   },
   "virtual.entities.CONTROL_COST_DESCRIPTION[control_cost]": {
+   "device_class": "monetary",
    "entity_registry_enabled_default": true,
    "key": "control_cost",
    "name": "Control cost",
-   "state_class": "measurement"
+   "state_class": "total"
   },
   "virtual.entities.KEEP_READY_DESCRIPTION[keep_ready]": {
    "entity_category": "config",
@@ -1898,22 +1897,6 @@
    "native_unit_of_measurement": "W",
    "state_class": "measurement"
   },
-  "virtual.entities.REBUILD_DESCRIPTION[rebuild_dashboard]": {
-   "entity_category": "config",
-   "entity_registry_enabled_default": true,
-   "key": "rebuild_dashboard",
-   "name": "Rebuild dashboard"
-  },
-  "virtual.entities.RESET_DESCRIPTION[reset]": {
-   "entity_registry_enabled_default": true,
-   "key": "reset",
-   "name": "Reset"
-  },
-  "virtual.entities.RESET_ECONOMICS_DESCRIPTION[reset_economics]": {
-   "entity_registry_enabled_default": true,
-   "key": "reset_economics",
-   "name": "Reset economics"
-  },
   "virtual.entities.SOC_DESCRIPTION[group_state_of_charge]": {
    "device_class": "battery",
    "entity_registry_enabled_default": true,
@@ -1926,7 +1909,7 @@
    "device_class": "enum",
    "entity_registry_enabled_default": true,
    "key": "cluster_status",
-   "name": "Status",
+   "name": "Controller status",
    "translation_key": "cluster_status"
   },
   "virtual.entities.TEST_NUMBERS[clones]": {
@@ -2005,10 +1988,10 @@
   },
   "cluster:reference_cluster_cluster_status": {
    "device_class": "enum",
-   "entity_id": "sensor.battery_cluster_status",
+   "entity_id": "sensor.battery_cluster_controller_status",
    "entity_registry_enabled_default": true,
    "key": "cluster_status",
-   "name": "Status",
+   "name": "Controller status",
    "translation_key": "cluster_status"
   },
   "cluster:reference_cluster_concentrate_below": {
@@ -2020,11 +2003,19 @@
    "native_unit_of_measurement": "W"
   },
   "cluster:reference_cluster_control_cost": {
+   "device_class": "monetary",
    "entity_id": "sensor.battery_cluster_control_cost",
    "entity_registry_enabled_default": true,
    "key": "control_cost",
    "name": "Control cost",
-   "state_class": "measurement"
+   "state_class": "total"
+  },
+  "cluster:reference_cluster_cost_price": {
+   "entity_category": "config",
+   "entity_id": "number.battery_cluster_cost_price",
+   "entity_registry_enabled_default": true,
+   "key": "cost_price",
+   "name": "Cost price"
   },
   "cluster:reference_cluster_discharge_buffer": {
    "device_class": "power",
@@ -2035,19 +2026,12 @@
    "name": "Discharge buffer",
    "native_unit_of_measurement": "W"
   },
-  "cluster:reference_cluster_group_battery_benefit": {
-   "entity_id": "sensor.battery_cluster_battery_benefit",
-   "entity_registry_enabled_default": true,
-   "key": "group_battery_benefit",
-   "name": "Battery benefit",
-   "state_class": "measurement"
-  },
   "cluster:reference_cluster_group_battery_benefit_total": {
    "device_class": "monetary",
-   "entity_id": "sensor.battery_cluster_battery_benefit_since_start",
+   "entity_id": "sensor.battery_cluster_battery_benefit",
    "entity_registry_enabled_default": true,
    "key": "group_battery_benefit_total",
-   "name": "Battery benefit since start",
+   "name": "Battery benefit",
    "state_class": "total"
   },
   "cluster:reference_cluster_group_battery_to_grid": {
@@ -2214,13 +2198,6 @@
    "name": "Raise after",
    "native_unit_of_measurement": "s"
   },
-  "cluster:reference_cluster_rebuild_dashboard": {
-   "entity_category": "config",
-   "entity_id": "button.battery_cluster_rebuild_dashboard",
-   "entity_registry_enabled_default": true,
-   "key": "rebuild_dashboard",
-   "name": "Rebuild dashboard"
-  },
   "cluster:reference_cluster_redistribute_every": {
    "entity_category": "config",
    "entity_id": "number.battery_cluster_redistribute_every",
@@ -2228,6 +2205,14 @@
    "key": "redistribute_every",
    "name": "Redistribute every",
    "native_unit_of_measurement": "s"
+  },
+  "cluster:reference_cluster_relay_cost": {
+   "device_class": "monetary",
+   "entity_category": "config",
+   "entity_id": "number.battery_cluster_relay_cost",
+   "entity_registry_enabled_default": true,
+   "key": "relay_cost",
+   "name": "Relay cost"
   },
   "cluster:reference_cluster_soc_balance": {
    "entity_category": "config",
@@ -2338,10 +2323,10 @@
   },
   "virtual:reference_cluster_cluster_status": {
    "device_class": "enum",
-   "entity_id": "sensor.virtual_cluster_status",
+   "entity_id": "sensor.virtual_cluster_controller_status",
    "entity_registry_enabled_default": true,
    "key": "cluster_status",
-   "name": "Status",
+   "name": "Controller status",
    "translation_key": "cluster_status"
   },
   "virtual:reference_cluster_concentrate_below": {
@@ -2353,11 +2338,19 @@
    "native_unit_of_measurement": "W"
   },
   "virtual:reference_cluster_control_cost": {
+   "device_class": "monetary",
    "entity_id": "sensor.virtual_cluster_control_cost",
    "entity_registry_enabled_default": true,
    "key": "control_cost",
    "name": "Control cost",
-   "state_class": "measurement"
+   "state_class": "total"
+  },
+  "virtual:reference_cluster_cost_price": {
+   "entity_category": "config",
+   "entity_id": "number.virtual_cluster_cost_price",
+   "entity_registry_enabled_default": true,
+   "key": "cost_price",
+   "name": "Cost price"
   },
   "virtual:reference_cluster_discharge_buffer": {
    "device_class": "power",
@@ -2368,19 +2361,12 @@
    "name": "Discharge buffer",
    "native_unit_of_measurement": "W"
   },
-  "virtual:reference_cluster_group_battery_benefit": {
-   "entity_id": "sensor.virtual_cluster_battery_benefit",
-   "entity_registry_enabled_default": true,
-   "key": "group_battery_benefit",
-   "name": "Battery benefit",
-   "state_class": "measurement"
-  },
   "virtual:reference_cluster_group_battery_benefit_total": {
    "device_class": "monetary",
-   "entity_id": "sensor.virtual_cluster_battery_benefit_since_start",
+   "entity_id": "sensor.virtual_cluster_battery_benefit",
    "entity_registry_enabled_default": true,
    "key": "group_battery_benefit_total",
-   "name": "Battery benefit since start",
+   "name": "Battery benefit",
    "state_class": "total"
   },
   "virtual:reference_cluster_group_battery_to_grid": {
@@ -2510,13 +2496,6 @@
    "name": "Raise after",
    "native_unit_of_measurement": "s"
   },
-  "virtual:reference_cluster_rebuild_dashboard": {
-   "entity_category": "config",
-   "entity_id": "button.virtual_cluster_rebuild_dashboard",
-   "entity_registry_enabled_default": true,
-   "key": "rebuild_dashboard",
-   "name": "Rebuild dashboard"
-  },
   "virtual:reference_cluster_redistribute_every": {
    "entity_category": "config",
    "entity_id": "number.virtual_cluster_redistribute_every",
@@ -2525,17 +2504,13 @@
    "name": "Redistribute every",
    "native_unit_of_measurement": "s"
   },
-  "virtual:reference_cluster_reset": {
-   "entity_id": "button.virtual_cluster_reset",
+  "virtual:reference_cluster_relay_cost": {
+   "device_class": "monetary",
+   "entity_category": "config",
+   "entity_id": "number.virtual_cluster_relay_cost",
    "entity_registry_enabled_default": true,
-   "key": "reset",
-   "name": "Reset"
-  },
-  "virtual:reference_cluster_reset_economics": {
-   "entity_id": "button.virtual_cluster_reset_economics",
-   "entity_registry_enabled_default": true,
-   "key": "reset_economics",
-   "name": "Reset economics"
+   "key": "relay_cost",
+   "name": "Relay cost"
   },
   "virtual:reference_cluster_response_offset_1": {
    "entity_id": "number.virtual_copy_1_extra_response_time",

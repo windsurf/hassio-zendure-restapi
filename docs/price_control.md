@@ -176,6 +176,21 @@ What the day plan and the smart modes do with three things that often come up.
 
 **Negative prices.** The day plan charges in the cheapest quarters, and a negative import price is the cheapest there is: it charges there if the battery has room. It counts what a discharge sends to the grid at the export price, so with a negative export price it does not discharge into the grid. It does not switch solar panels off: with a full battery, surplus goes to the grid at whatever the price is, unless the inverter of the panels limits export. That is outside this integration.
 
+An example from the day plan itself (v1.10.3): a battery of 7.9 kWh at 25 %, 3 kW both ways, `quick_discharge` as the expensive mode, no net metering, import = spot × 1.21 + 0.13, export = spot + 0.02, wear and minimum margin 0.02 each.
+
+| Quarter | Spot | Import | Export | Plan | SoC after |
+|---|---:|---:|---:|---|---:|
+| 12:00 | 0.06 | 0.203 | 0.08 | idle | 25 % |
+| 12:15 | 0.02 | 0.154 | 0.04 | idle | 25 % |
+| 12:30 | -0.08 | 0.033 | -0.06 | charge | 34 % |
+| 12:45 | -0.15 | -0.051 | -0.13 | charge | 43 % |
+| 13:00 | -0.12 | -0.015 | -0.10 | charge | 52 % |
+| 13:15 | 0.01 | 0.142 | 0.03 | idle | 52 % |
+| 13:30 | 0.22 | 0.396 | 0.24 | discharge | 42 % |
+| 13:45 | 0.30 | 0.493 | 0.32 | discharge | 31 % |
+
+It charges in the three quarters with the lowest import price, at 12:30 already at a small positive price, and sends nothing to the grid while the export value is negative. The table is tested, so it stays what the plan does.
+
 **The sun.** *Day plan with solar* counts the expected sun per 15-minute slot, see [Day plan with solar](#day-plan-with-solar). *Day plan* plans on the prices, not on the weather: it does not hold back a cheap night charge because tomorrow will be sunny, and it does not keep room for solar surplus. Under net metering that costs nothing: solar sent to the grid is worth the import price. Once net metering ends, choose *Day plan with solar* when you have a solar forecast, or `smart_charge_only` as the cheap-price mode if you want the cheap 15-minute slots to charge from solar only.
 
 ---

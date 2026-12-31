@@ -56,6 +56,7 @@ from .const import DEVICE_SELF_CHARGE_W, REPORT_SETTLE_S
 from .controlcost import ControlCost
 from .economics import SOURCE_COST_PRICE, SOURCE_PRICE_CONTROL, Economics
 from .profiles import EfficiencyCurve, HouseProfile, UsageProfile
+from .running import RunningTotal
 
 # ── Thresholds ───────────────────────────────────────────────────────────
 
@@ -350,7 +351,12 @@ class BatteryMeasure:
 
     margin: MarginDay | None = None
     margin_yesterday: dict[str, Any] | None = None
+    # The realized margin since the start (v1.10.3), from the days' results.
+    margin_running: RunningTotal = field(default_factory=RunningTotal)
     price_source: Callable[[], Prices | None] | None = None
+    # The books (v1.10.3): as price_source, or the cluster's Price Control
+    # while the battery takes part; None reads price_source.
+    book_price_source: Callable[[], Prices | None] | None = None
     # Profiles of the battery's own use (v1.8.7): see profiles.py.
     curve: EfficiencyCurve = field(default_factory=EfficiencyCurve)
     house: HouseProfile = field(default_factory=HouseProfile)
@@ -933,10 +939,15 @@ class BatteryMeasure:
         if day is None or day.day != b.today:
             if day is not None:
                 self.margin_yesterday = day.summary()
+                self.margin_running.close(day.day, day.result)
             day = self.margin = MarginDay(b.today)
+            self.margin_running.start(b.today)
         day.dc_in_kwh += dc_in
         day.dc_out_kwh += dc_out
-        prices = self.price_source() if self.price_source is not None else None
+        # v1.10.3: as the books, the cluster's Price Control while the battery
+        # takes part and has none of its own; so a cluster's margin adds up.
+        source = self.book_price_source or self.price_source
+        prices = source() if source is not None else None
         if prices is None:
             day.unpriced_kwh += ac_in + ac_out
             return
@@ -968,7 +979,8 @@ class BatteryMeasure:
 
     def _economics(self, a: Sample, b: Sample, seconds, ac_in, ac_out, dc_in, dc_out) -> None:
         """The books (v1.10.1): see economics.py. Records, never steers."""
-        prices = self.price_source() if self.price_source is not None else None
+        source = self.book_price_source or self.price_source
+        prices = source() if source is not None else None
         if prices is not None:
             imp, exp, source = prices.import_price, prices.export_value, SOURCE_PRICE_CONTROL
             eta, wear = prices.eta_discharge, prices.wear
@@ -989,8 +1001,30 @@ class BatteryMeasure:
 
     @property
     def realized_margin(self) -> float | None:
+        """Today's realized margin."""
         result = self.margin.result if self.margin is not None else None
         return None if result is None else round(result, 2) + 0.0   # no -0.0
+
+    @property
+    def realized_margin_total(self) -> float | None:
+        """The realized margin since the start (v1.10.3): the days' results added up."""
+        if self.margin_running.since is None and self.realized_margin is None:
+            return None
+        return round(self.margin_running.total(self.realized_margin or 0.0), 2) + 0.0
+
+    def margin_periods(self) -> dict[str, Any]:
+        day = self.margin.day if self.margin is not None else None
+        return {"today": self.realized_margin,
+                "this_month": round(self.margin_running.this_month(day, self.realized_margin or 0.0), 2) + 0.0,
+                "since": self.margin_running.since}
+
+    def reset_margin(self, day: str) -> None:
+        """Reset economics (v1.10.3): the realized margin starts afresh with the
+        books; what today had before the reset is left out."""
+        eta = self.margin.eta_discharge if self.margin is not None else MarginDay(day).eta_discharge
+        self.margin = MarginDay(day, eta_discharge=eta)
+        self.margin_yesterday = None
+        self.margin_running.reset(day)
 
     # ── Storage ──────────────────────────────────────────────────────
 
@@ -1018,6 +1052,7 @@ class BatteryMeasure:
             "switching": self.switching,
             "margin": self.margin.to_dict() if self.margin else None,
             "margin_yesterday": self.margin_yesterday,
+            "margin_running": self.margin_running.to_dict(),
             "curve": self.curve.to_dict(),
             "house": self.house.to_dict(),
             "usage": self.usage.to_dict(),
@@ -1086,6 +1121,14 @@ class BatteryMeasure:
         self.margin = MarginDay.from_dict(data.get("margin"))
         yesterday = data.get("margin_yesterday")
         self.margin_yesterday = yesterday if isinstance(yesterday, dict) else None
+        # Until v1.10.2 only today and yesterday were kept: the total starts with yesterday.
+        self.margin_running = RunningTotal()
+        if isinstance(data.get("margin_running"), dict):
+            self.margin_running.load(data["margin_running"])
+        else:
+            self.margin_running = RunningTotal.from_yesterday(self.margin_yesterday, "result")
+            if self.margin is not None:
+                self.margin_running.start(self.margin.day)
         self.economics.load(data.get("economics"))
         self.curve.load(data.get("curve"))
         self.house.load(data.get("house"))
@@ -1158,6 +1201,82 @@ def _load_switching(data: Any) -> dict[str, Any]:
                 if isinstance(value, (int, float)) and not isinstance(value, bool):
                     out[part][key] = type(default)(value)
     return out
+
+
+# The keys of a margin summary that add up over batteries (v1.10.3).
+MARGIN_SUMS = ("revenue", "cost", "stock_change_kwh", "stock_value", "charged_from_grid_kwh",
+               "charged_from_surplus_kwh", "discharged_to_house_kwh", "discharged_to_grid_kwh",
+               "wear", "unpriced_kwh")
+
+
+def add_margins(days: list[dict[str, Any] | None]) -> dict[str, Any] | None:
+    """Margin summaries of several batteries as one (v1.10.3): amounts and
+    energy added up, the result of those that have one, the average import
+    price as the mean of those that have one."""
+    days = [d for d in days if isinstance(d, dict)]
+    if not days:
+        return None
+    out: dict[str, Any] = {"day": next((d.get("day") for d in days if d.get("day")), None)}
+    results = [d["result"] for d in days if isinstance(d.get("result"), (int, float))]
+    out["result"] = round(sum(results), 2) + 0.0 if results else None
+    for key in MARGIN_SUMS:
+        values = [d[key] for d in days if isinstance(d.get(key), (int, float))]
+        out[key] = round(sum(values), 2) + 0.0 if values else None
+    prices = [d["average_import_price"] for d in days if isinstance(d.get("average_import_price"), (int, float))]
+    out["average_import_price"] = round(sum(prices) / len(prices), 5) if prices else None
+    return out
+
+
+class GroupMargin:
+    """The realized margin of a battery cluster or a Virtual cluster (v1.10.3).
+
+    The batteries taking part, or the copies, added up: each measures its own
+    margin at the prices of the cluster's Price Control. Each splits its own
+    power over house and grid against the same meter, so while several run at
+    once the grid share can come out too high; with net metering, where an
+    export is worth the import price, that makes no difference.
+    """
+
+    def __init__(self, measures: list[Any], running: RunningTotal | None = None, day: str | None = None) -> None:
+        self._measures = [m for m in measures if m is not None]
+        # A Virtual cluster keeps the running total itself (v1.10.3): its
+        # copies keep nothing across a restart. A battery cluster adds up the
+        # running totals its batteries keep.
+        self._running = running
+        if running is not None and day is not None:
+            running.observe(day, self.realized_margin)
+
+    @property
+    def realized_margin(self) -> float | None:
+        """Today's, the batteries or copies added up."""
+        values = [m.realized_margin for m in self._measures if m.realized_margin is not None]
+        return round(sum(values), 2) + 0.0 if values else None
+
+    @property
+    def realized_margin_total(self) -> float | None:
+        """Since the start (v1.10.3)."""
+        if self._running is not None:
+            return round(self._running.total(), 2) + 0.0 if self._running.since else None
+        values = [m.realized_margin_total for m in self._measures if m.realized_margin_total is not None]
+        return round(sum(values), 2) + 0.0 if values else None
+
+    def margin_periods(self) -> dict[str, Any]:
+        if self._running is not None:
+            return {"today": round(self._running.today(), 2) + 0.0,
+                    "this_month": round(self._running.this_month(self._running.day), 2) + 0.0,
+                    "since": self._running.since}
+        parts = [m.margin_periods() for m in self._measures]
+        months = [p["this_month"] for p in parts if isinstance(p.get("this_month"), (int, float))]
+        days = [p["since"] for p in parts if p.get("since")]
+        return {"today": self.realized_margin, "this_month": round(sum(months), 2) + 0.0 if months else None,
+                "since": min(days) if days else None}
+
+    def today(self) -> dict[str, Any] | None:
+        return add_margins([m.margin.summary() if m.margin is not None else None for m in self._measures])
+
+    @property
+    def margin_yesterday(self) -> dict[str, Any] | None:
+        return add_margins([m.margin_yesterday for m in self._measures])
 
 
 def _dicts(value: Any) -> list[dict[str, Any]]:

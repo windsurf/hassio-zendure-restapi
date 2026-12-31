@@ -63,9 +63,9 @@ from .const import (
     OPT_REBUILD_DASHBOARD,
     OPT_RESET_COPIES,
     OPT_APPLY_PROFILE,
-    OPT_COST_PRICE,
     OPT_SOC_PROTECTION,
     OPT_PROFILE,
+    OPT_RESET_ECONOMICS,
     OPT_RESET_SETTINGS,
     BATTERY_RESET_KEYS,
     OPT_SOLAR_ENERGY,
@@ -968,6 +968,11 @@ class ZendureOptionsFlow(config_entries.OptionsFlow):
             # defaults by leaving them out; the tick itself is not stored.
             reset = battery and user_input.pop(OPT_RESET_SETTINGS, False)
             apply_profile = battery and user_input.pop(OPT_APPLY_PROFILE, False)
+            # Reset economics (v1.10.3; a button until then): not stored either.
+            if battery and user_input.pop(OPT_RESET_ECONOMICS, False):
+                from .books_reset import async_reset_battery_economics
+
+                await async_reset_battery_economics(self.hass, entry)
             base = {k: v for k, v in entry.options.items() if not (reset and k in BATTERY_RESET_KEYS)}
             merged = {**base, **user_input}
             # An emptied selector is left out of user_input: drop the old value.
@@ -1001,14 +1006,15 @@ class ZendureOptionsFlow(config_entries.OptionsFlow):
                 ] = selector.EntitySelector(
                     selector.EntitySelectorConfig(domain="sensor", device_class=device_class)
                 )
-            # One tick since v1.7.4, as on a cluster: Rebuild dashboard makes it
-            # when it is gone and replaces it when it is there. Create the
-            # dashboard stays an option when the battery is added.
-            # Reset settings above Rebuild dashboard (v1.7.4), as on a Virtual cluster.
-            fields[vol.Optional(OPT_RESET_SETTINGS, default=False)] = bool
-            # Apply profile (v1.10.2): the settings that follow from the contract.
+            # The steps, lightest first (v1.10.3): Apply profile shows what
+            # changes before it applies; Rebuild dashboard replaces only the
+            # dashboard (made when it is gone); Reset settings puts the
+            # controller settings back; Reset economics deletes the books with
+            # their history and statistics, which cannot be undone.
             fields[vol.Optional(OPT_APPLY_PROFILE, default=False)] = bool
             fields[vol.Optional(OPT_REBUILD_DASHBOARD, default=False)] = bool
+            fields[vol.Optional(OPT_RESET_SETTINGS, default=False)] = bool
+            fields[vol.Optional(OPT_RESET_ECONOMICS, default=False)] = bool
         return self.async_show_form(step_id="init", data_schema=vol.Schema(fields))
 
     async def async_step_cluster(
@@ -1045,6 +1051,7 @@ class ZendureOptionsFlow(config_entries.OptionsFlow):
                         mode=selector.SelectSelectorMode.DROPDOWN,
                     )
                 ),
+                # Lightest first, as on a battery (v1.10.3).
                 vol.Optional(OPT_APPLY_PROFILE, default=False): bool,
                 vol.Optional(OPT_REBUILD_DASHBOARD, default=False): bool,
             }
@@ -1061,7 +1068,7 @@ class ZendureOptionsFlow(config_entries.OptionsFlow):
     async def async_step_virtual(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
-        """Virtual cluster: its settings are entities; here Reset and the dashboard (v1.7.3).
+        """Virtual cluster: its settings are entities; here the resets and the dashboard (v1.7.3).
 
         These are deliberate steps, so they live here and not as tiles on the
         dashboard. None of the ticks is stored. *Reset settings* (v1.7.3) goes
@@ -1075,6 +1082,9 @@ class ZendureOptionsFlow(config_entries.OptionsFlow):
             reset_copies = user_input.pop(OPT_RESET_COPIES, False)
             reset_settings = user_input.pop(OPT_RESET_SETTINGS, False)
             apply_profile = user_input.pop(OPT_APPLY_PROFILE, False)
+            # Reset economics (v1.10.3; a button until then).
+            if user_input.pop(OPT_RESET_ECONOMICS, False) and vc is not None and hasattr(vc, "async_reset_books"):
+                await vc.async_reset_books()
             starts_again = False
             if reset_settings and vc is not None and hasattr(vc, "reset_settings"):
                 starts_again = vc.reset_settings()
@@ -1087,11 +1097,16 @@ class ZendureOptionsFlow(config_entries.OptionsFlow):
             if apply_profile and not starts_again:
                 return await self._start_profile(options)
             return self.async_create_entry(title="", data=options)
+        # Lightest first (v1.10.3): the profile shows what changes before it
+        # applies; Reset copies starts only the simulated copies again;
+        # Rebuild dashboard replaces the dashboard; Reset settings puts every
+        # setting back; Reset economics deletes the books with their history.
         schema = vol.Schema({
-            vol.Optional(OPT_RESET_COPIES, default=False): bool,
-            vol.Optional(OPT_RESET_SETTINGS, default=False): bool,
             vol.Optional(OPT_APPLY_PROFILE, default=False): bool,
+            vol.Optional(OPT_RESET_COPIES, default=False): bool,
             vol.Optional(OPT_REBUILD_DASHBOARD, default=False): bool,
+            vol.Optional(OPT_RESET_SETTINGS, default=False): bool,
+            vol.Optional(OPT_RESET_ECONOMICS, default=False): bool,
         })
         return self.async_show_form(step_id="virtual", data_schema=schema)
 
@@ -1182,28 +1197,19 @@ class ZendureOptionsFlow(config_entries.OptionsFlow):
         entry = self.config_entry
         kind = entry.data.get(CONF_DEVICE_TYPE)
         profile: BP.Profile = self._profile
-        values = profile.settings(cost_price=kind not in (DEVICE_TYPE_CLUSTER, DEVICE_TYPE_VIRTUAL))
-        member_cost = None
-        if kind == DEVICE_TYPE_CLUSTER:
-            # The group's stop limit and SOC protection are the cluster's; Cost
-            # price is each battery's own.
-            member_cost = profile.settings().get(OPT_COST_PRICE)
+        # Since v1.10.3 a cluster has a Cost price of its own, which its
+        # batteries and copies use while they take part: the profile sets it
+        # there, as on a battery (until v1.10.2 on each battery of a cluster).
+        values = profile.settings()
         defaults = ZendureSettings(self.hass, entry)
         current = {k: self._pending.get(k, defaults.default(k)) for k in values}
         if OPT_SOC_PROTECTION in current:
             current[OPT_SOC_PROTECTION] = soc_protection_choice(current[OPT_SOC_PROTECTION])
         if user_input is not None:
             data = {**self._pending, **values, OPT_PROFILE: profile.record(date.today().isoformat())}
-            if member_cost is not None:
-                for battery in self._members():
-                    self.hass.config_entries.async_update_entry(
-                        battery, options={**battery.options, OPT_COST_PRICE: member_cost}
-                    )
             _LOGGER.info("%s", BP.log_line(entry.title, profile, current, values))
             return self.async_create_entry(title="", data=data)
         lines = BP.overview(current, values)
-        if member_cost is not None:
-            lines += f"\n- Cost price of each battery -> {member_cost}"
         if kind in (DEVICE_TYPE_CLUSTER, DEVICE_TYPE_VIRTUAL):
             model = "A group: each battery keeps its own model."
         else:
@@ -1225,15 +1231,6 @@ class ZendureOptionsFlow(config_entries.OptionsFlow):
                     other.data.get(CONF_BATTERY_ENTRY) == self.config_entry.entry_id:
                 return other.options.get(OPT_PRICE_ENTITY) or other.data.get(OPT_PRICE_ENTITY) or None
         return None
-
-    def _members(self) -> list[Any]:
-        """The battery entries of a battery cluster."""
-        found = []
-        for sub in getattr(self.config_entry, "subentries", {}).values():
-            battery = self.hass.config_entries.async_get_entry(str(sub.data.get(CONF_BATTERY_ENTRY) or ""))
-            if battery is not None:
-                found.append(battery)
-        return found
 
     async def async_step_price(
         self, user_input: dict[str, Any] | None = None
