@@ -116,6 +116,22 @@ def day_total(slots: dict[datetime, float], day: date) -> float:
     return sum(kwh for moment, kwh in slots.items() if dt_util.as_local(moment).date() == day)
 
 
+def solar_sources(prefs: dict[str, Any] | None) -> list[dict[str, Any]]:
+    """The solar sources of the Energy dashboard's preferences.
+
+    Before Home Assistant 2027.1 they are in `energy_sources` with type
+    `solar`; from 2027.1 in `sources` with resource `electricity` and type
+    `production`. The keys of a source are the same in both.
+    """
+    prefs = prefs or {}
+    if "sources" in prefs:
+        return [
+            source for source in prefs["sources"]
+            if source.get("resource") == "electricity" and source.get("type") == "production"
+        ]
+    return [source for source in prefs.get("energy_sources", []) if source.get("type") == "solar"]
+
+
 async def async_energy_entries(hass: HomeAssistant) -> tuple[list[str], str | None]:
     """The forecast entries of the Energy dashboard's solar sources, and the energy sensor of the first."""
     from homeassistant.components.energy.data import async_get_manager
@@ -123,9 +139,7 @@ async def async_energy_entries(hass: HomeAssistant) -> tuple[list[str], str | No
     manager = await async_get_manager(hass)
     entries: list[str] = []
     produced: str | None = None
-    for source in (manager.data or {}).get("energy_sources", []):
-        if source.get("type") != "solar":
-            continue
+    for source in solar_sources(manager.data):
         produced = produced or source.get("stat_energy_from")
         for entry_id in source.get("config_entry_solar_forecast") or []:
             if entry_id not in entries:
@@ -172,8 +186,8 @@ async def async_energy_solar_power(hass: HomeAssistant) -> list[str]:
         manager = await async_get_manager(hass)
         registry = er.async_get(hass)
         found: list[str] = []
-        for source in (manager.data or {}).get("energy_sources", []):
-            rate = source.get("stat_rate") if source.get("type") == "solar" else None
+        for source in solar_sources(manager.data):
+            rate = source.get("stat_rate")
             if not rate or rate in found:
                 continue
             entry = registry.async_get(rate)
