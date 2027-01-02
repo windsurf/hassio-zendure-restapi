@@ -557,6 +557,17 @@
                   "state": "day_plan_solar"
                 }
               ]
+            },
+            {
+              "type": "markdown",
+              "content": "{% set x = state_attr('sensor.price_control_status', 'explanation') %}{{ x if x else '–' }}",
+              "grid_options": {
+                "columns": "full",
+                "rows": "auto"
+              },
+              "zendure": {
+                "needs": "sensor.price_control_status"
+              }
             }
           ]
         },
@@ -589,6 +600,20 @@
               "name": {
                 "type": "entity"
               }
+            },
+            {
+              "type": "tile",
+              "visibility": [
+                {
+                  "condition": "state",
+                  "entity": "select.price_control_decision",
+                  "state": [
+                    "day_plan",
+                    "day_plan_solar"
+                  ]
+                }
+              ],
+              "entity": "sensor.price_control_round_trip_margin"
             },
             {
               "type": "tile",
@@ -815,7 +840,7 @@
                   "stroke_dash": 4,
                   "curve": "smooth",
                   "float_precision": 0,
-                  "color": "#FFB300",
+                  "color": "#FF9800",
                   "show": {
                     "in_header": false,
                     "legend_value": false
@@ -828,7 +853,7 @@
                   "name": "SoC",
                   "type": "line",
                   "unit": "%",
-                  "color": "#9575CD",
+                  "color": "#0F9D58",
                   "stroke_width": 2,
                   "curve": "monotoneCubic",
                   "float_precision": 0,
@@ -851,6 +876,54 @@
                 "rows": "auto"
               },
               "hours_12": false
+            }
+          ]
+        },
+        {
+          "type": "grid",
+          "column_span": 4,
+          "cards": [
+            {
+              "type": "markdown",
+              "content": "{% set r = 'sensor.price_control_round_trip_margin' %}{% set w = state_attr(r, 'with_settings') or {} %}{% set m = state_attr(r, 'measured') or {} %}{% set t = state_attr(r, 'next_round_trip') or {} %}{% set h = state_attr(r, 'best_spread_home') or {} %}{% set g = state_attr(r, 'best_spread_grid') or {} %}{% set u = (state_attr('sensor.price_control_round_trip_margin', 'unit_of_measurement') or '').split('/')[0] %}{% set cur = {'EUR': '€', 'USD': '$', 'GBP': '£', 'JPY': '¥', 'INR': '₹', 'CNY': '¥'}.get(u, (u ~ ' ') if u else '') %}{% macro p(x) %}{% if x is none %}–{% else %}{{ ('-' if x < 0 else '') ~ cur ~ ('%.3f' | format(x | abs)) }}{% endif %}{% endmacro %}{% macro pct(x) %}{% if x is none %}–{% else %}{{ '%.1f' | format(x * 100) }} %{% endif %}{% endmacro %}| Per kWh | Settings | Measured |\n|:--|--:|--:|\n| Round trip | {{ pct(w.get('round_trip')) }} | {{ pct(m.get('round_trip')) }} |\n| Break-even | {{ p(w.get('break_even')) }} | {{ p(m.get('break_even')) }} |\n| Hurdle | {{ p(w.get('hurdle')) }} | {{ p(m.get('hurdle')) }} |\n| **Margin** | **{{ p(w.get('margin')) }}** | **{{ p(m.get('margin')) }}** |\n",
+              "grid_options": {
+                "columns": 24,
+                "rows": "auto"
+              },
+              "zendure": {
+                "needs": "sensor.price_control_round_trip_margin"
+              },
+              "visibility": [
+                {
+                  "condition": "state",
+                  "entity": "select.price_control_decision",
+                  "state": [
+                    "day_plan",
+                    "day_plan_solar"
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "markdown",
+              "content": "{% set r = 'sensor.price_control_round_trip_margin' %}{% set w = state_attr(r, 'with_settings') or {} %}{% set m = state_attr(r, 'measured') or {} %}{% set t = state_attr(r, 'next_round_trip') or {} %}{% set h = state_attr(r, 'best_spread_home') or {} %}{% set g = state_attr(r, 'best_spread_grid') or {} %}{% set u = (state_attr('sensor.price_control_round_trip_margin', 'unit_of_measurement') or '').split('/')[0] %}{% set cur = {'EUR': '€', 'USD': '$', 'GBP': '£', 'JPY': '¥', 'INR': '₹', 'CNY': '¥'}.get(u, (u ~ ' ') if u else '') %}{% macro p(x) %}{% if x is none %}–{% else %}{{ ('-' if x < 0 else '') ~ cur ~ ('%.3f' | format(x | abs)) }}{% endif %}{% endmacro %}{% macro pa(x, when) %}{% if x is none %}–{% else %}{{ p(x) }}{{ (' at ' ~ (as_timestamp(when) | timestamp_custom('%H:%M'))) if when else '' }}{% endif %}{% endmacro %}| Spread | Buy | Sell | Spread |\n|:--|--:|--:|--:|\n| Next round trip | {{ pa(t.get('buy'), t.get('buy_from')) }} | {{ pa(t.get('sell'), t.get('sell_from')) }} | {{ p(t.get('spread')) }} |\n| Best to the house | {{ pa(h.get('buy'), h.get('buy_at')) }} | {{ pa(h.get('sell'), h.get('sell_at')) }} | {{ p(h.get('spread')) }} |\n| Best to the grid | {{ pa(g.get('buy'), g.get('buy_at')) }} | {{ pa(g.get('sell'), g.get('sell_at')) }} | {{ p(g.get('spread')) }} |\n",
+              "grid_options": {
+                "columns": 24,
+                "rows": "auto"
+              },
+              "zendure": {
+                "needs": "sensor.price_control_round_trip_margin"
+              },
+              "visibility": [
+                {
+                  "condition": "state",
+                  "entity": "select.price_control_decision",
+                  "state": [
+                    "day_plan",
+                    "day_plan_solar"
+                  ]
+                }
+              ]
             }
           ]
         },
@@ -1519,7 +1592,7 @@
                   "name": "SoC",
                   "type": "line",
                   "unit": "%",
-                  "color": "#9575CD",
+                  "color": "#0F9D58",
                   "stroke_width": 2,
                   "curve": "straight",
                   "float_precision": 0,
@@ -1709,7 +1782,7 @@
                   "name": "SoC",
                   "type": "line",
                   "unit": "%",
-                  "color": "#9575CD",
+                  "color": "#0F9D58",
                   "stroke_width": 2,
                   "curve": "straight",
                   "float_precision": 0,
@@ -1895,7 +1968,7 @@
                   "name": "SoC",
                   "type": "line",
                   "unit": "%",
-                  "color": "#9575CD",
+                  "color": "#0F9D58",
                   "stroke_width": 2,
                   "curve": "monotoneCubic",
                   "float_precision": 0,
@@ -1911,6 +1984,317 @@
                     "align": "middle"
                   },
                   "stroke_dash": 4
+                }
+              ],
+              "grid_options": {
+                "columns": "full",
+                "rows": "auto"
+              },
+              "hours_12": false
+            }
+          ]
+        },
+        {
+          "type": "grid",
+          "column_span": 4,
+          "cards": [
+            {
+              "type": "heading",
+              "heading": "Import/export pricing, last 24 hours",
+              "heading_style": "title",
+              "icon": "mdi:cash-clock"
+            },
+            {
+              "type": "custom:apexcharts-card",
+              "graph_span": "24h",
+              "header": {
+                "show": false
+              },
+              "yaxis": [
+                {
+                  "id": "power",
+                  "min": "~0",
+                  "decimals": 0,
+                  "align_to": 500,
+                  "apex_config": {
+                    "stepSize": 500,
+                    "labels": {
+                      "formatter": "EVAL:function (v) { return Math.round(v) % 1000 === 0 ? Math.round(v) : \"\"; }"
+                    }
+                  }
+                },
+                {
+                  "id": "price",
+                  "opposite": true,
+                  "decimals": 2,
+                  "apex_config": {
+                    "tickAmount": 4,
+                    "labels": {
+                      "style": {
+                        "fontSize": "10px"
+                      }
+                    }
+                  }
+                }
+              ],
+              "apex_config": {
+                "chart": {
+                  "height": 240
+                },
+                "legend": {
+                  "show": true
+                },
+                "tooltip": {
+                  "x": {
+                    "format": "dd-MM HH:mm"
+                  }
+                },
+                "grid": {
+                  "borderColor": "rgba(127, 127, 127, 0.25)",
+                  "strokeDashArray": 0
+                },
+                "fill": {
+                  "type": "solid"
+                }
+              },
+              "series": [
+                {
+                  "entity": "sensor.zendure_solarflow_3000_mix_ac_home_output_power",
+                  "name": "Discharging",
+                  "type": "area",
+                  "unit": "W",
+                  "color": "#4CAF50",
+                  "opacity": 0.3,
+                  "stroke_width": 1,
+                  "curve": "monotoneCubic",
+                  "float_precision": 0,
+                  "extend_to": "now",
+                  "show": {
+                    "in_header": false,
+                    "legend_value": false
+                  },
+                  "yaxis_id": "power",
+                  "statistics": {
+                    "type": "mean",
+                    "period": "5minute",
+                    "align": "middle"
+                  }
+                },
+                {
+                  "entity": "sensor.zendure_solarflow_3000_mix_ac_grid_input_power",
+                  "name": "Charging",
+                  "type": "area",
+                  "unit": "W",
+                  "color": "#E53935",
+                  "opacity": 0.3,
+                  "stroke_width": 1,
+                  "curve": "monotoneCubic",
+                  "float_precision": 0,
+                  "extend_to": "now",
+                  "show": {
+                    "in_header": false,
+                    "legend_value": false
+                  },
+                  "transform": "return x * -1;",
+                  "yaxis_id": "power",
+                  "statistics": {
+                    "type": "mean",
+                    "period": "5minute",
+                    "align": "middle"
+                  }
+                },
+                {
+                  "entity": "sensor.price_control_import_price",
+                  "name": "Import price",
+                  "type": "line",
+                  "color": "#488FC2",
+                  "stroke_width": 1.5,
+                  "curve": "stepline",
+                  "float_precision": 3,
+                  "extend_to": "now",
+                  "yaxis_id": "price",
+                  "show": {
+                    "in_header": false,
+                    "legend_value": false
+                  }
+                },
+                {
+                  "entity": "sensor.price_control_export_price",
+                  "name": "Export price",
+                  "type": "line",
+                  "color": "#8353D1",
+                  "stroke_width": 1.5,
+                  "curve": "stepline",
+                  "float_precision": 3,
+                  "extend_to": "now",
+                  "yaxis_id": "price",
+                  "show": {
+                    "in_header": false,
+                    "legend_value": false
+                  }
+                }
+              ],
+              "grid_options": {
+                "columns": "full",
+                "rows": "auto"
+              },
+              "hours_12": false,
+              "zendure": {
+                "needs": "sensor.price_control_import_price"
+              }
+            }
+          ]
+        },
+        {
+          "type": "grid",
+          "column_span": 4,
+          "cards": [
+            {
+              "type": "heading",
+              "heading": "Temperature, last 24 hours",
+              "heading_style": "title",
+              "icon": "mdi:thermometer"
+            },
+            {
+              "type": "custom:apexcharts-card",
+              "graph_span": "24h",
+              "header": {
+                "show": false
+              },
+              "yaxis": [
+                {
+                  "id": "power",
+                  "min": "~0",
+                  "decimals": 0,
+                  "align_to": 500,
+                  "apex_config": {
+                    "stepSize": 500,
+                    "labels": {
+                      "formatter": "EVAL:function (v) { return Math.round(v) % 1000 === 0 ? Math.round(v) : \"\"; }"
+                    }
+                  }
+                },
+                {
+                  "id": "temp",
+                  "opposite": true,
+                  "decimals": 0,
+                  "apex_config": {
+                    "tickAmount": 4,
+                    "labels": {
+                      "style": {
+                        "fontSize": "10px"
+                      }
+                    }
+                  }
+                }
+              ],
+              "apex_config": {
+                "chart": {
+                  "height": 240
+                },
+                "legend": {
+                  "show": true
+                },
+                "tooltip": {
+                  "x": {
+                    "format": "dd-MM HH:mm"
+                  }
+                },
+                "grid": {
+                  "borderColor": "rgba(127, 127, 127, 0.25)",
+                  "strokeDashArray": 0
+                },
+                "fill": {
+                  "type": "solid"
+                }
+              },
+              "series": [
+                {
+                  "entity": "sensor.zendure_solarflow_3000_mix_ac_home_output_power",
+                  "name": "Discharging",
+                  "type": "area",
+                  "unit": "W",
+                  "color": "#4CAF50",
+                  "opacity": 0.3,
+                  "stroke_width": 1,
+                  "curve": "monotoneCubic",
+                  "float_precision": 0,
+                  "extend_to": "now",
+                  "show": {
+                    "in_header": false,
+                    "legend_value": false
+                  },
+                  "yaxis_id": "power",
+                  "statistics": {
+                    "type": "mean",
+                    "period": "5minute",
+                    "align": "middle"
+                  }
+                },
+                {
+                  "entity": "sensor.zendure_solarflow_3000_mix_ac_grid_input_power",
+                  "name": "Charging",
+                  "type": "area",
+                  "unit": "W",
+                  "color": "#E53935",
+                  "opacity": 0.3,
+                  "stroke_width": 1,
+                  "curve": "monotoneCubic",
+                  "float_precision": 0,
+                  "extend_to": "now",
+                  "show": {
+                    "in_header": false,
+                    "legend_value": false
+                  },
+                  "transform": "return x * -1;",
+                  "yaxis_id": "power",
+                  "statistics": {
+                    "type": "mean",
+                    "period": "5minute",
+                    "align": "middle"
+                  }
+                },
+                {
+                  "entity": "sensor.zendure_solarflow_3000_mix_ac_enclosure_temperature",
+                  "name": "Enclosure",
+                  "type": "line",
+                  "unit": "°C",
+                  "color": "#C99000",
+                  "stroke_width": 1.5,
+                  "curve": "monotoneCubic",
+                  "float_precision": 1,
+                  "extend_to": "now",
+                  "yaxis_id": "temp",
+                  "show": {
+                    "in_header": false,
+                    "legend_value": false
+                  },
+                  "statistics": {
+                    "type": "mean",
+                    "period": "5minute",
+                    "align": "middle"
+                  }
+                },
+                {
+                  "entity": "sensor.zendure_solarflow_3000_mix_ac_pack_1_temperature",
+                  "name": "Pack 1",
+                  "type": "line",
+                  "unit": "°C",
+                  "color": "#4269D0",
+                  "stroke_width": 1.5,
+                  "curve": "monotoneCubic",
+                  "float_precision": 1,
+                  "extend_to": "now",
+                  "yaxis_id": "temp",
+                  "show": {
+                    "in_header": false,
+                    "legend_value": false
+                  },
+                  "statistics": {
+                    "type": "mean",
+                    "period": "5minute",
+                    "align": "middle"
+                  }
                 }
               ],
               "grid_options": {
@@ -2081,7 +2465,7 @@
                   "name": "SoC",
                   "type": "line",
                   "unit": "%",
-                  "color": "#9575CD",
+                  "color": "#0F9D58",
                   "stroke_width": 2,
                   "curve": "monotoneCubic",
                   "float_precision": 0,
@@ -2156,6 +2540,38 @@
             },
             {
               "type": "tile",
+              "entity": "number.zendure_solarflow_3000_mix_ac_investment",
+              "grid_options": {
+                "columns": 6,
+                "rows": 1
+              }
+            },
+            {
+              "type": "tile",
+              "entity": "number.zendure_solarflow_3000_mix_ac_rated_cycles",
+              "grid_options": {
+                "columns": 6,
+                "rows": 1
+              }
+            },
+            {
+              "type": "tile",
+              "entity": "sensor.zendure_solarflow_3000_mix_ac_wear_cost_advice",
+              "grid_options": {
+                "columns": 6,
+                "rows": 1
+              }
+            },
+            {
+              "type": "tile",
+              "entity": "sensor.zendure_solarflow_3000_mix_ac_payback",
+              "grid_options": {
+                "columns": 6,
+                "rows": 1
+              }
+            },
+            {
+              "type": "tile",
               "entity": "sensor.zendure_solarflow_3000_mix_ac_control_cost",
               "features": [
                 {
@@ -2182,7 +2598,7 @@
             },
             {
               "type": "markdown",
-              "content": "{% set b = 'sensor.zendure_solarflow_3000_mix_ac_battery_benefit' %}{% set t = state_attr(b, 'today') or {} %}{% set y = state_attr(b, 'yesterday') or {} %}{% set s = state_attr(b, 'since_start') or {} %}{% set u = (state_attr('sensor.zendure_solarflow_3000_mix_ac_battery_benefit', 'unit_of_measurement') or '').split('/')[0] %}{% set cur = {'EUR': '€', 'USD': '$', 'GBP': '£', 'JPY': '¥', 'INR': '₹', 'CNY': '¥'}.get(u, (u ~ ' ') if u else '') %}{% macro v(p, k, sign=1) %}{% set x = p.get(k) %}{% if x is none %}–{% elif (x * sign) | round(2) == 0 %}{{ cur }}0.00{% else %}{{ ('+' if x * sign > 0 else '-') ~ cur ~ ('%.2f' | format((x * sign) | abs)) }}{% endif %}{% endmacro %}| | Today | Yesterday | Since start |\n|:--|--:|--:|--:|\n| Avoided grid cost | {{ v(t, 'avoided_grid_cost', 1) }} | {{ v(y, 'avoided_grid_cost', 1) }} | {{ v(s, 'avoided_grid_cost', 1) }} |\n| Feed-in revenue | {{ v(t, 'feed_in_revenue', 1) }} | {{ v(y, 'feed_in_revenue', 1) }} | {{ v(s, 'feed_in_revenue', 1) }} |\n| Grid charging cost | {{ v(t, 'grid_charging_cost', -1) }} | {{ v(y, 'grid_charging_cost', -1) }} | {{ v(s, 'grid_charging_cost', -1) }} |\n| PV opportunity cost | {{ v(t, 'pv_opportunity_cost', -1) }} | {{ v(y, 'pv_opportunity_cost', -1) }} | {{ v(s, 'pv_opportunity_cost', -1) }} |\n| **Battery benefit** | **{{ v(t, 'benefit') }}** | **{{ v(y, 'benefit') }}** | **{{ v(s, 'benefit') }}** |\n| With the stored energy at cost | {{ v(t, 'including_stored_at_cost') }} | {{ v(y, 'including_stored_at_cost') }} | {{ v(s, 'including_stored_at_cost') }} |\n",
+              "content": "{% set b = 'sensor.zendure_solarflow_3000_mix_ac_battery_benefit' %}{% set t = state_attr(b, 'today') or {} %}{% set y = state_attr(b, 'yesterday') or {} %}{% set s = state_attr(b, 'since_start') or {} %}{% set u = (state_attr('sensor.zendure_solarflow_3000_mix_ac_battery_benefit', 'unit_of_measurement') or '').split('/')[0] %}{% set cur = {'EUR': '€', 'USD': '$', 'GBP': '£', 'JPY': '¥', 'INR': '₹', 'CNY': '¥'}.get(u, (u ~ ' ') if u else '') %}{% macro v(p, k, sign=1) %}{% set x = p.get(k) %}{% if x is none %}–{% elif (x * sign) | round(2) == 0 %}{{ cur }}0.00{% else %}{{ ('+' if x * sign > 0 else '-') ~ cur ~ ('%.2f' | format((x * sign) | abs)) }}{% endif %}{% endmacro %}| | Today | Yesterday | Overall |\n|:--|--:|--:|--:|\n| Avoided grid cost | {{ v(t, 'avoided_grid_cost', 1) }} | {{ v(y, 'avoided_grid_cost', 1) }} | {{ v(s, 'avoided_grid_cost', 1) }} |\n| Feed-in revenue | {{ v(t, 'feed_in_revenue', 1) }} | {{ v(y, 'feed_in_revenue', 1) }} | {{ v(s, 'feed_in_revenue', 1) }} |\n| Grid charging cost | {{ v(t, 'grid_charging_cost', -1) }} | {{ v(y, 'grid_charging_cost', -1) }} | {{ v(s, 'grid_charging_cost', -1) }} |\n| PV opportunity cost | {{ v(t, 'pv_opportunity_cost', -1) }} | {{ v(y, 'pv_opportunity_cost', -1) }} | {{ v(s, 'pv_opportunity_cost', -1) }} |\n| **Battery benefit** | **{{ v(t, 'benefit') }}** | **{{ v(y, 'benefit') }}** | **{{ v(s, 'benefit') }}** |\n| With the stored energy at cost | {{ v(t, 'including_stored_at_cost') }} | {{ v(y, 'including_stored_at_cost') }} | {{ v(s, 'including_stored_at_cost') }} |\n{% set g = 'sensor.zendure_solarflow_3000_mix_ac_grid_cost' %}{% set gt = state_attr(g, 'today') or {} %}{% set gy = state_attr(g, 'yesterday') or {} %}{% set gs = state_attr(g, 'since_start') or {} %}| Grid cost | {{ v(gt, 'grid_cost', -1) }} | {{ v(gy, 'grid_cost', -1) }} | {{ v(gs, 'grid_cost', -1) }} |\n| Without the battery | {{ v(gt, 'without_battery', -1) }} | {{ v(gy, 'without_battery', -1) }} | {{ v(gs, 'without_battery', -1) }} |\n",
               "grid_options": {
                 "columns": "full",
                 "rows": "auto"
@@ -2205,7 +2621,7 @@
             },
             {
               "type": "markdown",
-              "content": "{% macro v(e, k) %}{% set x = state_attr(e, k) if k else states(e) %}{% if x is none or x in ['unknown', 'unavailable'] %}–{% else %}{{ '%.2f' | format(x | float(0)) }} kWh{% endif %}{% endmacro %}| | Today | Yesterday | Since start |\n|:--|--:|--:|--:|\n| Grid to battery | {{ v('sensor.zendure_solarflow_3000_mix_ac_grid_to_battery', 'today') }} | {{ v('sensor.zendure_solarflow_3000_mix_ac_grid_to_battery', 'yesterday') }} | {{ v('sensor.zendure_solarflow_3000_mix_ac_grid_to_battery', none) }} |\n| PV to battery | {{ v('sensor.zendure_solarflow_3000_mix_ac_pv_to_battery', 'today') }} | {{ v('sensor.zendure_solarflow_3000_mix_ac_pv_to_battery', 'yesterday') }} | {{ v('sensor.zendure_solarflow_3000_mix_ac_pv_to_battery', none) }} |\n| Battery to home | {{ v('sensor.zendure_solarflow_3000_mix_ac_battery_to_home', 'today') }} | {{ v('sensor.zendure_solarflow_3000_mix_ac_battery_to_home', 'yesterday') }} | {{ v('sensor.zendure_solarflow_3000_mix_ac_battery_to_home', none) }} |\n| Battery to grid | {{ v('sensor.zendure_solarflow_3000_mix_ac_battery_to_grid', 'today') }} | {{ v('sensor.zendure_solarflow_3000_mix_ac_battery_to_grid', 'yesterday') }} | {{ v('sensor.zendure_solarflow_3000_mix_ac_battery_to_grid', none) }} |\n{% set k = state_attr('sensor.zendure_solarflow_3000_mix_ac_stored_energy_cost', 'stored_kwh') %}{% set pv = state_attr('sensor.zendure_solarflow_3000_mix_ac_stored_energy_cost', 'share_from_pv') %}{% if k is not none %}\nStock in the books: {{ '%.2f' | format(k) }} kWh{{ ', ' ~ (pv * 100) | round(0) | int ~ ' % from solar' if pv is not none else '' }}{% endif %}\n",
+              "content": "{% macro v(e, k) %}{% set x = state_attr(e, k) if k else states(e) %}{% if x is none or x in ['unknown', 'unavailable'] %}–{% else %}{{ '%.2f' | format(x | float(0)) }} kWh{% endif %}{% endmacro %}| | Today | Yesterday | Overall |\n|:--|--:|--:|--:|\n| Grid to battery | {{ v('sensor.zendure_solarflow_3000_mix_ac_grid_to_battery', 'today') }} | {{ v('sensor.zendure_solarflow_3000_mix_ac_grid_to_battery', 'yesterday') }} | {{ v('sensor.zendure_solarflow_3000_mix_ac_grid_to_battery', none) }} |\n| PV to battery | {{ v('sensor.zendure_solarflow_3000_mix_ac_pv_to_battery', 'today') }} | {{ v('sensor.zendure_solarflow_3000_mix_ac_pv_to_battery', 'yesterday') }} | {{ v('sensor.zendure_solarflow_3000_mix_ac_pv_to_battery', none) }} |\n| Battery to home | {{ v('sensor.zendure_solarflow_3000_mix_ac_battery_to_home', 'today') }} | {{ v('sensor.zendure_solarflow_3000_mix_ac_battery_to_home', 'yesterday') }} | {{ v('sensor.zendure_solarflow_3000_mix_ac_battery_to_home', none) }} |\n| Battery to grid | {{ v('sensor.zendure_solarflow_3000_mix_ac_battery_to_grid', 'today') }} | {{ v('sensor.zendure_solarflow_3000_mix_ac_battery_to_grid', 'yesterday') }} | {{ v('sensor.zendure_solarflow_3000_mix_ac_battery_to_grid', none) }} |\n{% set k = state_attr('sensor.zendure_solarflow_3000_mix_ac_stored_energy_cost', 'stored_kwh') %}{% set pv = state_attr('sensor.zendure_solarflow_3000_mix_ac_stored_energy_cost', 'share_from_pv') %}{% if k is not none %}\nStock in the books: {{ '%.2f' | format(k) }} kWh{{ ', ' ~ (pv * 100) | round(0) | int ~ ' % from solar' if pv is not none else '' }}{% endif %}\n",
               "grid_options": {
                 "columns": "full",
                 "rows": "auto"
@@ -2228,7 +2644,7 @@
             },
             {
               "type": "markdown",
-              "content": "{% set u = (state_attr('sensor.zendure_solarflow_3000_mix_ac_stored_energy_cost', 'unit_of_measurement') or '').split('/')[0] %}{% set cur = {'EUR': '€', 'USD': '$', 'GBP': '£', 'JPY': '¥', 'INR': '₹', 'CNY': '¥'}.get(u, (u ~ ' ') if u else '') %}{% macro p(x) %}{% if x is none or x in ['unknown', 'unavailable'] %}–{% else %}{{ cur ~ ('%.3f' | format(x | float(0))) }}/kWh{% endif %}{% endmacro %}{% macro pct(x) %}{% if x is none or x in ['unknown', 'unavailable'] %}–{% else %}{{ '%.1f' | format(x | float(0)) }} %{% endif %}{% endmacro %}| | Value |\n|:--|--:|\n| Stored energy cost, now | {{ p(states('sensor.zendure_solarflow_3000_mix_ac_stored_energy_cost')) }} |\n{% if state_attr('sensor.zendure_solarflow_3000_mix_ac_stored_energy_cost', 'average_price_today') is not none %}| Average import price, today | {{ p(state_attr('sensor.zendure_solarflow_3000_mix_ac_stored_energy_cost', 'average_price_today')) }} |\n{% endif %}{% if state_attr('sensor.zendure_solarflow_3000_mix_ac_stored_energy_cost', 'break_even_price') is not none %}| Break-even price, now | {{ p(state_attr('sensor.zendure_solarflow_3000_mix_ac_stored_energy_cost', 'break_even_price')) }} |\n{% endif %}| Discharge value, since start | {{ p(states('sensor.zendure_solarflow_3000_mix_ac_discharge_value')) }} |\n| Economic efficiency, since start | {{ pct(states('sensor.zendure_solarflow_3000_mix_ac_economic_efficiency')) }} |\n",
+              "content": "{% set u = (state_attr('sensor.zendure_solarflow_3000_mix_ac_stored_energy_cost', 'unit_of_measurement') or '').split('/')[0] %}{% set cur = {'EUR': '€', 'USD': '$', 'GBP': '£', 'JPY': '¥', 'INR': '₹', 'CNY': '¥'}.get(u, (u ~ ' ') if u else '') %}{% macro p(x) %}{% if x is none or x in ['unknown', 'unavailable'] %}–{% else %}{{ cur ~ ('%.3f' | format(x | float(0))) }}/kWh{% endif %}{% endmacro %}{% macro pct(x) %}{% if x is none or x in ['unknown', 'unavailable'] %}–{% else %}{{ '%.1f' | format(x | float(0)) }} %{% endif %}{% endmacro %}| | Value |\n|:--|--:|\n| Stored energy cost, now | {{ p(states('sensor.zendure_solarflow_3000_mix_ac_stored_energy_cost')) }} |\n{% if state_attr('sensor.zendure_solarflow_3000_mix_ac_stored_energy_cost', 'average_price_today') is not none %}| Average import price, today | {{ p(state_attr('sensor.zendure_solarflow_3000_mix_ac_stored_energy_cost', 'average_price_today')) }} |\n{% endif %}{% if state_attr('sensor.zendure_solarflow_3000_mix_ac_stored_energy_cost', 'break_even_price') is not none %}| Break-even price, now | {{ p(state_attr('sensor.zendure_solarflow_3000_mix_ac_stored_energy_cost', 'break_even_price')) }} |\n{% endif %}| Discharge value, overall | {{ p(states('sensor.zendure_solarflow_3000_mix_ac_discharge_value')) }} |\n| Economic efficiency, overall | {{ pct(states('sensor.zendure_solarflow_3000_mix_ac_economic_efficiency')) }} |\n| Round trip efficiency AC, measured | {{ pct(states('sensor.zendure_solarflow_3000_mix_ac_round_trip_efficiency_ac')) }} |\n",
               "grid_options": {
                 "columns": "full",
                 "rows": "auto"
@@ -2279,6 +2695,20 @@
             },
             {
               "type": "tile",
+              "features": [
+                {
+                  "type": "trend-graph",
+                  "hours_to_show": 168
+                }
+              ],
+              "grid_options": {
+                "columns": 12,
+                "rows": 2
+              },
+              "entity": "sensor.price_control_round_trip_margin"
+            },
+            {
+              "type": "tile",
               "entity": "sensor.zendure_solarflow_3000_mix_ac_battery_benefit",
               "features": [
                 {
@@ -2299,7 +2729,61 @@
           "cards": [
             {
               "type": "heading",
-              "heading": "Since start",
+              "heading": "Grid and payback",
+              "heading_style": "title",
+              "icon": "mdi:piggy-bank-outline"
+            },
+            {
+              "type": "tile",
+              "entity": "sensor.zendure_solarflow_3000_mix_ac_grid_cost",
+              "features": [
+                {
+                  "type": "trend-graph",
+                  "hours_to_show": 168
+                }
+              ],
+              "grid_options": {
+                "columns": 12,
+                "rows": 2
+              }
+            },
+            {
+              "type": "tile",
+              "entity": "sensor.zendure_solarflow_3000_mix_ac_wear_cost_advice",
+              "features": [
+                {
+                  "type": "trend-graph",
+                  "hours_to_show": 168
+                }
+              ],
+              "grid_options": {
+                "columns": 12,
+                "rows": 2
+              }
+            },
+            {
+              "type": "tile",
+              "entity": "sensor.zendure_solarflow_3000_mix_ac_payback",
+              "features": [
+                {
+                  "type": "trend-graph",
+                  "hours_to_show": 168
+                }
+              ],
+              "grid_options": {
+                "columns": 12,
+                "rows": 2
+              }
+            }
+          ]
+        },
+        {
+          "type": "grid",
+          "column_span": 2,
+          "cards": [
+            {
+              "type": "heading",
+              "heading": "Overall",
               "heading_style": "title",
               "icon": "mdi:chart-line"
             },
@@ -2344,6 +2828,20 @@
                 "columns": 12,
                 "rows": 2
               }
+            },
+            {
+              "type": "tile",
+              "entity": "sensor.zendure_solarflow_3000_mix_ac_round_trip_efficiency_ac",
+              "features": [
+                {
+                  "type": "trend-graph",
+                  "hours_to_show": 168
+                }
+              ],
+              "grid_options": {
+                "columns": 12,
+                "rows": 2
+              }
             }
           ]
         },
@@ -2353,7 +2851,7 @@
           "cards": [
             {
               "type": "heading",
-              "heading": "Energy since start",
+              "heading": "Energy overall",
               "heading_style": "title",
               "icon": "mdi:swap-vertical"
             },

@@ -95,11 +95,13 @@ def test_energy_from_before_the_books_is_neither_gain_nor_loss():
     assert E.benefit(e.today) == pytest.approx(0.30)
 
 
-def test_efficiency_shows_from_one_kwh_each_way():
+def test_efficiency_shows_as_soon_as_energy_went_both_ways():
+    # v1.10.4: no waiting for 1 kWh each way; only nothing at all gives nothing.
     e = E.Economics()
     book(e, ac_in=0.5, dc_in=0.5, grid_w=500, imp=0.20)
-    book(e, ac_out=0.5, dc_out=0.5, grid_w=0, imp=0.40)
     assert E.efficiency(e.total) is None
+    book(e, ac_out=0.5, dc_out=0.5, grid_w=0, imp=0.40)
+    assert E.efficiency(e.total) == pytest.approx(200.0)
     book(e, ac_in=1.0, dc_in=1.0, grid_w=1000, imp=0.20)
     book(e, ac_out=1.0, dc_out=1.0, grid_w=0, imp=0.40)
     assert E.efficiency(e.total) == pytest.approx(200.0)
@@ -171,9 +173,10 @@ def test_without_any_price_nothing_is_booked():
 
 def test_the_core_is_on_and_the_details_are_off_by_default():
     on = {d.key for d in ECONOMICS_SENSORS if d.entity_registry_enabled_default}
-    # v1.10.3: one Battery benefit, the running total (key battery_benefit_total).
+    # v1.10.3: one Battery benefit, the running total (key battery_benefit_total); v1.10.4: Grid cost.
     assert on == {"grid_to_battery", "pv_to_battery", "battery_to_home", "battery_to_grid",
-                  "battery_benefit_total", "economic_efficiency", "stored_energy_cost", "discharge_value"}
+                  "battery_benefit_total", "grid_cost", "wear_cost_advice", "payback", "economic_efficiency", "stored_energy_cost",
+                  "discharge_value"}
     assert not any(d.key == "battery_benefit" for d in ECONOMICS_SENSORS)
 
 

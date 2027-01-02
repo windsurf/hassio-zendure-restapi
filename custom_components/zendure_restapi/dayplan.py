@@ -48,7 +48,7 @@ fixed prices earned EUR 0.21. Under the 2027 rules it earned EUR 0.83 a day.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
 from statistics import median
 from typing import Any, Iterable
@@ -153,6 +153,9 @@ class Plan:
     usable_kwh: float
     charge_w: int = 0           # the power the cheap mode charges at from the grid
     discharge_w: int = 0        # full power with quick_discharge, the house load otherwise
+    # What the margin is made of (v1.10.4), with the names of Realized margin:
+    # revenue - cost - wear + stock_value = margin. See Breakdown.
+    breakdown: dict[str, float] = field(default_factory=dict)
 
     @property
     def action(self) -> str:
@@ -173,13 +176,13 @@ class Plan:
                 last_end = None
                 continue
             if last_end is not None and period.start == last_end and out:
-                out[-1]["end"] = period.end.isoformat()
+                out[-1]["end"] = stamp(period.end)
             else:
                 # Following the meter has no power of its own (v1.10.0).
                 power = (-self.charge_w if action == ACTION_CHARGE
                          else 0 if action == ACTION_FOLLOW else self.discharge_w)
                 out.append(
-                    {"start": period.start.isoformat(), "end": period.end.isoformat(), "power": power}
+                    {"start": stamp(period.start), "end": stamp(period.end), "power": power}
                 )
             last_end = period.end
         return out
@@ -368,6 +371,12 @@ def price_format(attributes: dict[str, Any]) -> str | None:
     return _read(attributes)[1]
 
 
+def stamp(moment: datetime) -> str:
+    """A time as shown in the attributes (v1.10.4): to the minute. The plan
+    starts at the moment it is made; the calculation keeps that moment."""
+    return moment.replace(second=0, microsecond=0).isoformat()
+
+
 def ahead(periods: list[Period], now: datetime) -> list[Period]:
     """The periods not yet over, the current one cut to what is left of it."""
     out = []
@@ -399,6 +408,35 @@ def _at(table: list[float], x: float) -> float:
     low = int(x)
     frac = x - low
     return table[low] + (table[low + 1] - table[low]) * frac if frac else table[low]
+
+
+class Breakdown:
+    """What a plan's margin is made of (v1.10.4), with the names Realized
+    margin uses, so plan and measurement read side by side: revenue (what
+    discharging saves on import or earns on export), cost (what charging
+    pays for grid energy, or misses in export for solar), wear, and the
+    change in stored energy at the value of energy kept at the end."""
+
+    def __init__(self) -> None:
+        self.v = dict.fromkeys((
+            "revenue", "cost", "wear", "charged_from_grid_kwh", "charged_from_surplus_kwh",
+            "discharged_to_house_kwh", "discharged_to_grid_kwh", "cells_out_kwh",
+        ), 0.0)
+
+    def add(self, key: str, value: float) -> None:
+        self.v[key] += value
+
+    def result(self, stock_kwh: float, keep_value: float, usable_kwh: float) -> dict[str, float]:
+        v = self.v
+        return {
+            "revenue": v["revenue"], "cost": v["cost"], "wear": v["wear"],
+            "stock_change_kwh": stock_kwh, "stock_value": stock_kwh * keep_value, "stock_valued_at": keep_value,
+            "charged_from_grid_kwh": v["charged_from_grid_kwh"],
+            "charged_from_surplus_kwh": v["charged_from_surplus_kwh"],
+            "discharged_to_house_kwh": v["discharged_to_house_kwh"],
+            "discharged_to_grid_kwh": v["discharged_to_grid_kwh"],
+            "full_cycles": v["cells_out_kwh"] / usable_kwh if usable_kwh > 0 else 0.0,
+        }
 
 
 def make_plan(
@@ -477,6 +515,7 @@ def make_plan(
     charge_kwh: list[float] = []
     discharge_kwh: list[float] = []
     margin = 0.0
+    parts = Breakdown()
     for k in range(n):
         _, act, to = pick(options(k, x, tables[k + 1]))
         if act == 1:
@@ -485,12 +524,20 @@ def make_plan(
             charge_kwh.append(ac)
             discharge_kwh.append(0.0)
             margin -= ac * imp[k]
+            parts.add("cost", ac * imp[k])
+            parts.add("charged_from_grid_kwh", ac)
         elif act == 2:
             cells = (x - to) * step
             actions.append(ACTION_DISCHARGE)
             charge_kwh.append(0.0)
             discharge_kwh.append(cells * eta_d)
             margin += cells * (value[k] - wear)
+            out = cells * eta_d
+            parts.add("revenue", out * (share * imp[k] + (1 - share) * exp[k]))
+            parts.add("wear", cells * wear)
+            parts.add("cells_out_kwh", cells)
+            parts.add("discharged_to_house_kwh", out * share)
+            parts.add("discharged_to_grid_kwh", out * (1 - share))
         else:
             actions.append(ACTION_IDLE)
             charge_kwh.append(0.0)
@@ -498,6 +545,7 @@ def make_plan(
         x = to
     # What is left over counts at what it is worth to keep.
     margin += (x - start) * step * keep_value
+    breakdown = parts.result((x - start) * step, keep_value, e_max)
     return Plan(
         periods=periods,
         actions=actions,
@@ -510,6 +558,7 @@ def make_plan(
         usable_kwh=e_max,
         charge_w=round(battery.charge_kw * 1000) if battery.grid_charge else 0,
         discharge_w=round(out_kw * 1000),
+        breakdown=breakdown,
     )
 
 
@@ -605,15 +654,30 @@ def make_solar_plan(
     charge_kwh: list[float] = []
     discharge_kwh: list[float] = []
     margin = 0.0
+    parts = Breakdown()
     for k in range(n):
         _, act, to, ac = pick(options(k, x, tables[k + 1]))
         actions.append(names[act])
         charge_kwh.append(max(0.0, ac) if act == 1 else 0.0)
         discharge_kwh.append(max(0.0, -ac) if act in (2, 3) else 0.0)
         # What the battery saves against the grid without it, after wear.
-        margin += grid_cost(k, load[k]) - grid_cost(k, load[k] + ac) - wear * max(0.0, -ac) / eta_d
+        saved = grid_cost(k, load[k]) - grid_cost(k, load[k] + ac)
+        margin += saved - wear * max(0.0, -ac) / eta_d
+        if ac > 0:
+            surplus = min(ac, max(0.0, -load[k]))
+            parts.add("cost", -saved)
+            parts.add("charged_from_surplus_kwh", surplus)
+            parts.add("charged_from_grid_kwh", ac - surplus)
+        elif ac < 0:
+            house = min(-ac, max(0.0, load[k]))
+            parts.add("revenue", saved)
+            parts.add("wear", wear * -ac / eta_d)
+            parts.add("cells_out_kwh", -ac / eta_d)
+            parts.add("discharged_to_house_kwh", house)
+            parts.add("discharged_to_grid_kwh", -ac - house)
         x = to
     margin += (x - start) * step * keep_value
+    breakdown = parts.result((x - start) * step, keep_value, e_max)
     return Plan(
         periods=periods,
         actions=actions,
@@ -626,4 +690,5 @@ def make_solar_plan(
         usable_kwh=e_max,
         charge_w=round(battery.charge_kw * 1000) if battery.grid_charge else 0,
         discharge_w=round(out_kw * 1000),
+        breakdown=breakdown,
     )

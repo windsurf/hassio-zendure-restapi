@@ -55,7 +55,7 @@ def render(text: str) -> str:
 def test_the_result_shows_the_parts_per_period():
     text = render(BC.result_table(B + "battery_benefit"))
     assert "EUR" not in text and "since start" not in text, "the sign in each cell, the day in the column head"
-    assert text.lstrip().startswith("| | Today | Yesterday | Since start |")
+    assert text.lstrip().startswith("| | Today | Yesterday | Overall |")
     assert "| Avoided grid cost | +€0.54 | – | +€1.46 |" in text
     assert "| Grid charging cost | -€1.20 | – | -€4.88 |" in text, "a cost counts negative"
     assert "| **Battery benefit** | **-€0.63** | **–** | **-€3.37** |" in text
@@ -64,7 +64,7 @@ def test_the_result_shows_the_parts_per_period():
 
 def test_the_energy_flows_per_period_and_what_is_stored():
     text = render(BC.energy_table({k: B + k for k, _ in BC.FLOW_NAMES}, B + "stored_energy_cost"))
-    assert text.startswith("| | Today | Yesterday | Since start |"), "no unit line above the table"
+    assert text.startswith("| | Today | Yesterday | Overall |"), "no unit line above the table"
     assert "| Grid to battery | 2.89 kWh | 9.52 kWh | 12.42 kWh |" in text
     assert "| Battery to grid | – | – | – |" in text
     assert "Stock in the books: 8.21 kWh, 9 % from solar" in text
@@ -77,8 +77,8 @@ def test_per_kwh_leaves_out_what_is_not_there():
     assert "| Stored energy cost, now | €0.414/kWh |" in lines
     assert "| Break-even price, now | €0.455/kWh |" in lines
     assert not any("Average import price" in line for line in lines)
-    assert "| Discharge value, since start | €0.457/kWh |" in lines
-    assert "| Economic efficiency, since start | 34.6 % |" in lines, "without a day the start"
+    assert "| Discharge value, overall | €0.457/kWh |" in lines
+    assert "| Economic efficiency, overall | 34.6 % |" in lines, "without a day the start"
 
 
 def test_a_missing_value_is_a_dash_without_a_unit():
@@ -87,7 +87,7 @@ def test_a_missing_value_is_a_dash_without_a_unit():
         text = render(BC.per_kwh_table(None, B + "discharge_value", None))
     finally:
         STATES[B + "discharge_value"] = ("0.4565", {"unit_of_measurement": "EUR/kWh", "since": "2026-11-08"})
-    assert "| Discharge value, since start | \u2013 |" in text
+    assert "| Discharge value, overall | \u2013 |" in text
     assert "\n\n|" not in text.split("|:--|--:|", 1)[1], "no empty line inside the table"
 
 
@@ -100,7 +100,7 @@ def test_the_battery_tab_is_tables_without_charts():
     view = _economics_view()
     headings = [c["heading"] for s in view["sections"] for c in s["cards"] if c["type"] == "heading"]
     assert headings == ["Control and prices", "Result", "Energy flows", "Per kWh",
-                        "Margins", "Since start", "Energy since start"]
+                        "Margins", "Grid and payback", "Overall", "Energy overall"]
     kinds = {c["type"] for s in view["sections"] for c in s["cards"]}
     assert "statistics-graph" not in kinds and "custom:apexcharts-card" not in kinds
     books = [c for s in view["sections"][1:4] for c in s["cards"] if c["type"] != "heading"]
@@ -110,9 +110,10 @@ def test_the_battery_tab_is_tables_without_charts():
 def test_the_template_holds_what_the_functions_give():
     cards = [c for s in _economics_view()["sections"][1:4] for c in s["cards"] if c["type"] == "markdown"]
     assert [c["content"] for c in cards] == [
-        BC.result_table(B + "battery_benefit"),
+        BC.result_table(B + "battery_benefit", B + "grid_cost"),
         BC.energy_table({k: B + k for k, _ in BC.FLOW_NAMES}, B + "stored_energy_cost"),
-        BC.per_kwh_table(B + "stored_energy_cost", B + "discharge_value", B + "economic_efficiency"),
+        BC.per_kwh_table(B + "stored_energy_cost", B + "discharge_value", B + "economic_efficiency",
+                         B + "round_trip_efficiency_ac"),
     ]
     assert [c["zendure"]["needs"] for c in cards] == [
         B + "battery_benefit", B + "grid_to_battery", B + "stored_energy_cost"]
@@ -126,7 +127,7 @@ def test_a_cluster_gets_the_same_tables_for_its_own_sensors():
     view = CD.economics_view(group)
     headings = [c["heading"] for s in view["sections"] for c in s["cards"] if c["type"] == "heading"]
     assert headings == ["Control and prices", "Result", "Energy flows", "Per kWh",
-                        "Margins", "Since start", "Energy since start"]
+                        "Margins", "Overall", "Energy overall"]
     text = json.dumps(view)
     assert "statistics-graph" not in text and "Discharge value" not in text
     assert g + "battery_benefit" in text and g + "grid_to_battery" in text
@@ -166,7 +167,11 @@ def test_another_currency_shows_its_code():
 def test_the_control_and_prices_tiles_as_on_the_cluster():
     view = _economics_view()
     entities = [c.get("entity") for c in view["sections"][0]["cards"][1:]]
-    assert entities == ["number." + B[7:] + "relay_cost", "number." + B[7:] + "cost_price", B + "control_cost"]
+    # v1.10.4: Investment and Payback between the prices and the control cost.
+    assert entities == ["number." + B[7:] + "relay_cost", "number." + B[7:] + "cost_price",
+                        "number." + B[7:] + "investment", "number." + B[7:] + "rated_cycles", B + "wear_cost_advice",
+                        B + "payback",
+                        B + "control_cost"]
     wide = view["sections"][0]["cards"][-1]
     assert wide["grid_options"] == {"columns": 12, "rows": 2} and wide["features"][0]["type"] == "trend-graph"
     assert "realized_margin" not in json.dumps(view["sections"][0]), "the margins are under the tables"
@@ -188,9 +193,12 @@ def test_the_trends_under_the_tables_as_on_profiling():
     view = _economics_view()
     groups = {s["cards"][0]["heading"]: [c["entity"] for c in s["cards"][1:]] for s in view["sections"][4:]}
     assert groups["Margins"] == ["sensor.price_control_expected_margin", "sensor.price_control_realized_margin",
-                                 B + "battery_benefit"]
-    assert groups["Since start"] == [B + "economic_efficiency", B + "discharge_value", B + "stored_energy_cost"]
-    assert groups["Energy since start"] == [B + k for k, _ in BC.FLOW_NAMES]
+                                 "sensor.price_control_round_trip_margin", B + "battery_benefit"]
+    # v1.10.4: Grid and payback; the round trip since the start.
+    assert groups["Grid and payback"] == [B + "grid_cost", B + "wear_cost_advice", B + "payback"]
+    assert groups["Overall"] == [B + "economic_efficiency", B + "discharge_value", B + "stored_energy_cost",
+                                     B + "round_trip_efficiency_ac"]
+    assert groups["Energy overall"] == [B + k for k, _ in BC.FLOW_NAMES]
     for s in view["sections"][4:]:
         for c in s["cards"][1:]:
             assert c["grid_options"] == {"columns": 12, "rows": 2}

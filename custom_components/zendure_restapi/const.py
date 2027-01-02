@@ -1,7 +1,7 @@
 """Constants for the Zendure RestAPI integration."""
 
 DOMAIN = "zendure_restapi"
-INTEGRATION_VERSION = "1.10.3"
+INTEGRATION_VERSION = "1.10.4"
 MANUFACTURER = "Zendure"
 
 # ── Config entry keys ────────────────────────────────────────────────────
@@ -233,6 +233,10 @@ OPT_SOFT_START_ABOVE = "soft_start_above"
 # per kWh when Price Control has none.
 OPT_RELAY_COST = "relay_cost"
 OPT_COST_PRICE = "cost_price"
+# What the battery and its installation cost (v1.10.4): for the payback only.
+OPT_INVESTMENT = "investment"
+# Full cycles the battery is rated for (v1.10.4); 0 = the figure of the model.
+OPT_RATED_CYCLES = "rated_cycles"
 # Keep converter ready (v1.9.5): a running direction with nothing to do holds
 # RUN_FLOOR_W instead of ending, and turns to the other direction at the floor.
 OPT_KEEP_READY = "keep_ready"
@@ -640,6 +644,8 @@ DEFAULTS = {
     # Control cost (v1.9.4): only measured, never steers.
     OPT_RELAY_COST: 0.005,              # per relay close, in the currency
     OPT_COST_PRICE: 0.25,               # per kWh, without a price from Price Control
+    OPT_INVESTMENT: 0.0,                # in the currency; 0 = not set, no payback (v1.10.4)
+    OPT_RATED_CYCLES: 0,                # 0 = the figure of the model (v1.10.4)
     # Keep converter ready (v1.9.5): the relay stays closed while a smart mode
     # steers; off is the behaviour until v1.9.4 (stop rule, relay opens).
     OPT_KEEP_READY: True,

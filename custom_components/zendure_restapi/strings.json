@@ -537,6 +537,9 @@
       "expected_margin": {
         "name": "Expected margin"
       },
+      "round_trip_margin": {
+        "name": "Round trip margin"
+      },
       "export_price": {
         "name": "Export price"
       },
@@ -842,6 +845,15 @@
       "battery_benefit_total": {
         "name": "Battery benefit"
       },
+      "grid_cost": {
+        "name": "Grid cost"
+      },
+      "wear_cost_advice": {
+        "name": "Wear cost advice"
+      },
+      "payback": {
+        "name": "Payback"
+      },
       "grid_charging_cost": {
         "name": "Grid charging cost"
       },
@@ -881,11 +893,23 @@
       "group_battery_benefit_total": {
         "name": "Battery benefit"
       },
+      "group_grid_cost": {
+        "name": "Grid cost"
+      },
+      "group_wear_cost_advice": {
+        "name": "Wear cost advice"
+      },
+      "group_payback": {
+        "name": "Payback"
+      },
       "group_economic_efficiency": {
         "name": "Economic efficiency"
       },
       "group_stored_energy_cost": {
         "name": "Stored energy cost"
+      },
+      "group_round_trip_ac": {
+        "name": "Round trip efficiency AC"
       }
     },
     "binary_sensor": {
@@ -1088,6 +1112,12 @@
       },
       "cost_price": {
         "name": "Cost price"
+      },
+      "investment": {
+        "name": "Investment"
+      },
+      "rated_cycles": {
+        "name": "Rated cycles"
       }
     },
     "switch": {

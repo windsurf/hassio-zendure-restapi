@@ -205,12 +205,15 @@ Everything this page leaves out is in **[README2.md – Technical reference](./R
 - [Guides](./docs/guides.md) — choosing a mode for your contract, steering from an own planner, large loads
 - [Changelog](CHANGELOG.md) — every release: what changed and what stayed the same
 
+**Every figure answers one question:** what the battery earned, what the plan expects, why it waits, how much is lost on the way in and out. [Reading the figures](./docs/faq.md#reading-the-figures) says which figure answers which question, what to do with it and what it is not.
+
 ---
 
 **The 1.10 series** is about **use**: what you see, set and understand. It builds on how the battery is controlled in the 1.9 series and leaves that as it is: a version that changes how the battery is controlled changes one rule and is replayed on recorded days before release. New are a dashboard in tabs, in a fixed order and with the icons of its entities; a day plan that takes the sun into account and a house load that includes every source; economics figures for a battery, a battery cluster and a Virtual cluster, with the result per day, week and month and plan and result side by side on the *Price Control* tab; each pack as a device of its own; and both meters in one section on the *Device* tab.
 
-**Latest release – v1.10.3:** Support: one download says what happened. *Download diagnostics* holds the last 15 minutes of the trace, whether or not *Trace recording* is on, with the controller status and the Price Control that controls the battery.
+**Latest release – v1.10.4:** Measure and show: why the battery cycles, and what it is worth. *Round trip margin* shows how far the next round trip lies above its break-even, and *Grid cost* what the house paid the grid, and what it would have cost without the battery.
 
+- **v1.10.3:** Support: one download says what happened. *Download diagnostics* holds the last 15 minutes of the trace, whether or not *Trace recording* is on, with the controller status and the Price Control that controls the battery.
 - **v1.10.2:** The first hour: apply the profile for your contract. *Apply profile* under **Configure** sets *Stop charging below*, *SOC protection* and, with a fixed price or time of use, *Cost price* from your country and contract, and shows what changes before it is applied.
 - **v1.10.1:** Economics: what the battery moved and what it was worth. Every battery shows what it charged from the grid and from solar, what went to the house and to the grid, and what that was worth.
 - **v1.10.0:** Use: the dashboard in tabs, a day plan with solar, the whole house load. The battery dashboard in seven tabs, *Day plan with solar* as a fourth Price Control decision, and a house load that includes solar power from outside the battery.

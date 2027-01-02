@@ -40,6 +40,10 @@ Switching *Decision*, or switching *Net metering* on or off, fills the three mod
 
 The fixed tariff has two modes of its own, filled in the same way: see [Fixed tariff](#fixed-tariff).
 
+<a id="without-net-metering-cover-the-house-rather-than-sell"></a>
+
+**Without net metering, cover the house rather than sell.** Without net metering a kWh sent to the grid earns about the spot price, while a kWh the battery gives the house saves the import price: in an evening peak easily 15 cents per kWh more. With `quick_discharge` as the expensive price mode, everything above the house load goes to the grid in the dearest quarters at that low value; with `smart_discharge_only` the battery covers the house and keeps the rest for the next dear quarter. So without net metering set *Expensive price mode* to `smart_discharge_only` and leave the *In-between mode* at `smart_matching`, unless the export value itself is high enough to make selling pay (an export price close to the import price). The preset still fills in `quick_discharge`; set it yourself after switching *Net metering* off. *Round trip margin* shows both spreads, to the house and to the grid ([Round trip margin](#round-trip-margin)).
+
 Why these. *Price bands* knows only the price now, so it covers the house rather than sells, and holds the grid at zero in between: that is how the battery fills with solar surplus at all. The day plan knows the day ahead, and selling at full power in the dearest quarters is where its value is. With net metering the day plan does best with the battery resting in between: the plan already moves the energy to where the spread is, and holding the grid at zero would spend energy it set aside for a dearer quarter. Once net metering ends, solar surplus sent to the grid fetches far less than it saves later, and holding the grid at zero in between pays again. The figures are in [Replays](#replays).
 
 <a id="why-not-fill-the-battery-with-free-solar-in-between"></a>
@@ -88,7 +92,7 @@ Price control is a device of its own, linked to one battery or, since v1.8.0, to
 | Solar forecast source | Day plan with solar: `energy_dashboard` (the solar sources of the Energy dashboard), `solcast` (Solcast directly, when installed) or `none` (the day plan without sun) | `energy_dashboard` |
 | Solar forecast | Day plan with solar: the solar energy expected today, kWh; the accuracy over the last 14 days as attributes | — |
 | Plan | day plan: `charge`, `discharge` or `idle` now; the charge and discharge blocks ahead, each with the power its mode runs at, as attributes; `none` (*No day plan*) with Price bands, Fixed tariff or while the day plan cannot plan, with the reason as attribute `reason` (v1.8.10) | — |
-| Expected margin | day plan: what the plan earns over the prices known, after losses and wear | — |
+| Expected margin | day plan: what the plan earns over the prices known, after losses and wear; since v1.10.4 with what it is made of as attributes, named as on *Realized margin* (`revenue`, `cost`, `wear`, `stock_change_kwh`, `stock_value`, the kWh per flow, `full_cycles`, `stock.valued_at`), see [the FAQ](faq.md#expected-realized-margin-and-battery-benefit) | — |
 | Status | `off`, `paused` (the battery takes part in a cluster), `no_price`, `no_plan`, `cheap`, `between` or `expensive`, with the fixed tariff `sun_up` or `sun_down`; the target mode and both prices as attributes, and `prices_held` / `prices_held_until` while it runs on a held price list | — |
 
 The tariff defaults are a Dutch dynamic contract in 2026: VAT of 21 % over the spot price, plus supplier surcharge and energy tax; and for export, from 2027, the spot price plus two cents, without VAT. The defaults do not change by themselves on 1 January: from 2027, set *Import surcharge* to the energy tax of 2027 plus your purchase cost ([table](#import-surcharge-per-supplier-netherlands)). Set them to your own contract, as [below](#your-tariff). Surcharges, wear and margin are per kWh including VAT.
@@ -106,6 +110,24 @@ Every period can charge, discharge or do neither, as far as the modes allow: wit
     value × discharge efficiency − import price ÷ charge efficiency − wear ≥ minimum margin
 
 with value the import price for the expected house load, and the export price for the rest. An amount per kWh, not a percentage: a percentage of a price near zero or below means nothing. The plan is made again every quarter of an hour, on every price change and when a setting changes, each time from the actual state of charge, and runs outside the event loop.
+
+<a id="round-trip-margin"></a>
+
+### Round trip margin
+
+*Since v1.10.4.* **What it tells you:** whether a cycle is worth it with the prices ahead, per kWh, and why the battery waits when it is not. What to do with it and what it is not: [Reading the figures](faq.md#what-does-round-trip-margin-say). This section is the reference: the rule above, made readable. *Round trip margin* on the Price Control device shows, per kWh out of the battery, how far the next round trip lies above what it must bring; it is shown, never steered on, and works with the same *Charge efficiency*, *Discharge efficiency*, *Wear cost* and *Minimum margin* as the plan. The figures:
+
+| Attribute | What it is |
+|---|---|
+| `with_settings` | with *Charge efficiency* and *Discharge efficiency*, as the plan uses them: `round_trip` (their product), `break_even` (what selling must bring above buying before a round trip pays: buy × (1 ÷ round trip − 1) + wear ÷ discharge efficiency), `hurdle` (`break_even` plus the minimum margin ÷ discharge efficiency: below it the plan leaves a round trip out) and `margin` (the state) |
+| `measured` | the same with what the battery measured: `round_trip` AC in to AC out over its last whole cycles (`basis` `cycles`: converter, cells, battery management and standby together), or before a whole cycle the converter alone (`basis` `inverter`); `inverter_charge`, `inverter_discharge` next to it. What the plan would see with the measurement; Price Control keeps planning with the settings |
+| `next_round_trip` | the next charge block of the plan and the block after it that gives the energy back: a discharge, or with *Day plan with solar* following the meter while the battery covers the house (at the import price); times, the weighted buying and selling price, the spread and the kWh |
+| `best_spread_home`, `best_spread_grid` | the largest selling minus buying price over the prices ahead with the buying quarter first, selling to the house (import price) and to the grid (export value), with both times |
+| `ahead` | `raw_spread` (the highest minus the lowest import price ahead, without the order: context only) and `next_discharge_from` (when the plan next gives energy) |
+
+The figures are grouped because Home Assistant shows a bare number among the attributes with two decimals only. The state is the spread of the next round trip minus its `break_even`. Without a round trip in the plan it is that of `best_spread_home` (attribute `source`: `best_possible`): negative says the prices ahead do not pay for the loss and the wear, positive but below `hurdle − break_even` says the minimum margin holds it back. A worked example: buying at €0.20 and selling to the house at €0.30 with 95 % each way and €0.02 wear gives a break-even of 0.20 × (1 ÷ 0.9025 − 1) + 0.02 ÷ 0.95 = €0.043 per kWh, so a margin of 0.10 − 0.043 = €0.057 per kWh. With *Price bands* and the fixed tariff there is no plan: `next_round_trip` stays empty and the state follows the best spread, or without a price list only `break_even` at the price of now.
+
+*Price Control Status* carries the reason for the mode of now in one sentence, attribute `explanation`, from these figures: for example `Waiting: the best round trip ahead stays EUR 0.012 per kWh below break-even.` `Charging: selling from 17:45 brings EUR 0.110 per kWh above break-even.` or, with the sun, `Following the meter; charging from 15:00 to cover the house from 16:30, EUR 0.056 per kWh above break-even.` With *Price bands* and the fixed tariff it names the band or the part of the day. The *Price Control* tab shows it under the status, and *Round trip margin* next to *Expected margin* and *Realized margin*, with the figures under them as two tables: break-even, hurdle and margin with the settings and as measured, and the next round trip and the best spreads with their prices and times.
 
 <a id="why-dynamic-programming"></a>
 

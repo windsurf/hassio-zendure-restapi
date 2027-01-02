@@ -50,6 +50,6 @@ def test_colours_of_the_battery_dashboard_and_a_shade_per_battery():
     series = _charts(CD.history_view(group(), members, GRIDS, True))[0]["series"]
     colours = {s["name"]: s["color"] for s in series}
     assert colours["Virtual P1"] == "#1E88E5" and colours["Discharging"] == "#4CAF50"
-    assert colours["Charging"] == "#E53935" and colours["SoC cluster"] == "#9575CD"
+    assert colours["Charging"] == "#E53935" and colours["SoC cluster"] == "#0F9D58"
     shades = [colours[f"SoC {m['name']}"] for m in members]
     assert shades == list(CD.SOC_SHADES[:2]) and len(set(shades)) == 2

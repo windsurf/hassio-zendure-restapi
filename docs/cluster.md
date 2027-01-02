@@ -147,6 +147,8 @@ Removing the cluster returns every battery to its own settings, in standby.
 | State of charge | sensor | weighted by capacity; attribute `spread` (highest minus lowest); *Group state of charge* until v1.7.2 |
 | Control cost | sensor | the *Control cost* of the batteries added up, since the start (v1.10.3; on a Virtual cluster kept by the cluster), with `today` and `yesterday`, with each battery's share under `batteries` (v1.9.9); a relay close and the loss of a secondary count as control while the cluster steers in a smart mode |
 | Relay cost / Cost price | number | as on a battery (v1.10.3), on the *Economics* tab: what *Control cost* and the books count with; the batteries taking part use the cluster's values and the prices of the cluster's Price Control, and get their own back when they leave. The first start takes them from the battery first in line for primary and names in the log any battery that had other values |
+| Grid cost | sensor | v1.10.4: what the house paid the grid, as on a battery; the batteries read one meter, so the grid counts once (their average); with `without_battery` per period, see [Economics](economics.md#grid-cost) |
+| Round trip efficiency AC | sensor | v1.10.4, diagnostic: AC out against AC in over the whole cycles of the batteries together, with `cycle_count`, `ac_in_kwh` and `ac_out_kwh` |
 | SOC protection | select | `off`, `direct` (default) or `price_control`: what the cluster does when every battery is under its lower limit ([more](#how-it-regulates)) |
 | Batteries taking part | sensor | how many are available; attributes per battery |
 | Rebuild dashboard | tick under *Configure* (a button until v1.10.2), not stored | builds the dashboard *Zendure Cluster* again (v1.7.1; *Cluster* until v1.9.12) |

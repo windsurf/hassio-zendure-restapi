@@ -38,6 +38,14 @@ Start from what you see: a status text, a notification, a number on the dashboar
 | Price Control does nothing | 💶 | [Its status](#price-control-does-nothing) |
 | No day plan with the Nord Pool integration of Home Assistant | 💶 use the one from HACS | [Its status](#price-control-does-nothing) |
 | *Day plan with solar* plans as *Day plan* | 💶 yes, without a forecast | [The forecast](#day-plan-with-solar-plans-as-day-plan) |
+| Which figure answers my question | 📊 | [The figures](#which-figure-answers-my-question) |
+| What *Round trip margin* says, and why the battery waits | 📊 | [The round trip](#what-does-round-trip-margin-say) |
+| *best spread grid* is negative | 📊 ✅ yes, without net metering | [Selling to the grid](#why-is-best-spread-grid-negative) |
+| How long until the battery has paid for itself | 📊 | [Payback](#how-long-until-the-battery-has-paid-for-itself) |
+| The wear cost advice and the rated cycles per model | 📊 | [Wear cost](#what-is-the-wear-cost-advice-based-on) |
+| The battery keeps a limit from another controller | 🛠️ | [Leftover limits](#the-battery-keeps-a-limit-from-another-controller) |
+| *Round trip efficiency AC* is far below the measured efficiencies | 📊 ✅ yes, the cells lose too | [The efficiencies](#which-efficiency-is-which) |
+| *Grid cost* and *Without the battery* | 📊 | [The meter](#what-do-grid-cost-and-without-the-battery-tell-me) |
 | A setting is gone from the first tab of the dashboard | ✅ yes, since v1.10.0 | [The tabs](#a-setting-is-gone-from-the-first-tab-of-the-dashboard) |
 | Only one battery of the cluster runs | 🔋 yes, at a low demand | [Clusters](#only-one-battery-of-my-cluster-runs) |
 | The other batteries of the cluster start on every short peak | 🔋 only with *Concentrate below* at 0 | [Peaks](#the-other-batteries-start-on-every-short-peak) |
@@ -45,7 +53,7 @@ Start from what you see: a status text, a notification, a number on the dashboar
 | Does a cluster need a Price Control of its own? | 🔋 only for a day plan for the group | [Price Control for a cluster](#does-a-cluster-need-a-price-control-of-its-own) |
 | What the diagnostics download contains | 🐞 | [The download](#what-does-the-diagnostics-download-contain) |
 
-**Sections:** ✅ [This is normal](#this-is-normal) · 🛠️ [Something is wrong](#something-is-wrong) · 🔔 [Notifications](#notifications) · 💶 [Price Control](#price-control) · 🔋 [Clusters](#clusters) · 🐞 [Before you open an issue](#before-you-open-an-issue)
+**Sections:** ✅ [This is normal](#this-is-normal) · 🛠️ [Something is wrong](#something-is-wrong) · 🔔 [Notifications](#notifications) · 💶 [Price Control](#price-control) · 📊 [Reading the figures](#reading-the-figures) · 🔋 [Clusters](#clusters) · 🐞 [Before you open an issue](#before-you-open-an-issue)
 
 ---
 
@@ -240,6 +248,17 @@ Why: a reading that is too old, missing, not a number, or beyond the 17.25 kW of
 2. *Controller status*: the reason says what it waits for, such as *Start after* counting, a stop limit, or the SOC limits.
 3. The SOC limits: a battery at its lower limit does not discharge its pack (a battery with its own panels still passes their solar to the house, see [Solar at the SOC bounds](controller.md#solar-at-the-soc-bounds)), at its upper limit does not charge.
 
+<a id="the-battery-keeps-a-limit-from-another-controller"></a>
+
+### The battery keeps a limit from another controller
+
+**After switching from the Zendure app or another integration, a charge or discharge limit set there can stay on the device.** The integration does not reset it at the start: it cannot tell a leftover from a limit you set on purpose.
+
+1. Choose a smart mode such as `smart_matching` for a minute: it writes its own limits.
+2. Or set *Charge limit (AC)* and *Discharge limit* to 0 yourself.
+
+From then on `standby` stays clean.
+
 <a id="lost-writes-keeps-rising"></a>
 
 ### *Lost writes* keeps rising
@@ -418,6 +437,164 @@ Applies to a battery and to a cluster with a Price Control of its own. See [Day 
 ### Should I turn *Net metering* on or off?
 
 **Set it to your contract.** With net metering an exported kWh is worth the import price; without it, the export price. The setting changes the day plan, and it sets *Raise after*: 15 s with net metering, 60 s without. See [Net metering and the export price](price_control.md#net-metering-and-the-export-price).
+
+**Without net metering, also set the expensive price mode.** A kWh to the grid then earns about the spot price, a kWh to the house saves the import price. Set *Expensive price mode* to `smart_discharge_only`, so the battery covers the house in the dear quarters and keeps the rest for later, and leave *In-between mode* at `smart_matching`; keep `quick_discharge` only when your export price comes close to the import price. Switching *Net metering* off still fills in `quick_discharge`. See [Without net metering](price_control.md#without-net-metering-cover-the-house-rather-than-sell).
+
+---
+
+<a id="reading-the-figures"></a>
+
+## 📊 Reading the figures
+
+Every figure answers one question. Here is which, what to do with it and what it is not; how each is worked out is in [Economics](economics.md) and [Price control](price_control.md#round-trip-margin).
+
+> 💡 **The details are in the attributes.** Click a figure's tile and open *Attributes*: *Round trip margin* shows the prices and times behind it, *Expected margin* and *Realized margin* what they are made of, *Battery benefit* its four parts per period.
+
+<a id="which-figure-answers-my-question"></a>
+
+### Which figure answers my question?
+
+| Your question | The figure |
+|---|---|
+| What did the battery earn? | *Battery benefit*, since the start; per day, week and month in Home Assistant's statistics |
+| What did my electricity cost, and what would it have cost without the battery? | *Grid cost* and its attribute `without_battery` |
+| What does the plan expect to earn with the prices known now? | *Expected margin* |
+| Did the battery do what the plan expected? | *Realized margin* next to *Expected margin* |
+| What is the plan's margin made of? | the attributes of *Expected margin*: `revenue`, `cost`, `wear`, `stock_value` |
+| Why does the battery wait, or charge now? | *Price Control Status*, attribute `explanation`; the figures behind it in *Round trip margin* |
+| Is a cycle worth it today? | *Round trip margin* |
+| How much is lost on the way in and out? | *Round trip efficiency AC* |
+| Are my efficiency settings right? | *Round trip margin*: `with_settings` next to `measured` |
+| What is a kWh in the battery worth now? | *Stored energy cost* and its attribute `break_even_price` |
+| Does the battery pay for itself? | *Economic efficiency*: above 100 % it earns |
+| How long until it has paid for itself? | *Payback*, once *Investment* is set |
+| How much went into the battery from the grid and how much from the sun? | *Grid to battery* and *PV to battery*, per day and month |
+| Why may *Minimum margin* be 0? | [Minimum margin and wear](#why-may-minimum-margin-be-0) |
+| What does imperfect control cost? | *Control cost* |
+
+<a id="what-does-round-trip-margin-say"></a>
+
+### What does *Round trip margin* tell me?
+
+**Whether a cycle is worth it, per kWh, with the prices ahead.** Positive: the plan has a cycle that brings more than it loses on the way and wears the battery; the figure is how much more per kWh. Negative: no cycle in the prices ahead pays, and the battery waits; that is right, not a fault, and *Price Control Status* says so in its attribute `explanation`.
+
+- **Use it over weeks.** On how many days is it clearly positive? That is how often your contract gives the battery something to do.
+- **It is not money earned.** A margin of €0.04 on 0.75 kWh is three cents, and only when the plan carries the cycle out.
+- **It is not a forecast of the day.** The plan is made again every quarter of an hour, and the figure with it.
+- The *Price Control* tab shows it with the figures behind it in two tables. See [Round trip margin](price_control.md#round-trip-margin).
+
+<a id="what-are-with-settings-and-measured"></a>
+
+### What are `with_settings` and `measured`?
+
+**The same figures twice: once with your efficiency settings, as the plan uses them, once with what the battery measured.** When `measured` keeps coming out lower than `with_settings`, your settings are too optimistic and the plan cycles on days it should not.
+
+- **Then lower *Charge efficiency* and *Discharge efficiency*** under Price Control towards the square root of the measured round trip: with 84.6 % measured about 92 % each (0.92 × 0.92 = 0.846).
+- `measured` uses whole cycles (`basis: cycles`) once there are any. Before that it uses the converter alone (`basis: inverter`), which leaves out the losses in the cells and is too optimistic as well.
+- Wait for a few cycles before you change a setting: one cycle with a long rest in between counts the standby draw too.
+
+<a id="why-is-best-spread-grid-negative"></a>
+
+### Why is *best spread grid* negative?
+
+**Because without net metering a kWh sent to the grid earns less than a kWh from the grid costs, at any moment.** Buying carries VAT, energy tax and the supplier's surcharge; selling earns about the spot price. Buying in the afternoon and selling to the grid in the evening peak then loses money before any conversion loss.
+
+- **It is normal, not a fault.** It is the reason to set *Expensive price mode* to `smart_discharge_only` without net metering: the battery is worth most when it covers the house. See [Should I turn Net metering on or off?](#should-i-turn-net-metering-on-or-off)
+- With net metering *best spread home* and *best spread grid* are the same.
+- `raw_spread` is context only: the highest minus the lowest price ahead, whether or not the cheap quarter comes first. The battery cannot earn it; *best spread home* is what it can.
+
+<a id="which-efficiency-is-which"></a>
+
+### Which efficiency is which?
+
+**Three figures, three questions.**
+
+| Figure | What it covers | Use it for |
+|---|---|---|
+| *Measured charge efficiency*, *Measured discharge efficiency* | the converter alone, AC to DC and back, in the power bands measured | how the converter does at a given power |
+| *Round trip efficiency AC* | everything from the grid back to the grid over whole cycles: converter, cells, battery management and standby | whether a cycle pays; the efficiency settings of Price Control |
+| *Round trip efficiency DC* | the cells and the battery management alone | the health of the cells over time |
+
+A round trip of about 85 % next to a converter of 95 % each way is normal for this kind of battery. *Round trip efficiency AC* needs whole cycles, from full to full or from empty to empty with at least 2 kWh each way; until then it shows nothing. With the quick modes the converter is only measured at full power; lower powers come with `smart_matching`.
+
+<a id="expected-realized-margin-and-battery-benefit"></a>
+
+### What is the difference between *Expected margin*, *Realized margin* and *Battery benefit*?
+
+**Plan, measurement and books.**
+
+- ***Expected margin***: what the plan expects to earn over the prices known now, including what the energy left at the end is worth. It moves every quarter of an hour and is not a promise.
+- ***Realized margin***: what the battery did at the prices of each moment, today and added up. Each day values the energy left over at that day's average price, so added over days it is close to the profit, not exactly it.
+- ***Battery benefit***: the books since the start. The figure that counts.
+
+A day that charges for tomorrow is negative in all three; the next day makes up for it.
+
+**Plan and measurement side by side.** *Expected margin* and *Realized margin* carry the same attributes: `revenue` (what discharging saves on import or earns on export), `cost` (what charging pays, or misses in export when it stores solar), `wear`, `stock_change_kwh` and `stock_value` (the energy left over, at what it is worth to keep), and the kWh from the grid, from surplus, to the house and to the grid. *Expected margin* = revenue − cost − wear + stock value over the prices known, with `full_cycles` and `stock.valued_at` (what a kWh left at the end counts for). Where the two differ, the attribute that differs says why: a cloudy day shows in `charged_from_surplus_kwh`, a house that used less in `discharged_to_house_kwh`.
+
+<a id="what-do-grid-cost-and-without-the-battery-tell-me"></a>
+
+### What do *Grid cost* and *Without the battery* tell me?
+
+**What your electricity cost on the meter, and what it would have cost without the battery at the same prices; the difference is the battery benefit.**
+
+- **It is not your bill.** Fixed charges, the tax refund on the bill and bonuses of your contract are not in it, and with net metering the yearly netting is not either.
+- Books started before v1.10.4 begin *Grid cost* on the day of the update; *Without the battery* then stays empty for a period it does not cover in whole.
+- The *Result* table on *Economics* shows both under the battery benefit. See [Grid cost](economics.md#grid-cost).
+
+<a id="what-does-economic-efficiency-say"></a>
+
+### What does *Economic efficiency* say?
+
+**Whether the battery earns more than it costs: above 100 % it does.** It weighs what discharging saved and earned against what charging cost, since the start. Wear is not in it, and a fresh start after *Reset economics* reads high until the battery charges again ([After a reset](#battery-benefit-is-high-right-after-reset-economics)).
+
+<a id="how-long-until-the-battery-has-paid-for-itself"></a>
+
+### How long until the battery has paid for itself?
+
+**Set *Investment* on the *Economics* tab, what the battery and its installation cost; *Payback* then shows the years, from the first full day of books or the first whole round trip on, whichever comes first.** It divides the investment by what the battery earns per year: *Battery benefit* since the start, per day, times 365. Its attributes show what has been earned so far (`earned`, `earned_share` in %) and per year.
+
+- **It is an estimate that settles as the books grow.** The first days it moves a lot (one sunny day, one day that charges for tomorrow); the attribute `settled` turns true after 30 days. Thirty days in winter still earn differently from thirty in summer; the figure is firm after a year. After *Reset economics* it starts again with the books.
+- **It leaves out what the books leave out:** wear, fixed charges and bonuses of your contract.
+- ***Wear cost advice*** (on the *Economics* tab, before *Payback*) is what a kWh through the battery costs in wear: the investment spread over all the energy the battery can move in its life. Set *Wear cost* under Price Control to it yourself if you agree; nothing is set for you. A *Wear cost* below the advice lets the plan cycle a little too easily. See [What is the wear cost advice based on?](#what-is-the-wear-cost-advice-based-on)
+- A battery cluster and a Virtual cluster have an *Investment* and a *Payback* of their own.
+
+<a id="what-is-the-wear-cost-advice-based-on"></a>
+
+### What is the wear cost advice based on?
+
+**On the full cycles the battery is rated for, until 70 % of its capacity is left.** Over that life the battery holds on average 85 % of its capacity (from 100 % down to 70 %), so the energy it moves is usable capacity × rated cycles × 0.85, and
+
+    wear cost per kWh = Investment ÷ (usable capacity × rated cycles × 0.85)
+
+| Model | Rated cycles (to 70 %) |
+|---|---|
+| SolarFlow 3000 Mix AC+, 4000 Mix AC+, 4000 Mix Pro | 10,000 |
+| SolarFlow 2400 AC, 2400 AC+, 2400 Pro, 1600 AC+, 800 series, and the add-on batteries | 6,000 |
+
+**Example.** €4,000 for a battery of 8 kWh rated for 10,000 cycles: 4,000 ÷ (8 × 10,000 × 0.85) = €0.059 per kWh. The same with 6,000 cycles: €0.098 per kWh.
+
+- **Your own figure:** *Rated cycles* on the *Economics* tab overrides the model's; 0 keeps the model's. The attribute `cycles_from` says which is used (`setting`, `model`, or `default` for a model without its own figure: 6,000).
+- **The usable capacity** is the measured one once a full discharge has been measured, else the nominal.
+- **A cluster** weighs the rated cycles of its batteries by their capacity, unless it has *Rated cycles* of its own.
+- Rated cycles are a ceiling under test conditions; a battery that sits full in summer heat or cycles at full power wears faster. Calendar life (about 15 years) can come first when the battery cycles less than once a day.
+
+<a id="how-much-went-into-the-battery-from-the-grid-and-how-much-from-the-sun"></a>
+
+### How much went into the battery from the grid, and how much from the sun?
+
+***Grid to battery* and *PV to battery*, per day, yesterday, this month and since the start.** *PV to battery* is every kWh the battery took while the house sent energy to the grid, whatever made it: panels on the device, an inverter of your own or one of another brand. The *Energy flows* table on *Economics* shows both per period; Home Assistant's statistics give them per week and month.
+
+<a id="why-may-minimum-margin-be-0"></a>
+
+### Why may *Minimum margin* be 0?
+
+**Because the wear is already counted.** The day plan only cycles when selling brings more than buying after the loss on the way and *Wear cost*; *Minimum margin* comes on top of that, as a safety for prices that turn out different. At 0 every cycle that covers its loss and wear is made. *Round trip margin* shows both: `break_even` includes the wear, `hurdle` adds *Minimum margin*.
+
+<a id="what-are-stored-energy-cost-and-break-even-price"></a>
+
+### What are *Stored energy cost* and `break_even_price`?
+
+**What a kWh in the battery cost, and from which import price on discharging it brings something.** A battery filled with solar at a low export value has a low stored cost, so discharging it pays from a low import price on; a battery filled from the grid in an expensive quarter needs a higher one. `break_even_price` needs a Price Control: it counts its discharge efficiency and wear.
 
 ---
 

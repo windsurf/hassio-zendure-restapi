@@ -154,9 +154,11 @@ from .dayplan import (
     price_format,
     price_scale,
     read_prices,
+    stamp,
 )
 from .measure import BatteryMeasure, GroupMargin, Prices
 from .registry import pack_model
+from . import roundtrip
 from .settings import ZendureSettings
 from .solarforecast import SolarForecast
 
@@ -386,6 +388,8 @@ class PriceControl:
         # and tomorrow (v1.6.6): [(start, import, export)].
         self.price_curve: list[tuple[Any, float, float]] = []
         self.plan: Plan | None = None
+        # What the plan was made with (v1.10.4), for the round trip figures.
+        self.plan_battery: Battery | None = None
         # The last usable price list and its format (v1.6.9): held while the
         # sensor gives none, or a shorter one, until it has run out.
         self._held: list[Period] = []
@@ -842,6 +846,7 @@ class PriceControl:
         if generation != self._generation:
             return  # overtaken by a newer evaluation
         self.plan = plan
+        self.plan_battery = inputs[2]
         band = {
             ACTION_CHARGE: PRICE_STATUS_CHEAP,
             ACTION_DISCHARGE: PRICE_STATUS_EXPENSIVE,
@@ -963,6 +968,84 @@ class PriceControl:
         view = runtime.get("view") if isinstance(runtime, dict) else None
         return view is not None and view.coordinated
 
+    # ── Round trip figures (v1.10.4): shown, never steered on ────────────
+
+    def _measured_eta(self) -> dict[str, Any] | None:
+        """What was measured of the battery or the cluster's batteries: the
+        round trip AC in to AC out over whole cycles, and the inverter
+        efficiencies each way from the blocks; None without anything."""
+        if self.group:
+            measures = [getattr(getattr(m, "controller", None), "measure", None) for m in self.group_members()]
+        else:
+            controller = self.battery_controller
+            measures = [controller.measure] if controller is not None else []
+        measures = [m for m in measures if m is not None]
+        sums = {"charge": [0.0, 0.0], "discharge": [0.0, 0.0]}
+        cycles: list[dict[str, Any]] = []
+        for m in measures:
+            cycles += list(getattr(m, "cycles", []) or [])
+            for direction in sums:
+                for block in getattr(m, "blocks", {}).get(direction, []):
+                    sums[direction][0] += block["ac_kwh"]
+                    sums[direction][1] += block["dc_kwh"]
+        (ac_c, dc_c), (ac_d, dc_d) = sums["charge"], sums["discharge"]
+        into = sum(c["ac_in_kwh"] for c in cycles)
+        found = {
+            "round_trip": sum(c["ac_out_kwh"] for c in cycles) / into if into else None,
+            "cycles": len(cycles),
+            "inverter_charge": dc_c / ac_c if ac_c and dc_c else None,
+            "inverter_discharge": ac_d / dc_d if ac_d and dc_d else None,
+        }
+        if found["round_trip"] is None and not (found["inverter_charge"] and found["inverter_discharge"]):
+            return None
+        return found
+
+    @property
+    def round_trip(self) -> dict[str, Any] | None:
+        """Round trip margin and its figures, whether or not price control steers
+        (as Expected margin); None without prices."""
+        s = self._settings
+        if not self.price_curve and self.import_price is None:
+            return None
+        plan_on = is_plan(s.get(OPT_PRICE_DECISION))
+        return roundtrip.figures(
+            list(self.price_curve),
+            self.plan if plan_on else None,
+            self.plan_battery if plan_on else None,
+            s.get_float(OPT_CHARGE_EFFICIENCY) / 100,
+            s.get_float(OPT_DISCHARGE_EFFICIENCY) / 100,
+            s.get_float(OPT_WEAR_COST),
+            s.get_float(OPT_MIN_MARGIN),
+            self.import_price,
+            self._measured_eta(),
+        )
+
+    def explanation(self, figures: dict[str, Any] | None = None) -> str | None:
+        """The reason for the mode of now, in one sentence (v1.10.4)."""
+        status = self.status
+        if status == PRICE_STATUS_OFF:
+            return None
+        if status == PRICE_STATUS_PAUSED:
+            return "Paused: the battery cluster sets the mode of this battery."
+        if status == PRICE_STATUS_NO_PRICE:
+            return "No price: the in-between mode until prices come."
+        if status == PRICE_STATUS_NO_PLAN:
+            return "No plan: the battery's state is not known yet; the in-between mode meanwhile."
+        decision = self._settings.get(OPT_PRICE_DECISION)
+        if decision == DECISION_TARIFF:
+            return ("Day: the sun charges the battery." if status == PRICE_STATUS_SUN_UP
+                    else "Night: the battery covers the house.")
+        if not is_plan(decision):
+            price = self.price
+            return {
+                PRICE_STATUS_CHEAP: f"Cheap: the price {price} is at or below the cheap price.",
+                PRICE_STATUS_EXPENSIVE: f"Expensive: the price {price} is at or above the expensive price.",
+            }.get(status, f"In between: the price {price} lies between the cheap and the expensive price.")
+        if self.plan is None:
+            return None
+        currency = getattr(getattr(self.hass, "config", None), "currency", "") or ""
+        return roundtrip.explanation(self.plan.action, figures if figures is not None else self.round_trip, currency)
+
     def _battery_present(self) -> bool:
         # The battery entry may have been removed while this one stays.
         return self.hass.config_entries.async_get_entry(self._battery_entry_id) is not None
@@ -1024,12 +1107,12 @@ class PriceControl:
             "discharge_periods": plan.ranges(ACTION_DISCHARGE),
             # Day plan with solar (v1.10.0): when it follows the meter.
             "follow_periods": plan.ranges(ACTION_FOLLOW),
-            "next_change": change.isoformat() if change else None,
+            "next_change": stamp(change) if change else None,
             "charge_kwh": round(sum(plan.charge_kwh), 2),
             "discharge_kwh": round(sum(plan.discharge_kwh), 2),
             "stored_kwh": round(plan.stored_kwh, 2),
             "usable_kwh": round(plan.usable_kwh, 2),
-            "plan_until": plan.periods[-1].end.isoformat() if plan.periods else None,
+            "plan_until": stamp(plan.periods[-1].end) if plan.periods else None,
         }
 
     @property

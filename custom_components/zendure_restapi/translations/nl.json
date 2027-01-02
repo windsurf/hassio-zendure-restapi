@@ -537,6 +537,9 @@
       "expected_margin": {
         "name": "Verwachte marge"
       },
+      "round_trip_margin": {
+        "name": "Rondritmarge"
+      },
       "export_price": {
         "name": "Exportprijs"
       },
@@ -842,6 +845,15 @@
       "battery_benefit_total": {
         "name": "Batterijopbrengst"
       },
+      "grid_cost": {
+        "name": "Netkosten"
+      },
+      "wear_cost_advice": {
+        "name": "Advies slijtagekosten"
+      },
+      "payback": {
+        "name": "Terugverdientijd"
+      },
       "grid_charging_cost": {
         "name": "Kosten laden uit net"
       },
@@ -881,11 +893,23 @@
       "group_battery_benefit_total": {
         "name": "Batterijopbrengst"
       },
+      "group_grid_cost": {
+        "name": "Netkosten"
+      },
+      "group_wear_cost_advice": {
+        "name": "Advies slijtagekosten"
+      },
+      "group_payback": {
+        "name": "Terugverdientijd"
+      },
       "group_economic_efficiency": {
         "name": "Economisch rendement"
       },
       "group_stored_energy_cost": {
         "name": "Kostprijs opgeslagen energie"
+      },
+      "group_round_trip_ac": {
+        "name": "Rondritrendement AC"
       }
     },
     "binary_sensor": {
@@ -1088,6 +1112,12 @@
       },
       "cost_price": {
         "name": "Kostprijs"
+      },
+      "investment": {
+        "name": "Investering"
+      },
+      "rated_cycles": {
+        "name": "Nominale cycli"
       }
     },
     "switch": {

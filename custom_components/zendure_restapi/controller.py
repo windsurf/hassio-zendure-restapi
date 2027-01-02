@@ -72,6 +72,7 @@ from homeassistant.util import dt as dt_util
 
 from .api import ZendureApiError
 from .const import (
+    CONF_MODEL,
     DOMAIN,
     CLUSTER_KEY,
     OPT_SOLAR_POWER,
@@ -129,6 +130,8 @@ from .const import (
     OPT_OPERATION_MODE,
     OPT_RELAY_COST,
     OPT_COST_PRICE,
+    OPT_INVESTMENT,
+    OPT_RATED_CYCLES,
     OPT_START_CHARGE_AT,
     OPT_START_DISCHARGE_AT,
     OPT_START_AFTER,
@@ -503,6 +506,8 @@ class ZendureController(TrimMixin, ProtectionMixin, LowDemandMixin):
         self.measure.house_extra = self._house_extra
         # The books without a Price Control (v1.10.1): Cost price both ways.
         self.measure.cost_price = lambda: max(0.0, float(self.settings.get_float(OPT_COST_PRICE)))
+        self.measure.investment = lambda: max(0.0, float(self.settings.get_float(OPT_INVESTMENT)))
+        self.measure.rated_cycles = self._rated_cycles
         self._standby_alert = False
 
     # ── Wiring ───────────────────────────────────────────────────────────
@@ -592,6 +597,16 @@ class ZendureController(TrimMixin, ProtectionMixin, LowDemandMixin):
 
     # ── Measured diagnostics ─────────────────────────────────────────────
 
+    def _rated_cycles(self) -> tuple[int, str]:
+        """Rated full cycles (v1.10.4): the setting, else the figure of the model."""
+        own = self.settings.get_int(OPT_RATED_CYCLES)
+        if own > 0:
+            return own, "setting"
+        from .battery_profiles import rated_cycles
+
+        entry = getattr(self.coordinator, "config_entry", None)
+        return rated_cycles((getattr(entry, "data", None) or {}).get(CONF_MODEL))
+
     async def async_load_measure(self) -> None:
         """Pick up what was measured before the restart."""
         entry = getattr(self.coordinator, "config_entry", None)
@@ -608,9 +623,18 @@ class ZendureController(TrimMixin, ProtectionMixin, LowDemandMixin):
             self.coordinator.hass.bus.async_listen(EVENT_HOMEASSISTANT_STOP, _on_stop)
         )
         try:
-            self.measure.load(await self._measure_store.async_load())
+            stored = await self._measure_store.async_load()
+            self.measure.load(stored)
         except Exception:  # noqa: BLE001 - a broken file must not stop the battery
             _LOGGER.warning("Measured diagnostics could not be read; starting afresh")
+        else:
+            if isinstance(stored, dict) and self.measure.missing:
+                # Once after an update from an older version; otherwise a
+                # version in between dropped them, and they start afresh.
+                _LOGGER.warning(
+                    "%s: measured diagnostics without %s; these start afresh",
+                    entry.title, ", ".join(self.measure.missing),
+                )
         self._standby_alert = self.measure.standby_alert
         await self.async_find_solar()
 

@@ -28,9 +28,10 @@ def battery_book_keys() -> tuple[str, ...]:
 
 def cluster_book_keys() -> tuple[str, ...]:
     from .cluster_entities import (CONTROL_COST_DESCRIPTION, GROUP_BENEFIT_TOTAL, GROUP_EFFICIENCY, GROUP_FLOWS,
-                                   GROUP_STORED_COST)
+                                   GROUP_GRID_COST, GROUP_PAYBACK, GROUP_STORED_COST,
+                                   GROUP_WEAR_ADVICE)
 
-    return (*(d.key for d, _ in GROUP_FLOWS), GROUP_BENEFIT_TOTAL.key, GROUP_EFFICIENCY.key,
+    return (*(d.key for d, _ in GROUP_FLOWS), GROUP_BENEFIT_TOTAL.key, GROUP_GRID_COST.key, GROUP_PAYBACK.key, GROUP_WEAR_ADVICE.key, GROUP_EFFICIENCY.key,
             GROUP_STORED_COST.key, CONTROL_COST_DESCRIPTION.key)
 
 

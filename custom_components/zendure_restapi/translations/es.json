@@ -537,6 +537,9 @@
       "expected_margin": {
         "name": "Margen esperado"
       },
+      "round_trip_margin": {
+        "name": "Margen de ciclo"
+      },
       "export_price": {
         "name": "Precio de venta"
       },
@@ -842,6 +845,15 @@
       "battery_benefit_total": {
         "name": "Beneficio de la batería"
       },
+      "grid_cost": {
+        "name": "Coste de red"
+      },
+      "wear_cost_advice": {
+        "name": "Coste de desgaste recomendado"
+      },
+      "payback": {
+        "name": "Amortización"
+      },
       "grid_charging_cost": {
         "name": "Coste de carga de red"
       },
@@ -881,11 +893,23 @@
       "group_battery_benefit_total": {
         "name": "Beneficio de la batería"
       },
+      "group_grid_cost": {
+        "name": "Coste de red"
+      },
+      "group_wear_cost_advice": {
+        "name": "Coste de desgaste recomendado"
+      },
+      "group_payback": {
+        "name": "Amortización"
+      },
       "group_economic_efficiency": {
         "name": "Eficiencia económica"
       },
       "group_stored_energy_cost": {
         "name": "Coste de la energía almacenada"
+      },
+      "group_round_trip_ac": {
+        "name": "Eficiencia de ciclo AC"
       }
     },
     "binary_sensor": {
@@ -1088,6 +1112,12 @@
       },
       "cost_price": {
         "name": "Precio de cálculo"
+      },
+      "investment": {
+        "name": "Inversión"
+      },
+      "rated_cycles": {
+        "name": "Ciclos nominales"
       }
     },
     "switch": {

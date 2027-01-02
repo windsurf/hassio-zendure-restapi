@@ -1,5 +1,5 @@
 # ============================================================
-# BATTERY CLUSTER DASHBOARD - v1.10.3
+# BATTERY CLUSTER DASHBOARD - v1.10.4
 # ============================================================
 #
 # The dashboard "Cluster" as the integration builds it for a
@@ -306,6 +306,11 @@ views:
       - condition: state
         entity: select.price_control_battery_cluster_decision
         state: day_plan_solar
+    - type: markdown
+      content: '{% set x = state_attr(''sensor.price_control_battery_cluster_status'', ''explanation'') %}{{ x if x else ''–'' }}'
+      grid_options:
+        columns: full
+        rows: auto
   - type: grid
     cards:
     - type: heading
@@ -324,6 +329,16 @@ views:
         - day_plan_solar
     - type: tile
       entity: sensor.price_control_battery_cluster_realized_margin
+      name:
+        type: entity
+    - type: tile
+      visibility:
+      - condition: state
+        entity: select.price_control_battery_cluster_decision
+        state:
+        - day_plan
+        - day_plan_solar
+      entity: sensor.price_control_battery_cluster_round_trip_margin
       name:
         type: entity
     - type: tile
@@ -510,7 +525,7 @@ views:
         stroke_dash: 4
         curve: smooth
         float_precision: 0
-        color: '#FFB300'
+        color: '#FF9800'
         show:
           in_header: false
           legend_value: false
@@ -525,7 +540,7 @@ views:
         name: SoC cluster
         type: line
         unit: '%'
-        color: '#9575CD'
+        color: '#0F9D58'
         stroke_width: 2
         curve: monotoneCubic
         float_precision: 0
@@ -543,6 +558,42 @@ views:
         columns: full
         rows: auto
       hours_12: false
+  - type: grid
+    column_span: 4
+    cards:
+    - type: markdown
+      content: |
+        {% set r = 'sensor.price_control_battery_cluster_round_trip_margin' %}{% set w = state_attr(r, 'with_settings') or {} %}{% set m = state_attr(r, 'measured') or {} %}{% set t = state_attr(r, 'next_round_trip') or {} %}{% set h = state_attr(r, 'best_spread_home') or {} %}{% set g = state_attr(r, 'best_spread_grid') or {} %}{% set u = (state_attr('sensor.price_control_battery_cluster_round_trip_margin', 'unit_of_measurement') or '').split('/')[0] %}{% set cur = {'EUR': '€', 'USD': '$', 'GBP': '£', 'JPY': '¥', 'INR': '₹', 'CNY': '¥'}.get(u, (u ~ ' ') if u else '') %}{% macro p(x) %}{% if x is none %}–{% else %}{{ ('-' if x < 0 else '') ~ cur ~ ('%.3f' | format(x | abs)) }}{% endif %}{% endmacro %}{% macro pct(x) %}{% if x is none %}–{% else %}{{ '%.1f' | format(x * 100) }} %{% endif %}{% endmacro %}| Per kWh | Settings | Measured |
+        |:--|--:|--:|
+        | Round trip | {{ pct(w.get('round_trip')) }} | {{ pct(m.get('round_trip')) }} |
+        | Break-even | {{ p(w.get('break_even')) }} | {{ p(m.get('break_even')) }} |
+        | Hurdle | {{ p(w.get('hurdle')) }} | {{ p(m.get('hurdle')) }} |
+        | **Margin** | **{{ p(w.get('margin')) }}** | **{{ p(m.get('margin')) }}** |
+      grid_options:
+        columns: 24
+        rows: auto
+      visibility:
+      - condition: state
+        entity: select.price_control_battery_cluster_decision
+        state:
+        - day_plan
+        - day_plan_solar
+    - type: markdown
+      content: |
+        {% set r = 'sensor.price_control_battery_cluster_round_trip_margin' %}{% set w = state_attr(r, 'with_settings') or {} %}{% set m = state_attr(r, 'measured') or {} %}{% set t = state_attr(r, 'next_round_trip') or {} %}{% set h = state_attr(r, 'best_spread_home') or {} %}{% set g = state_attr(r, 'best_spread_grid') or {} %}{% set u = (state_attr('sensor.price_control_battery_cluster_round_trip_margin', 'unit_of_measurement') or '').split('/')[0] %}{% set cur = {'EUR': '€', 'USD': '$', 'GBP': '£', 'JPY': '¥', 'INR': '₹', 'CNY': '¥'}.get(u, (u ~ ' ') if u else '') %}{% macro p(x) %}{% if x is none %}–{% else %}{{ ('-' if x < 0 else '') ~ cur ~ ('%.3f' | format(x | abs)) }}{% endif %}{% endmacro %}{% macro pa(x, when) %}{% if x is none %}–{% else %}{{ p(x) }}{{ (' at ' ~ (as_timestamp(when) | timestamp_custom('%H:%M'))) if when else '' }}{% endif %}{% endmacro %}| Spread | Buy | Sell | Spread |
+        |:--|--:|--:|--:|
+        | Next round trip | {{ pa(t.get('buy'), t.get('buy_from')) }} | {{ pa(t.get('sell'), t.get('sell_from')) }} | {{ p(t.get('spread')) }} |
+        | Best to the house | {{ pa(h.get('buy'), h.get('buy_at')) }} | {{ pa(h.get('sell'), h.get('sell_at')) }} | {{ p(h.get('spread')) }} |
+        | Best to the grid | {{ pa(g.get('buy'), g.get('buy_at')) }} | {{ pa(g.get('sell'), g.get('sell_at')) }} | {{ p(g.get('spread')) }} |
+      grid_options:
+        columns: 24
+        rows: auto
+      visibility:
+      - condition: state
+        entity: select.price_control_battery_cluster_decision
+        state:
+        - day_plan
+        - day_plan_solar
   - type: grid
     column_span: 2
     visibility:
@@ -982,7 +1033,7 @@ views:
         name: SoC cluster
         type: line
         unit: '%'
-        color: '#9575CD'
+        color: '#0F9D58'
         stroke_width: 2
         curve: straight
         float_precision: 0
@@ -1000,7 +1051,7 @@ views:
         name: SoC Zendure SolarFlow 3000 Mix AC+
         type: line
         unit: '%'
-        color: '#B39DDB'
+        color: '#66BB6A'
         stroke_width: 1
         curve: straight
         float_precision: 0
@@ -1139,7 +1190,7 @@ views:
         name: SoC cluster
         type: line
         unit: '%'
-        color: '#9575CD'
+        color: '#0F9D58'
         stroke_width: 2
         curve: straight
         float_precision: 0
@@ -1157,7 +1208,7 @@ views:
         name: SoC Zendure SolarFlow 3000 Mix AC+
         type: line
         unit: '%'
-        color: '#B39DDB'
+        color: '#66BB6A'
         stroke_width: 1
         curve: straight
         float_precision: 0
@@ -1293,7 +1344,7 @@ views:
         name: SoC cluster
         type: line
         unit: '%'
-        color: '#9575CD'
+        color: '#0F9D58'
         stroke_width: 2
         curve: monotoneCubic
         float_precision: 0
@@ -1311,7 +1362,7 @@ views:
         name: SoC Zendure SolarFlow 3000 Mix AC+
         type: line
         unit: '%'
-        color: '#B39DDB'
+        color: '#66BB6A'
         stroke_width: 1
         curve: monotoneCubic
         float_precision: 0
@@ -1320,6 +1371,222 @@ views:
           in_header: false
           legend_value: false
         yaxis_id: soc
+        statistics:
+          type: mean
+          period: 5minute
+          align: middle
+      grid_options:
+        columns: full
+        rows: auto
+      hours_12: false
+  - type: grid
+    column_span: 4
+    cards:
+    - type: heading
+      heading: Import/export pricing, last 24 hours
+      heading_style: title
+      icon: mdi:cash-clock
+    - type: custom:apexcharts-card
+      graph_span: 24h
+      header:
+        show: false
+      yaxis:
+      - id: power
+        min: '~0'
+        decimals: 0
+        align_to: 500
+        apex_config:
+          stepSize: 500
+          labels:
+            formatter: 'EVAL:function (v) { return Math.round(v) % 1000 === 0 ? Math.round(v) : ""; }'
+      - id: price
+        opposite: true
+        decimals: 2
+        apex_config:
+          tickAmount: 4
+      apex_config:
+        chart:
+          height: 240
+        legend:
+          show: true
+        grid:
+          borderColor: rgba(127, 127, 127, 0.25)
+          strokeDashArray: 0
+        fill:
+          type: solid
+      series:
+      - entity: sensor.battery_cluster_battery_power
+        name: Discharging
+        type: area
+        unit: W
+        color: '#4CAF50'
+        stroke_width: 1
+        curve: monotoneCubic
+        float_precision: 0
+        extend_to: now
+        show:
+          in_header: false
+          legend_value: false
+        yaxis_id: power
+        statistics:
+          type: mean
+          period: 5minute
+          align: middle
+        opacity: 0.3
+        transform: 'return x > 0 ? x : 0;'
+      - entity: sensor.battery_cluster_battery_power
+        name: Charging
+        type: area
+        unit: W
+        color: '#E53935'
+        stroke_width: 1
+        curve: monotoneCubic
+        float_precision: 0
+        extend_to: now
+        show:
+          in_header: false
+          legend_value: false
+        yaxis_id: power
+        statistics:
+          type: mean
+          period: 5minute
+          align: middle
+        opacity: 0.3
+        transform: 'return x < 0 ? x : 0;'
+      - entity: sensor.price_control_battery_cluster_import_price
+        name: Import price
+        type: line
+        unit: ''
+        color: '#488FC2'
+        stroke_width: 1.5
+        curve: stepline
+        float_precision: 3
+        extend_to: now
+        show:
+          in_header: false
+          legend_value: false
+        yaxis_id: price
+      - entity: sensor.price_control_battery_cluster_export_price
+        name: Export price
+        type: line
+        unit: ''
+        color: '#8353D1'
+        stroke_width: 1.5
+        curve: stepline
+        float_precision: 3
+        extend_to: now
+        show:
+          in_header: false
+          legend_value: false
+        yaxis_id: price
+      grid_options:
+        columns: full
+        rows: auto
+      hours_12: false
+  - type: grid
+    column_span: 4
+    cards:
+    - type: heading
+      heading: Temperature, last 24 hours
+      heading_style: title
+      icon: mdi:thermometer
+    - type: custom:apexcharts-card
+      graph_span: 24h
+      header:
+        show: false
+      yaxis:
+      - id: power
+        min: '~0'
+        decimals: 0
+        align_to: 500
+        apex_config:
+          stepSize: 500
+          labels:
+            formatter: 'EVAL:function (v) { return Math.round(v) % 1000 === 0 ? Math.round(v) : ""; }'
+      - id: temp
+        opposite: true
+        decimals: 0
+        apex_config:
+          tickAmount: 4
+      apex_config:
+        chart:
+          height: 240
+        legend:
+          show: true
+        grid:
+          borderColor: rgba(127, 127, 127, 0.25)
+          strokeDashArray: 0
+        fill:
+          type: solid
+      series:
+      - entity: sensor.battery_cluster_battery_power
+        name: Discharging
+        type: area
+        unit: W
+        color: '#4CAF50'
+        stroke_width: 1
+        curve: monotoneCubic
+        float_precision: 0
+        extend_to: now
+        show:
+          in_header: false
+          legend_value: false
+        yaxis_id: power
+        statistics:
+          type: mean
+          period: 5minute
+          align: middle
+        opacity: 0.3
+        transform: 'return x > 0 ? x : 0;'
+      - entity: sensor.battery_cluster_battery_power
+        name: Charging
+        type: area
+        unit: W
+        color: '#E53935'
+        stroke_width: 1
+        curve: monotoneCubic
+        float_precision: 0
+        extend_to: now
+        show:
+          in_header: false
+          legend_value: false
+        yaxis_id: power
+        statistics:
+          type: mean
+          period: 5minute
+          align: middle
+        opacity: 0.3
+        transform: 'return x < 0 ? x : 0;'
+      - entity: sensor.zendure_solarflow_3000_mix_ac_enclosure_temperature
+        name: Enclosure
+        type: line
+        unit: °C
+        color: '#C99000'
+        stroke_width: 1.5
+        curve: monotoneCubic
+        float_precision: 1
+        extend_to: now
+        show:
+          in_header: false
+          legend_value: false
+        yaxis_id: temp
+        statistics:
+          type: mean
+          period: 5minute
+          align: middle
+      - entity: sensor.zendure_solarflow_3000_mix_ac_pack_1_temperature
+        name: Pack 1
+        type: line
+        unit: °C
+        color: '#4269D0'
+        stroke_width: 1.5
+        curve: monotoneCubic
+        float_precision: 1
+        extend_to: now
+        show:
+          in_header: false
+          legend_value: false
+        yaxis_id: temp
         statistics:
           type: mean
           period: 5minute
@@ -1444,7 +1711,7 @@ views:
         name: SoC cluster
         type: line
         unit: '%'
-        color: '#9575CD'
+        color: '#0F9D58'
         stroke_width: 2
         curve: monotoneCubic
         float_precision: 0
@@ -1462,7 +1729,7 @@ views:
         name: SoC Zendure SolarFlow 3000 Mix AC+
         type: line
         unit: '%'
-        color: '#B39DDB'
+        color: '#66BB6A'
         stroke_width: 1
         curve: monotoneCubic
         float_precision: 0
@@ -1516,7 +1783,7 @@ views:
         type: entity
     - type: markdown
       content: |
-        {% set b = 'sensor.zendure_solarflow_3000_mix_ac_battery_benefit' %}{% set t = state_attr(b, 'today') or {} %}{% set y = state_attr(b, 'yesterday') or {} %}{% set s = state_attr(b, 'since_start') or {} %}{% set u = (state_attr('sensor.zendure_solarflow_3000_mix_ac_battery_benefit', 'unit_of_measurement') or '').split('/')[0] %}{% set cur = {'EUR': '€', 'USD': '$', 'GBP': '£', 'JPY': '¥', 'INR': '₹', 'CNY': '¥'}.get(u, (u ~ ' ') if u else '') %}{% macro v(p, k, sign=1) %}{% set x = p.get(k) %}{% if x is none %}–{% elif (x * sign) | round(2) == 0 %}{{ cur }}0.00{% else %}{{ ('+' if x * sign > 0 else '-') ~ cur ~ ('%.2f' | format((x * sign) | abs)) }}{% endif %}{% endmacro %}| | Today | Yesterday | Since start |
+        {% set b = 'sensor.zendure_solarflow_3000_mix_ac_battery_benefit' %}{% set t = state_attr(b, 'today') or {} %}{% set y = state_attr(b, 'yesterday') or {} %}{% set s = state_attr(b, 'since_start') or {} %}{% set u = (state_attr('sensor.zendure_solarflow_3000_mix_ac_battery_benefit', 'unit_of_measurement') or '').split('/')[0] %}{% set cur = {'EUR': '€', 'USD': '$', 'GBP': '£', 'JPY': '¥', 'INR': '₹', 'CNY': '¥'}.get(u, (u ~ ' ') if u else '') %}{% macro v(p, k, sign=1) %}{% set x = p.get(k) %}{% if x is none %}–{% elif (x * sign) | round(2) == 0 %}{{ cur }}0.00{% else %}{{ ('+' if x * sign > 0 else '-') ~ cur ~ ('%.2f' | format((x * sign) | abs)) }}{% endif %}{% endmacro %}| | Today | Yesterday | Overall |
         |:--|--:|--:|--:|
         | Avoided grid cost | {{ v(t, 'avoided_grid_cost', 1) }} | {{ v(y, 'avoided_grid_cost', 1) }} | {{ v(s, 'avoided_grid_cost', 1) }} |
         | Feed-in revenue | {{ v(t, 'feed_in_revenue', 1) }} | {{ v(y, 'feed_in_revenue', 1) }} | {{ v(s, 'feed_in_revenue', 1) }} |
@@ -1524,6 +1791,8 @@ views:
         | PV opportunity cost | {{ v(t, 'pv_opportunity_cost', -1) }} | {{ v(y, 'pv_opportunity_cost', -1) }} | {{ v(s, 'pv_opportunity_cost', -1) }} |
         | **Battery benefit** | **{{ v(t, 'benefit') }}** | **{{ v(y, 'benefit') }}** | **{{ v(s, 'benefit') }}** |
         | With the stored energy at cost | {{ v(t, 'including_stored_at_cost') }} | {{ v(y, 'including_stored_at_cost') }} | {{ v(s, 'including_stored_at_cost') }} |
+        {% set g = 'sensor.zendure_solarflow_3000_mix_ac_grid_cost' %}{% set gt = state_attr(g, 'today') or {} %}{% set gy = state_attr(g, 'yesterday') or {} %}{% set gs = state_attr(g, 'since_start') or {} %}| Grid cost | {{ v(gt, 'grid_cost', -1) }} | {{ v(gy, 'grid_cost', -1) }} | {{ v(gs, 'grid_cost', -1) }} |
+        | Without the battery | {{ v(gt, 'without_battery', -1) }} | {{ v(gy, 'without_battery', -1) }} | {{ v(gs, 'without_battery', -1) }} |
       grid_options:
         columns: full
         rows: auto
@@ -1673,6 +1942,34 @@ views:
         columns: 6
         rows: 2
     - type: tile
+      entity: number.battery_cluster_investment
+      name:
+        type: entity
+      grid_options:
+        columns: 6
+        rows: 1
+    - type: tile
+      entity: number.battery_cluster_rated_cycles
+      name:
+        type: entity
+      grid_options:
+        columns: 6
+        rows: 1
+    - type: tile
+      entity: sensor.battery_cluster_wear_cost_advice
+      name:
+        type: entity
+      grid_options:
+        columns: 6
+        rows: 1
+    - type: tile
+      entity: sensor.battery_cluster_payback
+      name:
+        type: entity
+      grid_options:
+        columns: 6
+        rows: 1
+    - type: tile
       entity: sensor.battery_cluster_control_cost
       name:
         type: entity
@@ -1691,7 +1988,7 @@ views:
       icon: mdi:cash-plus
     - type: markdown
       content: |
-        {% set b = 'sensor.battery_cluster_battery_benefit' %}{% set t = state_attr(b, 'today') or {} %}{% set y = state_attr(b, 'yesterday') or {} %}{% set s = state_attr(b, 'since_start') or {} %}{% set u = (state_attr('sensor.battery_cluster_battery_benefit', 'unit_of_measurement') or '').split('/')[0] %}{% set cur = {'EUR': '€', 'USD': '$', 'GBP': '£', 'JPY': '¥', 'INR': '₹', 'CNY': '¥'}.get(u, (u ~ ' ') if u else '') %}{% macro v(p, k, sign=1) %}{% set x = p.get(k) %}{% if x is none %}–{% elif (x * sign) | round(2) == 0 %}{{ cur }}0.00{% else %}{{ ('+' if x * sign > 0 else '-') ~ cur ~ ('%.2f' | format((x * sign) | abs)) }}{% endif %}{% endmacro %}| | Today | Yesterday | Since start |
+        {% set b = 'sensor.battery_cluster_battery_benefit' %}{% set t = state_attr(b, 'today') or {} %}{% set y = state_attr(b, 'yesterday') or {} %}{% set s = state_attr(b, 'since_start') or {} %}{% set u = (state_attr('sensor.battery_cluster_battery_benefit', 'unit_of_measurement') or '').split('/')[0] %}{% set cur = {'EUR': '€', 'USD': '$', 'GBP': '£', 'JPY': '¥', 'INR': '₹', 'CNY': '¥'}.get(u, (u ~ ' ') if u else '') %}{% macro v(p, k, sign=1) %}{% set x = p.get(k) %}{% if x is none %}–{% elif (x * sign) | round(2) == 0 %}{{ cur }}0.00{% else %}{{ ('+' if x * sign > 0 else '-') ~ cur ~ ('%.2f' | format((x * sign) | abs)) }}{% endif %}{% endmacro %}| | Today | Yesterday | Overall |
         |:--|--:|--:|--:|
         | Avoided grid cost | {{ v(t, 'avoided_grid_cost', 1) }} | {{ v(y, 'avoided_grid_cost', 1) }} | {{ v(s, 'avoided_grid_cost', 1) }} |
         | Feed-in revenue | {{ v(t, 'feed_in_revenue', 1) }} | {{ v(y, 'feed_in_revenue', 1) }} | {{ v(s, 'feed_in_revenue', 1) }} |
@@ -1699,6 +1996,8 @@ views:
         | PV opportunity cost | {{ v(t, 'pv_opportunity_cost', -1) }} | {{ v(y, 'pv_opportunity_cost', -1) }} | {{ v(s, 'pv_opportunity_cost', -1) }} |
         | **Battery benefit** | **{{ v(t, 'benefit') }}** | **{{ v(y, 'benefit') }}** | **{{ v(s, 'benefit') }}** |
         | With the stored energy at cost | {{ v(t, 'including_stored_at_cost') }} | {{ v(y, 'including_stored_at_cost') }} | {{ v(s, 'including_stored_at_cost') }} |
+        {% set g = 'sensor.battery_cluster_grid_cost' %}{% set gt = state_attr(g, 'today') or {} %}{% set gy = state_attr(g, 'yesterday') or {} %}{% set gs = state_attr(g, 'since_start') or {} %}| Grid cost | {{ v(gt, 'grid_cost', -1) }} | {{ v(gy, 'grid_cost', -1) }} | {{ v(gs, 'grid_cost', -1) }} |
+        | Without the battery | {{ v(gt, 'without_battery', -1) }} | {{ v(gy, 'without_battery', -1) }} | {{ v(gs, 'without_battery', -1) }} |
       grid_options:
         columns: full
         rows: auto
@@ -1711,7 +2010,7 @@ views:
       icon: mdi:swap-vertical
     - type: markdown
       content: |
-        {% macro v(e, k) %}{% set x = state_attr(e, k) if k else states(e) %}{% if x is none or x in ['unknown', 'unavailable'] %}–{% else %}{{ '%.2f' | format(x | float(0)) }} kWh{% endif %}{% endmacro %}| | Today | Yesterday | Since start |
+        {% macro v(e, k) %}{% set x = state_attr(e, k) if k else states(e) %}{% if x is none or x in ['unknown', 'unavailable'] %}–{% else %}{{ '%.2f' | format(x | float(0)) }} kWh{% endif %}{% endmacro %}| | Today | Yesterday | Overall |
         |:--|--:|--:|--:|
         | Grid to battery | {{ v('sensor.battery_cluster_grid_to_battery', 'today') }} | {{ v('sensor.battery_cluster_grid_to_battery', 'yesterday') }} | {{ v('sensor.battery_cluster_grid_to_battery', none) }} |
         | PV to battery | {{ v('sensor.battery_cluster_pv_to_battery', 'today') }} | {{ v('sensor.battery_cluster_pv_to_battery', 'yesterday') }} | {{ v('sensor.battery_cluster_pv_to_battery', none) }} |
@@ -1736,7 +2035,8 @@ views:
         | Stored energy cost, now | {{ p(states('sensor.battery_cluster_stored_energy_cost')) }} |
         {% if state_attr('sensor.battery_cluster_stored_energy_cost', 'average_price_today') is not none %}| Average import price, today | {{ p(state_attr('sensor.battery_cluster_stored_energy_cost', 'average_price_today')) }} |
         {% endif %}{% if state_attr('sensor.battery_cluster_stored_energy_cost', 'break_even_price') is not none %}| Break-even price, now | {{ p(state_attr('sensor.battery_cluster_stored_energy_cost', 'break_even_price')) }} |
-        {% endif %}| Economic efficiency, since start | {{ pct(states('sensor.battery_cluster_economic_efficiency')) }} |
+        {% endif %}| Economic efficiency, overall | {{ pct(states('sensor.battery_cluster_economic_efficiency')) }} |
+        | Round trip efficiency AC, measured | {{ pct(states('sensor.battery_cluster_round_trip_efficiency_ac')) }} |
       grid_options:
         columns: full
         rows: auto
@@ -1768,6 +2068,16 @@ views:
         columns: 12
         rows: 2
     - type: tile
+      entity: sensor.price_control_battery_cluster_round_trip_margin
+      name:
+        type: entity
+      features:
+      - type: trend-graph
+        hours_to_show: 168
+      grid_options:
+        columns: 12
+        rows: 2
+    - type: tile
       entity: sensor.battery_cluster_battery_benefit
       name:
         type: entity
@@ -1781,7 +2091,44 @@ views:
     column_span: 2
     cards:
     - type: heading
-      heading: Since start
+      heading: Grid and payback
+      heading_style: title
+      icon: mdi:piggy-bank-outline
+    - type: tile
+      entity: sensor.battery_cluster_grid_cost
+      name:
+        type: entity
+      features:
+      - type: trend-graph
+        hours_to_show: 168
+      grid_options:
+        columns: 12
+        rows: 2
+    - type: tile
+      entity: sensor.battery_cluster_wear_cost_advice
+      name:
+        type: entity
+      features:
+      - type: trend-graph
+        hours_to_show: 168
+      grid_options:
+        columns: 12
+        rows: 2
+    - type: tile
+      entity: sensor.battery_cluster_payback
+      name:
+        type: entity
+      features:
+      - type: trend-graph
+        hours_to_show: 168
+      grid_options:
+        columns: 12
+        rows: 2
+  - type: grid
+    column_span: 2
+    cards:
+    - type: heading
+      heading: Overall
       heading_style: title
       icon: mdi:chart-line
     - type: tile
@@ -1804,11 +2151,21 @@ views:
       grid_options:
         columns: 12
         rows: 2
+    - type: tile
+      entity: sensor.battery_cluster_round_trip_efficiency_ac
+      name:
+        type: entity
+      features:
+      - type: trend-graph
+        hours_to_show: 168
+      grid_options:
+        columns: 12
+        rows: 2
   - type: grid
     column_span: 2
     cards:
     - type: heading
-      heading: Energy since start
+      heading: Energy overall
       heading_style: title
       icon: mdi:swap-vertical
     - type: tile

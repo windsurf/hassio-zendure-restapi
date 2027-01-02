@@ -60,7 +60,7 @@ The profile only advises the operation mode; set it yourself.
 
 | Import | Export | Advice |
 |---|---|---|
-| Dynamic | anything but net metering | Price Control with *Day plan*; *Day plan with solar* with a solar forecast |
+| Dynamic | anything but net metering | Price Control with *Day plan*; *Day plan with solar* with a solar forecast; *Expensive price mode* `smart_discharge_only`, *In-between mode* `smart_matching` ([why](price_control.md#without-net-metering-cover-the-house-rather-than-sell)) |
 | Dynamic | Net metering | Price Control with *Day plan*, `standby` between the blocks |
 | Time of use | – | Price Control with *Price bands* on a price sensor that follows the periods; without one `smart_matching` and a schedule of your own |
 | Fixed | Net metering | `standby`, or Price Control with *Fixed tariff* and `standby` |

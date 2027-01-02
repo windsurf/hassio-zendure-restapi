@@ -103,7 +103,8 @@ def test_the_virtual_cluster_counts_with_its_own_cost_price():
 def test_the_cost_numbers_are_in_the_currency():
     numbers = CE.cost_numbers(SimpleNamespace(entry_id="C", title="Battery cluster", data={}), MagicMock(),
                               settings({OPT_COST_PRICE: 0.31}))
-    assert [n.entity_description.key for n in numbers] == ["relay_cost", "cost_price"]
+    # v1.10.4: Investment, for the payback of the group.
+    assert [n.entity_description.key for n in numbers] == ["relay_cost", "cost_price", "investment", "rated_cycles"]
     cost = numbers[1]
     cost.hass = SimpleNamespace(config=SimpleNamespace(currency="EUR"))
     assert cost.native_unit_of_measurement == "EUR/kWh" and cost.native_value == 0.31

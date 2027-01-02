@@ -19,8 +19,9 @@ def power_axes(config: dict) -> list[dict]:
 
 def test_every_power_axis_of_the_template_starts_at_zero():
     axes = power_axes(json.loads(D.TEMPLATE.read_text(encoding="utf-8")))
-    # Today and tomorrow, and History: 30 minutes, 4 hours, 24 hours and, since v1.10.0, 30 days.
-    assert len(axes) == 5
+    # Today and tomorrow, and History: 30 minutes, 4 hours, 24 hours and, since v1.10.0, 30 days;
+    # since v1.10.4 temperature and power, and price and power, over 24 hours.
+    assert len(axes) == 7
     assert all(axis["min"] == "~0" and "max" not in axis for axis in axes)
 
 

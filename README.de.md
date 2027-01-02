@@ -205,12 +205,15 @@ Alles, was auf dieser Seite fehlt, steht in **[README2.md – Technical referenc
 - [Guides](./docs/guides.md) — einen Modus zum Vertrag wählen, aus einem eigenen Planer steuern, große Verbraucher (Englisch)
 - [Changelog](CHANGELOG.md) – jede Version: was sich änderte und was gleich blieb
 
+**Jede Zahl beantwortet eine Frage:** was die Batterie einbrachte, was der Plan erwartet, warum die Batterie wartet, wie viel unterwegs verloren geht. [Reading the figures](./docs/faq.md#reading-the-figures) sagt, welche Zahl welche Frage beantwortet, was man damit tut und was sie nicht ist (Englisch).
+
 ---
 
 **Die 1.10-Reihe** handelt von der **Nutzung**: was Sie sehen, einstellen und verstehen. Sie baut darauf auf, wie die Batterie in der 1.9-Reihe geregelt wird, und lässt das unverändert: Eine Version, die ändert, wie die Batterie geregelt wird, ändert eine Regel und wird vor der Veröffentlichung an aufgezeichneten Tagen nachgespielt. Neu sind ein Dashboard in Tabs, in fester Reihenfolge und mit den Symbolen seiner Entitäten; ein Tagesplan, der die Sonne mitrechnet, und eine Hauslast, die jede Quelle mitrechnet; eine Buchführung für eine Batterie, einen Battery Cluster und einen Virtual Cluster, mit dem Ergebnis pro Tag, Woche und Monat und Plan und Ergebnis nebeneinander auf dem Tab *Price Control*; jedes Pack als eigenes Gerät; und beide Zähler in einem Block auf dem Tab *Device*.
 
-**Neueste Version – v1.10.3:** Unterstützung: ein Download zeigt, was geschah. *Download diagnostics* enthält die letzten 15 Minuten des Trace, ob *Trace recording* an ist oder nicht, mit dem Controller-Status und der Price Control, die die Batterie regelt.
+**Neueste Version – v1.10.4:** Messen und zeigen: warum die Batterie einen Zyklus fährt und was sie wert ist. *Round trip margin* zeigt, wie weit der nächste Zyklus über seiner Gewinnschwelle liegt, und *Grid cost*, was das Haus dem Netz bezahlt hat, und was es ohne die Batterie gekostet hätte.
 
+- **v1.10.3:** Unterstützung: ein Download zeigt, was geschah. *Download diagnostics* enthält die letzten 15 Minuten des Trace, ob *Trace recording* an ist oder nicht, mit dem Controller-Status und der Price Control, die die Batterie regelt.
 - **v1.10.2:** Die erste Stunde: das Profil für Ihren Vertrag anwenden. *Apply profile* unter **Konfigurieren** setzt *Stop charging below*, *SOC protection* und, bei Festpreis oder Zeittarif, *Cost price* nach Land und Vertrag und zeigt, was sich ändert, bevor es angewendet wird.
 - **v1.10.1:** Wirtschaftlichkeit: was die Batterie bewegt hat und was es wert war. Jede Batterie zeigt, was sie aus dem Netz und aus der Sonne geladen hat, was ins Haus und ins Netz ging und was das wert war.
 - **v1.10.0:** Nutzung: das Dashboard in Tabs, ein Tagesplan mit Sonne, die ganze Hauslast. Das Batterie-Dashboard in sieben Tabs, *Day plan with solar* als vierte Entscheidung von Price Control und eine Hauslast, die auch Solarleistung von außerhalb der Batterie mitrechnet.

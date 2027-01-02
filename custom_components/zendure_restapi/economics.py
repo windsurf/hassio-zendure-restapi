@@ -22,6 +22,12 @@ for both (as with net metering):
 * *Feed-in revenue* = battery to grid x export value;
 * *Battery benefit* = avoided + feed-in - grid charging - PV opportunity.
 
+What the house paid the grid (v1.10.4), from the same samples: *Grid cost* =
+grid import x import price - grid export x export value, and next to it
+*without_battery* = Grid cost + Battery benefit: what the grid would have cost
+without the battery, at the same prices. Gas, fixed charges and contract
+bonuses are not in it: only the part that varies with the meter.
+
 A day that charges for tomorrow is negative; the total since the start is the
 figure that counts. Next to it each stored kWh keeps what it cost (weighted
 over grid and PV), and `including_stored_at_cost` books a discharge against
@@ -33,20 +39,29 @@ books (it is a brake in the day plan, not a cost here).
 
 from __future__ import annotations
 
+from datetime import date, timedelta
 from typing import Any
 
 # Assumed conversion without DC readings from the cells.
 DEFAULT_ETA = 0.95
-# Energy before the efficiency shows, each way, since the start.
-EFFICIENCY_MIN_KWH = 1.0
+# Energy before the efficiency shows, each way, since the start: only enough
+# not to divide by nothing (v1.10.4; 1 kWh until then). A figure is shown as
+# soon as there is one, and settles as the books grow.
+EFFICIENCY_MIN_KWH = 0.01
 SOURCE_PRICE_CONTROL = "price_control"
 SOURCE_COST_PRICE = "cost_price"
 
 ENERGY_KEYS = (
     "grid_to_battery", "pv_to_battery", "battery_to_home", "battery_to_grid", "grid_export", "grid_while_empty",
+    "grid_import",
 )
-MONEY_KEYS = ("grid_charging_cost", "pv_opportunity_cost", "avoided_grid_cost", "feed_in_revenue", "cost_of_discharged")
+MONEY_KEYS = (
+    "grid_charging_cost", "pv_opportunity_cost", "avoided_grid_cost", "feed_in_revenue", "cost_of_discharged",
+    "grid_import_cost", "grid_export_revenue",
+)
 KEYS = ENERGY_KEYS + MONEY_KEYS
+# What the meter shows (v1.10.4): the same for every battery behind it.
+GRID_KEYS = ("grid_import", "grid_export", "grid_import_cost", "grid_export_revenue", "grid_while_empty")
 
 
 def _period() -> dict[str, float]:
@@ -60,6 +75,26 @@ def benefit(p: dict[str, float]) -> float:
 
 def at_cost(p: dict[str, float]) -> float:
     return p["avoided_grid_cost"] + p["feed_in_revenue"] - p["cost_of_discharged"]
+
+
+def grid_cost(p: dict[str, float]) -> float:
+    return p["grid_import_cost"] - p["grid_export_revenue"]
+
+
+def grid_balance(p: dict[str, float], whole: bool = True) -> dict[str, Any]:
+    """What the house paid the grid in a period (v1.10.4). whole: the grid was
+    booked over the whole period, so without_battery compares like with like."""
+    imported, exported = p["grid_import"], p["grid_export"]
+    return {
+        "grid_cost": round(grid_cost(p), 2) + 0.0,
+        "imported_kwh": round(imported, 3),
+        "exported_kwh": round(exported, 3),
+        "import_cost": round(p["grid_import_cost"], 2),
+        "export_revenue": round(p["grid_export_revenue"], 2),
+        "average_import_price": round(p["grid_import_cost"] / imported, 4) if imported >= 0.01 else None,
+        "average_export_value": round(p["grid_export_revenue"] / exported, 4) if exported >= 0.01 else None,
+        "without_battery": round(grid_cost(p) + benefit(p), 2) + 0.0 if whole else None,
+    }
 
 
 def efficiency(p: dict[str, float]) -> float | None:
@@ -98,6 +133,9 @@ class Economics:
         self.this_month = _period()
         self.total = _period()
         self.since: str | None = None
+        # The day the grid was first booked (v1.10.4): later than since in
+        # books started by an older version.
+        self.grid_since: str | None = None
         self.stock_kwh = 0.0         # in the cells, as far as the books know
         self.stock_cost = 0.0        # what that stock cost
         self.stock_pv_kwh = 0.0      # of which from PV
@@ -112,6 +150,8 @@ class Economics:
     def _roll(self, day: str) -> None:
         if self.since is None:
             self.since = day
+        if self.grid_since is None:
+            self.grid_since = day
         if self.day != day:
             if self.day is not None:
                 self.yesterday = dict(self.today)
@@ -154,6 +194,9 @@ class Economics:
         imported = max(0.0, grid_w) * hours / 1000 if grid_w is not None else 0.0
         exported = max(0.0, -grid_w) * hours / 1000 if grid_w is not None else 0.0
         self._book("grid_export", exported)
+        self._book("grid_import", imported)
+        self._book("grid_import_cost", imported * import_price)
+        self._book("grid_export_revenue", exported * export_value)
         if empty:
             self._book("grid_while_empty", imported)
         if ac_in > 0 or (dc_in or 0) > 0:
@@ -214,6 +257,21 @@ class Economics:
             return None
         return unit / max(0.01, self.eta_discharge) + self.wear
 
+    def grid_whole(self, period: str) -> bool:
+        """Whether the grid was booked over the whole period, as the rest of the books (v1.10.4)."""
+        since = self.grid_since
+        if since is None or since == self.since:
+            return True
+        if period == "total":
+            return False
+        if period == "this_month":
+            return since <= f"{self.month}-01" if self.month else False
+        if self.day is None:
+            return False
+        if period == "yesterday":
+            return since < (date.fromisoformat(self.day) - timedelta(days=1)).isoformat()
+        return since < self.day
+
     def balance(self, p: dict[str, float]) -> dict[str, Any]:
         return {
             "benefit": round(benefit(p), 2),
@@ -228,7 +286,7 @@ class Economics:
 
     def to_dict(self) -> dict[str, Any]:
         return {
-            "day": self.day, "month": self.month, "since": self.since,
+            "day": self.day, "month": self.month, "since": self.since, "grid_since": self.grid_since,
             "today": self.today, "yesterday": self.yesterday, "this_month": self.this_month, "total": self.total,
             "stock_kwh": self.stock_kwh, "stock_cost": self.stock_cost, "stock_pv_kwh": self.stock_pv_kwh,
             "source": self.source, "price_seconds": self.price_seconds, "seconds": self.seconds,
@@ -250,6 +308,8 @@ class Economics:
             return p
 
         self.day, self.month, self.since = data.get("day"), data.get("month"), data.get("since")
+        # Books of an older version: the grid starts with the first sample.
+        self.grid_since = data.get("grid_since") if isinstance(data.get("grid_since"), str) else None
         self.today, self.this_month, self.total = (period(data.get(k)) for k in ("today", "this_month", "total"))
         self.yesterday = period(data["yesterday"]) if isinstance(data.get("yesterday"), dict) else None
         for key in ("stock_kwh", "stock_cost", "stock_pv_kwh", "price_seconds", "seconds", "eta_discharge", "wear"):

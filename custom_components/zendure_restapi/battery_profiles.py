@@ -126,6 +126,25 @@ MODEL_NOTES = {
 }
 
 
+# Full cycles until 70 % of the capacity is left, as the maker states them per
+# model (v1.10.4): for the wear advice of Payback only. A model not listed
+# counts with DEFAULT_CYCLES, the figure of the add-on batteries.
+CYCLES_EOL_SOH = 0.70
+DEFAULT_CYCLES = 6000
+MODEL_CYCLES = {
+    "SolarFlow 3000 Mix AC+": 10000,
+    "SolarFlow 4000 Mix AC+": 10000,
+    "SolarFlow 4000 Mix Pro": 10000,
+}
+
+
+def rated_cycles(model: str | None) -> tuple[int, str]:
+    """The rated full cycles of a model, and where the figure comes from."""
+    if model in MODEL_CYCLES:
+        return MODEL_CYCLES[model], "model"
+    return DEFAULT_CYCLES, "default"
+
+
 def model_status(model: str | None) -> str:
     """The status of a model; the 800 series counts as experimental, an unknown one as unmeasured."""
     if not model:

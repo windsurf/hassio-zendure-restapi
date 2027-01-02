@@ -205,12 +205,15 @@ Alles wat op deze pagina ontbreekt staat in **[README2.md – Technical referenc
 - [Guides](./docs/guides.md) — een modus kiezen bij je contract, sturen vanuit een eigen planner, grote verbruikers (Engels)
 - [Changelog](CHANGELOG.md) — elke release: wat er veranderde en wat gelijk bleef
 
+**Elk cijfer beantwoordt één vraag:** wat de batterij opleverde, wat het plan verwacht, waarom de batterij wacht, hoeveel er onderweg verloren gaat. [Reading the figures](./docs/faq.md#reading-the-figures) zegt welk cijfer welke vraag beantwoordt, wat je ermee doet en wat het niet is (Engels).
+
 ---
 
 **De 1.10-reeks** gaat over **gebruik**: wat je ziet, instelt en begrijpt. Ze bouwt voort op hoe de batterij in de 1.9-reeks wordt geregeld en laat dat zoals het is: een versie die verandert hoe de batterij wordt geregeld, verandert één regel en wordt vóór de release nagespeeld op opgenomen dagen. Nieuw zijn een dashboard in tabbladen, in een vaste volgorde en met de iconen van zijn entiteiten; een dagplan dat de zon meetelt en een huislast die elke bron meetelt; een boekhouding voor een batterij, een battery cluster en een Virtual cluster, met het resultaat per dag, week en maand en plan en resultaat naast elkaar op het tabblad *Price Control*; elk pack als eigen apparaat; en beide meters in één blok op het tabblad *Device*.
 
-**Laatste release – v1.10.3:** Ondersteuning: één download laat zien wat er gebeurde. *Download diagnostics* bevat de laatste 15 minuten van de trace, of *Trace recording* nu aan staat of niet, met de controllerstatus en de Price Control die de batterij regelt.
+**Laatste release – v1.10.4:** Meten en tonen: waarom de batterij een cyclus maakt, en wat ze waard is. *Round trip margin* laat zien hoe ver de volgende rondgang boven zijn omslagpunt ligt, en *Grid cost* wat het huis het net betaalde, en wat het zonder de batterij had gekost.
 
+- **v1.10.3:** Ondersteuning: één download laat zien wat er gebeurde. *Download diagnostics* bevat de laatste 15 minuten van de trace, of *Trace recording* nu aan staat of niet, met de controllerstatus en de Price Control die de batterij regelt.
 - **v1.10.2:** Het eerste uur: pas het profiel voor je contract toe. *Apply profile* onder **Configureren** zet *Stop charging below*, *SOC protection* en, bij een vaste prijs of tijd van gebruik, *Cost price* op basis van je land en contract, en laat zien wat er verandert voordat het wordt toegepast.
 - **v1.10.1:** Boekhouding: wat de batterij verplaatste en wat dat waard was. Elke batterij laat zien wat ze uit het net en uit de zon laadde, wat naar het huis en naar het net ging, en wat dat waard was.
 - **v1.10.0:** Gebruik: het dashboard in tabbladen, een dagplan met zon, de hele huislast. Het batterijdashboard in zeven tabbladen, *Day plan with solar* als vierde keuze van Price Control, en een huislast die ook zonnestroom van buiten de batterij meetelt.

@@ -78,6 +78,8 @@ from .const import (
     PLAN_NONE,
 )
 from .entity import TranslatedName
+from . import roundtrip
+from .dayplan import stamp
 from .pricecontrol import PriceControl
 from .running import since_reset
 from .settings import ZendureSettings
@@ -279,6 +281,7 @@ def price_entities(platform: Platform, hass: HomeAssistant, entry: ConfigEntry) 
             PriceFormulaSensor(entry, price, exp, "export_value"),
             PlanSensor(entry, price, plan),
             MarginSensor(entry, price, margin),
+            RoundTripMarginSensor(entry, price, ROUND_TRIP_MARGIN_DESCRIPTION),
             # On a cluster its batteries or copies added up (v1.10.3).
             RealizedMarginSensor(entry, price, REALIZED_MARGIN_DESCRIPTION),
             SolarForecastSensor(entry, price, SOLAR_FORECAST_SENSOR),
@@ -469,7 +472,8 @@ class PriceStatusSensor(PriceEntity, SensorEntity):
 
     @property
     def extra_state_attributes(self) -> dict[str, Any]:
-        return self._price.attributes
+        # v1.10.4: the reason for the mode of now, in one sentence.
+        return {**self._price.attributes, "explanation": self._price.explanation()}
 
 
 class PriceValueSensor(PriceEntity, SensorEntity):
@@ -574,8 +578,71 @@ class MarginSensor(PriceEntity, SensorEntity):
         return round(self._price.plan.margin, 2) if self._price.plan else None
 
     @property
+    def extra_state_attributes(self) -> dict[str, Any] | None:
+        """What the margin is made of (v1.10.4), with the names of Realized
+        margin: revenue - cost - wear + stock_value."""
+        plan = self._price.plan
+        if plan is None or not plan.breakdown:
+            return None
+        b = plan.breakdown
+        return {
+            **{k: round(b[k], 2) + 0.0 for k in ("revenue", "cost", "wear", "stock_value")},
+            **{k: round(b[k], 2) + 0.0 for k in (
+                "stock_change_kwh", "charged_from_grid_kwh", "charged_from_surplus_kwh",
+                "discharged_to_house_kwh", "discharged_to_grid_kwh", "full_cycles")},
+            # A price per kWh: grouped, so every decimal shows.
+            "stock": {"valued_at": round(b["stock_valued_at"], 4), "kwh_now": round(plan.stored_kwh, 2)},
+            "plan_until": stamp(plan.periods[-1].end) if plan.periods else None,
+        }
+
+    @property
     def native_unit_of_measurement(self) -> str | None:
         return _currency(self.hass)
+
+
+# The figures of a round trip (v1.10.4): see roundtrip.py. Shown, never
+# steered on; per kWh out of the battery.
+ROUND_TRIP_MARGIN_DESCRIPTION = SensorEntityDescription(
+    key="round_trip_margin",
+    name="Round trip margin",
+    state_class=SensorStateClass.MEASUREMENT,
+    suggested_display_precision=3,
+    icon="mdi:swap-vertical-circle-outline",
+)
+
+
+class RoundTripMarginSensor(PriceEntity, SensorEntity):
+    """What the next round trip brings above break-even, per kWh; the figures behind it as attributes."""
+
+    _unrecorded_attributes = frozenset({
+        "next_round_trip", "best_spread_home", "best_spread_grid", "measured", "with_settings", "ahead", "basis",
+    })
+
+    @property
+    def available(self) -> bool:
+        return self._price.round_trip is not None
+
+    @property
+    def native_value(self) -> float | None:
+        figures = self._price.round_trip
+        return None if figures is None else figures["state"]
+
+    @property
+    def native_unit_of_measurement(self) -> str | None:
+        currency = _currency(self.hass)
+        return f"{currency}/kWh" if currency else None
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any] | None:
+        figures = self._price.round_trip
+        if figures is None:
+            return None
+        return {
+            **roundtrip.attributes(figures),
+            # v1.10.4: what it is, not how it is worked out (that is in the docs).
+            "basis": "per kWh out of the battery: how far the next round trip lies above what it must bring. "
+                     "with_settings is what the plan uses, measured what the battery measured",
+        }
 
 
 # What the battery earned today, measured (v1.6.3): see measure.py. Measured

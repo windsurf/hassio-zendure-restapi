@@ -133,6 +133,7 @@ def build_config(
     solar_energy: str | None = None,
     own_pv: bool = False,
     grid: str | None = None,
+    net_metering: bool = False,
 ) -> dict[str, Any]:
     """The template, fitted to the devices of this installation.
 
@@ -237,6 +238,8 @@ def build_config(
                         and not any("data_generator" in x for x in kept)
                     ):
                         continue
+                    if net_metering:
+                        kept = merge_prices(kept)
                     card["series"] = kept
                     if not kept:
                         continue
@@ -269,6 +272,37 @@ def build_config(
     # seven tabs, and what a device lacks should not leave an empty one.
     config["views"] = [v for v in config.get("views", []) if v.get("sections") or "cards" in v]
     return config
+
+
+# Import and export price as two calm, solid lines (v1.10.8), in the colours
+# the Energy dashboard of Home Assistant gives the grid: consumed and returned.
+# With net metering both are the same price: one line, in the import colour.
+IMPORT_PRICE_COLOR = "#488FC2"
+EXPORT_PRICE_COLOR = "#8353D1"
+NET_METERING_PRICE_NAME = "Import/Export price"
+
+
+def net_metering_on(hass: Any, price: str | None) -> bool:
+    """Whether the Price Control with this entity id prefix has net metering on."""
+    if not price:
+        return False
+    state = hass.states.get(f"switch.{price}net_metering")
+    return state is not None and state.state == "on"
+
+
+def merge_prices(series: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """With net metering export is worth the import price: one line instead of two."""
+    names = [s.get("name") for s in series]
+    if "Import price" not in names or "Export price" not in names:
+        return series
+    out = []
+    for serie in series:
+        if serie.get("name") == "Export price":
+            continue
+        if serie.get("name") == "Import price":
+            serie = {**serie, "name": NET_METERING_PRICE_NAME}
+        out.append(serie)
+    return out
 
 
 def power_labels(every: int) -> str:
@@ -511,6 +545,7 @@ async def async_create_dashboard(
             solar_energy=solar_energy,
             own_pv=own_pv,
             grid=grid,
+            net_metering=net_metering_on(hass, price),
         )
         if existing is not None:
             await existing.async_save(config)

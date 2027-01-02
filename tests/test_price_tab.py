@@ -40,7 +40,12 @@ def test_the_day_plan_cards_join_the_price_control_section_on_one_row():
     assert [(c.get("entity"), c.get("grid_options", {}).get("columns", 6)) for c in block["cards"][1:]] == [
         ("switch.price_control", 6), ("sensor.price_control_status", 6), ("select.price_control_decision", 12),
         ("switch.price_control_net_metering", 12), ("sensor.price_control_plan", 6),
-        ("sensor.price_control_solar_forecast", 6), ("select.price_control_solar_forecast_source", 12)]
+        ("sensor.price_control_solar_forecast", 6), ("select.price_control_solar_forecast_source", 12),
+        # v1.10.4: the reason for the mode of now, over the full width.
+        (None, "full")]
+    explanation = block["cards"][-1]
+    assert explanation["type"] == "markdown" and "'explanation'" in explanation["content"]
+    assert explanation["zendure"] == {"needs": "sensor.price_control_status"}
     assert "visibility" not in block and "visibility" not in block["cards"][1]
     only_plan = [{"condition": "state", "entity": DEC, "state": ["day_plan", "day_plan_solar"]}]
     assert card(block, "sensor.price_control_plan")["visibility"] == only_plan
@@ -110,5 +115,7 @@ def test_plan_and_result_side_by_side():
     # v1.10.1: what the plan expected, what Price Control booked, and the battery benefit.
     view = price_tab()
     block = section(view, "Plan and result")
-    assert [c.get("entity") for c in block["cards"][1:]][:2] == [
-        "sensor.price_control_expected_margin", "sensor.price_control_realized_margin"]
+    assert [c.get("entity") for c in block["cards"][1:]][:3] == [
+        "sensor.price_control_expected_margin", "sensor.price_control_realized_margin",
+        # v1.10.4: what the next round trip brings above break-even.
+        "sensor.price_control_round_trip_margin"]

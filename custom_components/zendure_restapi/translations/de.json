@@ -537,6 +537,9 @@
       "expected_margin": {
         "name": "Erwartete Marge"
       },
+      "round_trip_margin": {
+        "name": "Zyklusmarge"
+      },
       "export_price": {
         "name": "Einspeisepreis"
       },
@@ -842,6 +845,15 @@
       "battery_benefit_total": {
         "name": "Batterienutzen"
       },
+      "grid_cost": {
+        "name": "Netzkosten"
+      },
+      "wear_cost_advice": {
+        "name": "Empfohlene Verschleißkosten"
+      },
+      "payback": {
+        "name": "Amortisation"
+      },
       "grid_charging_cost": {
         "name": "Kosten Netzladung"
       },
@@ -881,11 +893,23 @@
       "group_battery_benefit_total": {
         "name": "Batterienutzen"
       },
+      "group_grid_cost": {
+        "name": "Netzkosten"
+      },
+      "group_wear_cost_advice": {
+        "name": "Empfohlene Verschleißkosten"
+      },
+      "group_payback": {
+        "name": "Amortisation"
+      },
       "group_economic_efficiency": {
         "name": "Wirtschaftliche Effizienz"
       },
       "group_stored_energy_cost": {
         "name": "Kosten gespeicherter Energie"
+      },
+      "group_round_trip_ac": {
+        "name": "Zyklenwirkungsgrad AC"
       }
     },
     "binary_sensor": {
@@ -1088,6 +1112,12 @@
       },
       "cost_price": {
         "name": "Kostenpreis"
+      },
+      "investment": {
+        "name": "Investition"
+      },
+      "rated_cycles": {
+        "name": "Nennzyklen"
       }
     },
     "switch": {

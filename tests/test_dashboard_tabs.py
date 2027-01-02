@@ -47,7 +47,8 @@ def test_a_tab_without_any_section_goes():
     # Without Price Control and without its amounts: no Price Control tab, no Economics tab.
     books = ("control_cost", "relay_cost", "cost_price", "battery_benefit", "battery_benefit_since_start", "economic_efficiency",
              "stored_energy_cost", "discharge_value", "grid_to_battery", "pv_to_battery", "battery_to_home",
-             "battery_to_grid")
+             "battery_to_grid", "investment", "rated_cycles", "wear_cost_advice", "payback", "grid_cost",
+             "round_trip_efficiency_ac")
     known = {e for e in everything() if "price_control" not in e and not e.endswith(books)}
     titles = [v["title"] for v in build(known)["views"]]
     assert "Price Control" not in titles and "Economics" not in titles

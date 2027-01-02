@@ -537,6 +537,9 @@
       "expected_margin": {
         "name": "Očekávaná marže"
       },
+      "round_trip_margin": {
+        "name": "Marže cyklu"
+      },
       "export_price": {
         "name": "Výkupní cena"
       },
@@ -842,6 +845,15 @@
       "battery_benefit_total": {
         "name": "Přínos baterie"
       },
+      "grid_cost": {
+        "name": "Náklady na síť"
+      },
+      "wear_cost_advice": {
+        "name": "Doporučené náklady na opotřebení"
+      },
+      "payback": {
+        "name": "Návratnost"
+      },
       "grid_charging_cost": {
         "name": "Náklady na nabíjení ze sítě"
       },
@@ -881,11 +893,23 @@
       "group_battery_benefit_total": {
         "name": "Přínos baterie"
       },
+      "group_grid_cost": {
+        "name": "Náklady na síť"
+      },
+      "group_wear_cost_advice": {
+        "name": "Doporučené náklady na opotřebení"
+      },
+      "group_payback": {
+        "name": "Návratnost"
+      },
       "group_economic_efficiency": {
         "name": "Ekonomická účinnost"
       },
       "group_stored_energy_cost": {
         "name": "Náklady uložené energie"
+      },
+      "group_round_trip_ac": {
+        "name": "Účinnost cyklu AC"
       }
     },
     "binary_sensor": {
@@ -1088,6 +1112,12 @@
       },
       "cost_price": {
         "name": "Nákladová cena"
+      },
+      "investment": {
+        "name": "Investice"
+      },
+      "rated_cycles": {
+        "name": "Jmenovité cykly"
       }
     },
     "switch": {

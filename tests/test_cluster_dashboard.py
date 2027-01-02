@@ -464,3 +464,14 @@ def test_the_first_tab_and_its_heading_keep_the_short_name():
     assert view["title"] == "Cluster"
     assert view["sections"][0]["cards"][0]["heading"] == "Cluster"
 
+
+def test_temperatures_named_and_coloured_as_on_a_battery():
+    one = [{"name": "A", "temperature": "sensor.a_enclosure_temperature", "pack_temperature": "sensor.a_pack_1_temperature"}]
+    (section,) = CD.day_extras({"power": "sensor.bc_battery_power"}, one)
+    temps = [x for x in section["cards"][1]["series"] if x.get("yaxis_id") == "temp"]
+    assert [(x["name"], x["color"]) for x in temps] == [("Enclosure", "#C99000"), ("Pack 1", "#4269D0")]
+    two = one + [{"name": "B", "temperature": "sensor.b_enclosure_temperature",
+                  "pack_temperature": "sensor.b_pack_1_temperature"}]
+    (section,) = CD.day_extras({"power": "sensor.bc_battery_power"}, two)
+    names = [x["name"] for x in section["cards"][1]["series"] if x.get("yaxis_id") == "temp"]
+    assert names == ["Enclosure A", "Pack 1 A", "Enclosure B", "Pack 1 B"]

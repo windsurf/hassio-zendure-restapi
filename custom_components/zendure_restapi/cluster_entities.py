@@ -51,6 +51,8 @@ from .const import (
     OPT_REDISTRIBUTE,
     OPT_RELAY_COST,
     OPT_COST_PRICE,
+    OPT_INVESTMENT,
+    OPT_RATED_CYCLES,
     OPT_SOC_BALANCE,
     OPT_PROFILE,
     OPT_SOC_PROTECTION,
@@ -150,6 +152,16 @@ CLUSTER_COST_NUMBERS: tuple[tuple[NumberEntityDescription, str, str], ...] = (
         key="cost_price", name="Cost price", native_min_value=0, native_max_value=2, native_step=0.01,
         mode=NumberMode.BOX, entity_category=EntityCategory.CONFIG, icon="mdi:cash",
     ), OPT_COST_PRICE, "/kWh"),
+    # v1.10.4: what the group cost, for its payback; the cluster's own.
+    (NumberEntityDescription(
+        key="investment", name="Investment", native_min_value=0, native_max_value=100000, native_step=10,
+        device_class=NumberDeviceClass.MONETARY,
+        mode=NumberMode.BOX, entity_category=EntityCategory.CONFIG, icon="mdi:piggy-bank-outline",
+    ), OPT_INVESTMENT, ""),
+    (NumberEntityDescription(
+        key="rated_cycles", name="Rated cycles", native_min_value=0, native_max_value=20000, native_step=100,
+        mode=NumberMode.BOX, entity_category=EntityCategory.CONFIG, icon="mdi:battery-sync-outline",
+    ), OPT_RATED_CYCLES, None),
 )
 
 CLUSTER_SELECTS: tuple[tuple[SelectEntityDescription, str], ...] = (
@@ -290,7 +302,61 @@ def _books(cluster: Any, period: str) -> dict[str, float] | None:
     parts = [p for p in (getattr(e, period) for e in books) if p is not None]
     if not parts:
         return None
-    return E.add(parts)
+    total = E.add(parts)
+    # The batteries of a battery cluster read the same meter: the grid once,
+    # as their average, not their sum (v1.10.4).
+    for key in E.GRID_KEYS:
+        total[key] /= len(parts)
+    return total
+
+
+def _capacity(cluster: Any) -> float | None:
+    """The usable capacity of the batteries or copies together, measured where it is (v1.10.4)."""
+    total = sum(float(m.usable_capacity or m.capacity_kwh or 0) for m in _measures(cluster))
+    return total or None
+
+
+def _payback(entry: ConfigEntry, cluster: Any) -> tuple[float | None, dict[str, Any]]:
+    """The group's payback (v1.10.4): its Investment against its books since their start."""
+    from . import payback
+
+    total = _books(cluster, "total")
+    benefit = None if total is None else E.benefit(total)
+    options = getattr(entry, "options", None) or {}
+    investment = float(options.get(OPT_INVESTMENT) or 0.0)
+    cycles, source = _rated_cycles(cluster, int(options.get(OPT_RATED_CYCLES) or 0))
+    cycled = any(getattr(m, "cycles", None) for m in _measures(cluster))
+    return payback.figures(investment, benefit, _since(cluster), dt_util.now().date(), _capacity(cluster),
+                           cycles, source, cycled=cycled)
+
+
+def _rated_cycles(cluster: Any, own: int) -> tuple[int, str]:
+    """The group's rated cycles: its own setting, else its batteries' weighted by capacity (v1.10.4)."""
+    from .battery_profiles import DEFAULT_CYCLES
+
+    if own > 0:
+        return own, "setting"
+    rated = [(m.rated_cycles(), float(m.usable_capacity or m.capacity_kwh or 0)) for m in _measures(cluster)
+             if getattr(m, "rated_cycles", None) is not None]
+    weight = sum(c for _, c in rated)
+    if not rated or not weight:
+        return DEFAULT_CYCLES, "default"
+    cycles = round(sum(r[0] * c for r, c in rated) / weight)
+    return cycles, "model" if all(r[1] != "default" for r, _ in rated) else "default"
+
+
+def _grid_since(cluster: Any) -> str | None:
+    """The day the group's grid was first booked (v1.10.4)."""
+    days = [e.grid_since for e in _economies(cluster) if isinstance(getattr(e, "grid_since", None), str)]
+    return max(days) if days else None
+
+
+def _grid_balance(cluster: Any, period: str) -> dict[str, Any] | None:
+    books = _books(cluster, period)
+    if books is None:
+        return None
+    whole = all(e.grid_whole(period) for e in _economies(cluster) if hasattr(e, "grid_whole"))
+    return E.grid_balance(books, whole)
 
 
 def _since(cluster: Any) -> str | None:
@@ -330,6 +396,28 @@ GROUP_ENERGY = (
         state_class=SensorStateClass.TOTAL_INCREASING, entity_category=EntityCategory.DIAGNOSTIC,
     ), _sum("lost_writes", 0)),
 )
+def _round_trip(cluster: Any) -> tuple[float, float, int]:
+    """AC in and out over the batteries' whole cycles, and how many (v1.10.4)."""
+    cycles = [c for m in _measures(cluster) for c in getattr(m, "cycles", [])]
+    return (sum(c["ac_in_kwh"] for c in cycles), sum(c["ac_out_kwh"] for c in cycles), len(cycles))
+
+
+def _round_trip_value(cluster: Any) -> float | None:
+    into, out, _ = _round_trip(cluster)
+    return round(out / into * 100, 1) if into else None
+
+
+GROUP_ROUND_TRIP = SensorEntityDescription(
+    key="group_round_trip_ac", name="Round trip efficiency AC", icon="mdi:battery-sync-outline",
+    native_unit_of_measurement=PERCENTAGE, state_class=SensorStateClass.MEASUREMENT, suggested_display_precision=1,
+    entity_category=EntityCategory.DIAGNOSTIC,
+)
+GROUP_ROUND_TRIP_ATTRIBUTES = {
+    "cycle_count": lambda c: _round_trip(c)[2],
+    "ac_in_kwh": lambda c: round(_round_trip(c)[0], 3),
+    "ac_out_kwh": lambda c: round(_round_trip(c)[1], 3),
+}
+
 GROUP_OPTIONAL = (
     (SensorEntityDescription(
         key="group_remaining_discharge_time", name="Remaining discharge time", icon="mdi:battery-clock",
@@ -382,6 +470,21 @@ GROUP_EFFICIENCY = SensorEntityDescription(
     key="group_economic_efficiency", name="Economic efficiency", icon="mdi:scale-balance",
     native_unit_of_measurement=PERCENTAGE, state_class=SensorStateClass.MEASUREMENT, suggested_display_precision=0,
 )
+GROUP_GRID_COST = SensorEntityDescription(
+    key="group_grid_cost", name="Grid cost", icon="mdi:transmission-tower",
+    device_class=SensorDeviceClass.MONETARY, state_class=SensorStateClass.TOTAL, suggested_display_precision=2,
+)
+GROUP_WEAR_ADVICE = SensorEntityDescription(
+    key="group_wear_cost_advice", name="Wear cost advice", icon="mdi:battery-heart-variant",
+    state_class=SensorStateClass.MEASUREMENT, suggested_display_precision=4,
+)
+PAYBACK_KEYS = ("investment", "earned", "earned_share", "benefit_per_year", "days", "since", "settled",
+                "wear_cost_advice")
+GROUP_PAYBACK = SensorEntityDescription(
+    key="group_payback", name="Payback", icon="mdi:piggy-bank-outline",
+    native_unit_of_measurement=UnitOfTime.YEARS, state_class=SensorStateClass.MEASUREMENT,
+    suggested_display_precision=1,
+)
 GROUP_STORED_COST = SensorEntityDescription(
     key="group_stored_energy_cost", name="Stored energy cost", icon="mdi:battery-heart-variant",
     state_class=SensorStateClass.MEASUREMENT, suggested_display_precision=3,
@@ -406,6 +509,10 @@ def book_sensors(entry: ConfigEntry, cluster: Any) -> list[Any]:
         total = _books(c, "total")
         return None if total is None else round(E.benefit(total), 2) + 0.0
 
+    def grid_cost(c: Any) -> float | None:
+        total = _books(c, "total")
+        return None if total is None or _grid_since(c) is None else round(E.grid_cost(total), 2) + 0.0
+
     def efficiency(c: Any) -> float | None:
         total = _books(c, "total")
         return None if total is None else E.efficiency(total)
@@ -429,8 +536,26 @@ def book_sensors(entry: ConfigEntry, cluster: Any) -> list[Any]:
             "since_start": lambda c: _balance(_books(c, "total")),
             "since": _since,
         }, step=0.01),
+        ClusterMoney(entry, cluster, GROUP_GRID_COST, grid_cost, {
+            "today": lambda c: _grid_balance(c, "today"),
+            "yesterday": lambda c: _grid_balance(c, "yesterday"),
+            "this_month": lambda c: _grid_balance(c, "this_month"),
+            "since_start": lambda c: _grid_balance(c, "total"),
+            "since": _grid_since,
+        }, step=0.01, since=_grid_since),
         ClusterOptional(entry, cluster, GROUP_EFFICIENCY, efficiency, {"since": _since}),
         ClusterMoney(entry, cluster, GROUP_STORED_COST, _group_stored_cost, per_kwh=True, step=0.001),
+        # v1.10.4: what a kWh through the group costs in wear; advice only.
+        ClusterMoney(entry, cluster, GROUP_WEAR_ADVICE,
+                     lambda c: (_payback(entry, c)[1]["wear_cost_advice"] or {}).get("per_kwh"),
+                     {k: (lambda c, k=k: (_payback(entry, c)[1]["wear_cost_advice"] or {}).get(k))
+                      for k in ("capacity_kwh", "rated_cycles", "cycles_from", "average_capacity")},
+                     per_kwh=True, step=0.001),
+        # v1.10.4: how long until the group has earned what it cost.
+        ClusterOptional(entry, cluster, GROUP_PAYBACK, lambda c: _payback(entry, c)[0],
+                        {k: (lambda c, k=k: _payback(entry, c)[1][k]) for k in PAYBACK_KEYS}),
+        # v1.10.4: the whole round trip of the batteries or copies together.
+        ClusterOptional(entry, cluster, GROUP_ROUND_TRIP, _round_trip_value, GROUP_ROUND_TRIP_ATTRIBUTES),
     ]
     return entities
 
@@ -560,6 +685,9 @@ class ClusterCostNumber(ClusterNumber):
 
     @property
     def native_unit_of_measurement(self) -> str | None:
+        if self._suffix is None:
+            # Not an amount (Rated cycles, v1.10.4).
+            return None
         currency = getattr(getattr(self.hass, "config", None), "currency", None)
         return f"{currency}{self._suffix}" if currency else None
 
@@ -888,14 +1016,18 @@ class ClusterMoney(ClusterOptional):
     _unrecorded_attributes = frozenset({"today", "yesterday", "this_month", "since_start"})
 
     def __init__(self, entry, cluster, description, value, attributes=None, per_kwh: bool = False,
-                 step: float = 0.01) -> None:
+                 step: float = 0.01, since: Any = None) -> None:
         super().__init__(entry, cluster, description, value, attributes, step=step)
         self._per_kwh = per_kwh
+        # The start of a running total of its own (v1.10.4: Grid cost).
+        self._since = since
 
     @property
     def last_reset(self) -> Any:
-        """The start of the books for Battery benefit (v1.10.3); Reset economics starts a new one."""
-        return since_reset(_since(self._cluster)) if self.entity_description is GROUP_BENEFIT_TOTAL else None
+        """The start of a running total (v1.10.3); Reset economics starts a new one.
+        Battery benefit: the start of the books."""
+        since = getattr(self, "_since", None) or (_since if self.entity_description is GROUP_BENEFIT_TOTAL else None)
+        return since_reset(since(self._cluster)) if since is not None else None
 
     @property
     def native_unit_of_measurement(self) -> str | None:

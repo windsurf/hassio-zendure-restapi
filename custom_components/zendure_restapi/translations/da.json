@@ -537,6 +537,9 @@
       "expected_margin": {
         "name": "Forventet margin"
       },
+      "round_trip_margin": {
+        "name": "Cyklusmargin"
+      },
       "export_price": {
         "name": "Salgspris"
       },
@@ -842,6 +845,15 @@
       "battery_benefit_total": {
         "name": "Batterigevinst"
       },
+      "grid_cost": {
+        "name": "Netomkostning"
+      },
+      "wear_cost_advice": {
+        "name": "Anbefalet slidomkostning"
+      },
+      "payback": {
+        "name": "Tilbagebetalingstid"
+      },
       "grid_charging_cost": {
         "name": "Omkostning netopladning"
       },
@@ -881,11 +893,23 @@
       "group_battery_benefit_total": {
         "name": "Batterigevinst"
       },
+      "group_grid_cost": {
+        "name": "Netomkostning"
+      },
+      "group_wear_cost_advice": {
+        "name": "Anbefalet slidomkostning"
+      },
+      "group_payback": {
+        "name": "Tilbagebetalingstid"
+      },
       "group_economic_efficiency": {
         "name": "Økonomisk effektivitet"
       },
       "group_stored_energy_cost": {
         "name": "Pris på lagret energi"
+      },
+      "group_round_trip_ac": {
+        "name": "Cykluseffektivitet AC"
       }
     },
     "binary_sensor": {
@@ -1088,6 +1112,12 @@
       },
       "cost_price": {
         "name": "Kostpris"
+      },
+      "investment": {
+        "name": "Investering"
+      },
+      "rated_cycles": {
+        "name": "Nominelle cyklusser"
       }
     },
     "switch": {

@@ -33,6 +33,7 @@ from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.event import async_track_time_interval
 from homeassistant.helpers.restore_state import RestoreEntity
+from homeassistant.util import dt as dt_util
 
 from .const import (
     INTEGRATION_VERSION,
@@ -72,6 +73,9 @@ from .economics import at_cost as economics_at_cost
 from .economics import benefit as economics_benefit
 from .economics import discharge_value as economics_discharge_value
 from .economics import efficiency as economics_efficiency
+from .economics import grid_balance as economics_grid_balance
+from .economics import grid_cost as economics_grid_cost
+from . import payback as payback_figures
 from .cluster_entities import cluster_entities
 from .price_entities import price_entities
 _LOGGER = logging.getLogger(__name__)
@@ -989,7 +993,8 @@ MEASURE_SENSORS: tuple[ZendureMeasureDescription, ...] = (
         suggested_display_precision=1,
         icon="mdi:battery-sync-outline",
         value=lambda m: m.round_trip("ac"),
-        attributes=lambda m: {"cycles": list(m.cycles), "basis": "AC out / AC in between two moments at the same SOC bound, last 5"},
+        # v1.10.4: the whole round trip with what it is made of, for a planner to read.
+        attributes=lambda m: m.round_trip_attributes(),
     ),
     ZendureMeasureDescription(
         key="round_trip_dc",
@@ -1249,6 +1254,43 @@ def _benefit_attributes(m: Any) -> dict[str, Any]:
     }
 
 
+GRID_COST_BASIS = (
+    "what the house paid the grid for electricity at the prices of the moment; without_battery: what it would "
+    "have paid without the battery. Not the bill: no fixed charges, tax refund or contract bonuses"
+)
+
+
+def _grid_cost_attributes(m: Any) -> dict[str, Any]:
+    e = m.economics
+    return {
+        "today": economics_grid_balance(e.today, e.grid_whole("today")),
+        "yesterday": None if e.yesterday is None else economics_grid_balance(e.yesterday, e.grid_whole("yesterday")),
+        "this_month": economics_grid_balance(e.this_month, e.grid_whole("this_month")),
+        "since_start": economics_grid_balance(e.total, e.grid_whole("total")),
+        "since": e.grid_since,
+        "price_source": e.source,
+        "basis": GRID_COST_BASIS,
+    }
+
+
+def _payback(m: Any) -> tuple[float | None, dict[str, Any]]:
+    """Payback from the books since their start and the Investment (v1.10.4)."""
+    e = m.economics
+    investment = m.investment() if m.investment is not None else 0.0
+    benefit = economics_benefit(e.total) if e.since else None
+    capacity = m.usable_capacity or m.capacity_kwh
+    cycles, source = m.rated_cycles() if m.rated_cycles is not None else (6000, "default")
+    return payback_figures.figures(investment, benefit, e.since, dt_util.now().date(), capacity, cycles, source,
+                                   cycled=bool(m.cycles))
+
+
+PAYBACK_BASIS = (
+    "how long until the battery has earned the Investment, at what it earned per day so far; from a full day "
+    "of books or the first whole round trip, settled after 30 days. wear_cost_advice: what a kWh through the "
+    "battery costs in wear, advice only"
+)
+
+
 ECONOMICS_SENSORS: tuple[ZendureMeasureDescription, ...] = (
     _flow("grid_to_battery", "Grid to battery", "mdi:transmission-tower-export"),
     _flow("pv_to_battery", "PV to battery", "mdi:solar-power"),
@@ -1267,6 +1309,34 @@ ECONOMICS_SENSORS: tuple[ZendureMeasureDescription, ...] = (
         value=lambda m: round(economics_benefit(m.economics.total), 2) + 0.0,
         attributes=_benefit_attributes,
     ),
+    # What the house paid the grid (v1.10.4), and without the battery as an attribute.
+    ZendureMeasureDescription(
+        key="grid_cost", name="Grid cost", icon="mdi:transmission-tower", currency=True,
+        since=lambda m: m.economics.grid_since,
+        device_class=SensorDeviceClass.MONETARY, state_class=SensorStateClass.TOTAL, suggested_display_precision=2,
+        value=lambda m: None if m.economics.grid_since is None else round(economics_grid_cost(m.economics.total), 2) + 0.0,
+        attributes=_grid_cost_attributes,
+    ),
+    # v1.10.4: what a kWh through the battery costs in wear, from the
+    # Investment and the rated cycles; advice for Wear cost, never set.
+    ZendureMeasureDescription(
+        key="wear_cost_advice", name="Wear cost advice", icon="mdi:battery-heart-variant", currency=True,
+        # Four decimals, as Wear cost under Price Control is set.
+        state_class=SensorStateClass.MEASUREMENT, suggested_display_precision=4,
+        value=lambda m: (_payback(m)[1]["wear_cost_advice"] or {}).get("per_kwh"),
+        attributes=lambda m: {**(_payback(m)[1]["wear_cost_advice"] or {}),
+                              "basis": "Investment / (usable capacity x rated cycles x 0.85): what a kWh through "
+                                       "the battery costs in wear. Advice for Wear cost under Price Control; "
+                                       "nothing is set"},
+    ),
+    # v1.10.4: how long until the battery has earned what it cost.
+    ZendureMeasureDescription(
+        key="payback", name="Payback", icon="mdi:piggy-bank-outline",
+        native_unit_of_measurement=UnitOfTime.YEARS, state_class=SensorStateClass.MEASUREMENT,
+        suggested_display_precision=1,
+        value=lambda m: _payback(m)[0],
+        attributes=lambda m: {**_payback(m)[1], "basis": PAYBACK_BASIS},
+    ),
     _money("grid_charging_cost", "Grid charging cost", "mdi:cash-minus"),
     _money("pv_opportunity_cost", "PV opportunity cost", "mdi:solar-power-variant-outline"),
     _money("avoided_grid_cost", "Avoided grid cost", "mdi:cash-check"),
@@ -1279,7 +1349,7 @@ ECONOMICS_SENSORS: tuple[ZendureMeasureDescription, ...] = (
         attributes=lambda m: {
             "since": m.economics.since,
             "basis": "(avoided grid cost + feed-in revenue) / (grid charging cost + PV opportunity cost) since the "
-                     "start; 100 % is break-even; from 1 kWh charged and 1 kWh discharged",
+                     "start; 100 % is break-even; shown as soon as energy went both ways, settling as the books grow",
         },
     ),
     ZendureMeasureDescription(
@@ -1308,7 +1378,7 @@ ECONOMICS_SENSORS: tuple[ZendureMeasureDescription, ...] = (
                               "basis": "(avoided grid cost + feed-in revenue) per kWh discharged, since the start"},
     ),
 )
-PER_KWH = {"stored_energy_cost", "discharge_value"}
+PER_KWH = {"stored_energy_cost", "discharge_value", "wear_cost_advice"}
 
 
 def _measure_sensors(

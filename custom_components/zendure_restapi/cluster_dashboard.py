@@ -55,6 +55,10 @@ from .const import (
     SUBENTRY_BATTERY,
 )
 from .dashboard import (
+    EXPORT_PRICE_COLOR,
+    IMPORT_PRICE_COLOR,
+    merge_prices,
+    net_metering_on,
     CARD_NAMING,
     CREATED,
     EXISTS,
@@ -315,7 +319,7 @@ SOLAR_FORECAST_GENERATOR = (
 def _solar_forecast_series(entity_id: str) -> dict[str, Any]:
     return {
         "entity": entity_id, "name": "PV forecast", "type": "line", "unit": "W", "stroke_width": 1.5,
-        "stroke_dash": 4, "curve": "smooth", "float_precision": 0, "color": "#FFB300",
+        "stroke_dash": 4, "curve": "smooth", "float_precision": 0, "color": "#FF9800",
         "show": {"in_header": False, "legend_value": False}, "data_generator": SOLAR_FORECAST_GENERATOR,
         "yaxis_id": "power",
     }
@@ -418,7 +422,7 @@ def day_chart(group: dict[str, Any], grid: str | None, real: dict[str, str | Non
     if group.get("solar_forecast"):
         series.append(_solar_forecast_series(group["solar_forecast"]))
     if group.get("soc"):
-        series.append(_series(group["soc"], "SoC cluster", "#9575CD", axis="soc", stroke_width=2, stroke_dash=4))
+        series.append(_series(group["soc"], "SoC cluster", SOC_COLOR, axis="soc", stroke_width=2, stroke_dash=4))
     if real and real.get("soc"):
         series.append(_series(real["soc"], "SoC real", "#757575", axis="soc", stroke_dash=2))
     return {
@@ -451,7 +455,9 @@ RAW_GROUP = {"30min": ("10s", "10s", "HH:mm:ss"), "4h": ("1min", "1min", "HH:mm"
 # History in the colours of the battery dashboard: grid blue, discharging
 # green, charging red, state of charge purple. Each battery's state of charge
 # and its bars per day in shades of those colours, in the order of the tabs.
-SOC_SHADES = ("#B39DDB", "#7E57C2", "#5E35B1", "#D1C4E9", "#673AB7", "#4527A0")
+# The state of charge in green, as the Energy dashboard (v1.10.8).
+SOC_COLOR = "#0F9D58"
+SOC_SHADES = ("#66BB6A", "#43A047", "#2E7D32", "#A5D6A7", "#81C784", "#1B5E20")
 CHARGED_SHADES = ("#E53935", "#EF9A9A", "#B71C1C", "#E57373", "#FFCDD2", "#C62828")
 DISCHARGED_SHADES = ("#4CAF50", "#A5D6A7", "#1B5E20", "#81C784", "#C8E6C9", "#2E7D32")
 
@@ -480,6 +486,69 @@ def today_and_tomorrow(
                                                  *(s["power"] for s in group.get("solar") or [])) if e]}
 
 
+
+
+# The colours of a battery's History, the first battery in them, the others in
+# shades: enclosure in gold, pack in blue, solid and as thin as the other
+# lines, as an individual device on the Energy dashboard (v1.10.8).
+ENCLOSURE_SHADES = ("#C99000", "#E0B13D", "#A37500", "#EDCB73", "#7D5A00", "#F5E0A6")
+PACK_SHADES = ("#4269D0", "#97BBF5", "#094BAD", "#7599D1", "#2A4F9C", "#C2D4F7")
+# Import and export price: the colours of the battery dashboard (v1.10.8).
+
+
+def _day_chart(group: dict[str, Any], axis: dict[str, Any], extra: list[dict[str, Any]],
+               step: int = STEP_W) -> dict[str, Any]:
+    """Charging and discharging of the group over 24 hours with series on a second axis (v1.10.4)."""
+    series = []
+    if group.get("power"):
+        series.append(_series(group["power"], "Discharging", "#4CAF50", "area", transform="return x > 0 ? x : 0;"))
+        series.append(_series(group["power"], "Charging", "#E53935", "area", transform="return x < 0 ? x : 0;"))
+    return {
+        "type": APEX, "graph_span": "24h", "header": {"show": False},
+        "yaxis": [power_axis(step), axis],
+        "apex_config": {"chart": {"height": 240}, "legend": {"show": True},
+                        "grid": {"borderColor": "rgba(127, 127, 127, 0.25)", "strokeDashArray": 0},
+                        "fill": {"type": "solid"}},
+        "series": series + extra, "grid_options": {"columns": "full", "rows": "auto"}, "hours_12": False,
+    }
+
+
+def day_extras(group: dict[str, Any], members: list[dict[str, Any]],
+               step: int = STEP_W) -> list[dict[str, Any] | None]:
+    """Import/export pricing and Temperature over 24 hours, as on a battery's History (v1.10.4).
+    Temperature only with batteries that report one (not the copies of a Virtual cluster);
+    pricing only with a Price Control of the cluster's own."""
+    out: list[dict[str, Any] | None] = []
+    temps = []
+    # Named as on a battery; the battery's name only when more than one reports.
+    reporting = [m for m in members if m.get("temperature") or m.get("pack_temperature")]
+    named = len(reporting) > 1
+    for index, member in enumerate(reporting):
+        for key, label, shades in (("temperature", "Enclosure", ENCLOSURE_SHADES),
+                                   ("pack_temperature", "Pack 1", PACK_SHADES)):
+            if member.get(key):
+                name = f"{label} {member['name']}" if named else label
+                temps.append(_series(str(member[key]), name, shades[index % len(shades)],
+                                     axis="temp", unit="°C", float_precision=1))
+    if temps:
+        axis = {"id": "temp", "opposite": True, "decimals": 0, "apex_config": {"tickAmount": 4}}
+        out.append(_section("Temperature, last 24 hours", "mdi:thermometer", [_day_chart(group, axis, temps, step)], span=4))
+    prices = [
+        _series(group[key], name, color, axis="price", unit="", curve="stepline", float_precision=3)
+        for key, name, color in (("import_price", "Import price", IMPORT_PRICE_COLOR),
+                                 ("export_price", "Export price", EXPORT_PRICE_COLOR))
+        if group.get(key)
+    ]
+    if group.get("net_metering"):
+        prices = merge_prices(prices)
+    for serie in prices:
+        serie.pop("statistics", None)
+    if prices:
+        axis = {"id": "price", "opposite": True, "decimals": 2, "apex_config": {"tickAmount": 4}}
+        # The prices first, the temperature under them.
+        out.insert(0, _section("Import/export pricing, last 24 hours", "mdi:cash-clock",
+                               [_day_chart(group, axis, prices, step)], span=4))
+    return out
 
 
 def history_view(
@@ -513,7 +582,7 @@ def history_view(
                 series.append(_series(group["power"], "Charging", "#E53935", "area", transform="return x < 0 ? x : 0;"))
             series.extend(_solar_series(group))
             if group.get("soc"):
-                series.append(_series(group["soc"], "SoC cluster", "#9575CD", axis="soc", stroke_width=2, stroke_dash=4))
+                series.append(_series(group["soc"], "SoC cluster", SOC_COLOR, axis="soc", stroke_width=2, stroke_dash=4))
             for index, member in enumerate(members):
                 if member.get("soc"):
                     series.append(_series(str(member["soc"]), f"SoC {member['name']}", SOC_SHADES[index % len(SOC_SHADES)],
@@ -549,6 +618,9 @@ def history_view(
                     "entities": [{"entity": e} for e in (grid, group.get("power"), *(m["power"] for m in members),
                                                          *(s["power"] for s in group.get("solar") or [])) if e]}
         sections.append(_section(heading, "mdi:chart-line", [card], span=4))
+        if span == "24h" and (custom_cards is None or APEX in custom_cards):
+            # v1.10.4: as on a battery, after the last 24 hours.
+            sections.extend(day_extras(group, members, STEP_W * max(1, len(members))))
     sections.extend(member_sections or [])
     return {
         "title": "History",
@@ -682,14 +754,20 @@ def economics_view(group: dict[str, Any]) -> dict[str, Any] | None:
         # cost over the full width with a week's trend, as on a battery.
         _section("Control and prices", "mdi:cash-clock", [
             _control(group.get("relay_cost")), _control(group.get("cost_price")),
+            # v1.10.4: what the group cost, and how long until it is earned back.
+            _tile(group.get("investment"), grid_options={"columns": 6, "rows": 1}),
+            _tile(group.get("rated_cycles"), grid_options={"columns": 6, "rows": 1}),
+            _tile(group.get("wear_cost_advice"), grid_options={"columns": 6, "rows": 1}),
+            _tile(group.get("payback"), grid_options={"columns": 6, "rows": 1}),
             _tile(group.get("control_cost"), features=[{"type": "trend-graph", "hours_to_show": 168}],
                   grid_options={"columns": 12, "rows": 2})]),
         _section(BC.RESULT_HEADING, "mdi:cash-plus",
-                 [BC.markdown(BC.result_table(benefit))] if benefit else []),
+                 [BC.markdown(BC.result_table(benefit, group.get("grid_cost")))] if benefit else []),
         _section(BC.FLOWS_HEADING, "mdi:swap-vertical",
                  [BC.markdown(BC.energy_table(flows, stored))] if any(flows.values()) else []),
         _section("Per kWh", "mdi:cash-multiple",
-                 [BC.markdown(BC.per_kwh_table(stored, None, efficiency))] if stored or efficiency else []),
+                 [BC.markdown(BC.per_kwh_table(stored, None, efficiency, group.get("round_trip_ac")))]
+                 if stored or efficiency else []),
         # v1.10.3: the trends under the tables, as on Profiling; the margins
         # of the cluster's own Price Control first.
         *(_section(heading, icon, [_tile(c["entity"], features=c["features"], grid_options=c["grid_options"])
@@ -861,8 +939,10 @@ def price_view(template: dict[str, Any], price: str, group: dict[str, Any], know
             if (card.get("type") == "heading" and card.get("heading") == "Plan and result"
                     and group.get("battery_benefit")):
                 # The cluster's result next to the plan and its realized
-                # margin (v1.10.3), as on a battery.
-                cards.append(_tile(group["battery_benefit"]))
+                # margin (v1.10.3), as on a battery: before the table of the
+                # round trip (v1.10.4).
+                table = next((i for i, c in enumerate(cards) if c.get("type") == "markdown"), len(cards))
+                cards.insert(table, _tile(group["battery_benefit"]))
             if card.get("type") == APEX:
                 chart = day_chart(group, grid, None, None, count, plan if plan in known else None)
                 if virtual and chart["series"] and chart["series"][0]["entity"] == grid:
@@ -956,7 +1036,11 @@ def cluster_config(hass: HomeAssistant, entry: ConfigEntry, template: dict[str, 
             "energy_charged", "energy_discharged", "remaining_discharge_time", "remaining_charge_time",
             "economic_efficiency", "stored_energy_cost",
             "grid_to_battery", "pv_to_battery", "battery_to_home", "battery_to_grid",
+            # v1.10.4
+            "grid_cost", "round_trip_ac", "wear_cost_advice", "payback",
         )},
+        "investment": _entity(registry, "number", f"{eid}_investment"),
+        "rated_cycles": _entity(registry, "number", f"{eid}_rated_cycles"),
         # v1.10.3: Battery benefit is the running total (key ..._total); the
         # sensor of today's benefit is gone.
         "battery_benefit": _entity(registry, "sensor", f"{eid}_group_battery_benefit_total"),
@@ -1002,6 +1086,11 @@ def cluster_config(hass: HomeAssistant, entry: ConfigEntry, template: dict[str, 
             # The energy counters, for the bars per day on History.
             "charged": f"sensor.{prefix}energy_charged" if f"sensor.{prefix}energy_charged" in known else None,
             "discharged": f"sensor.{prefix}energy_discharged" if f"sensor.{prefix}energy_discharged" in known else None,
+            # v1.10.4: the temperatures, for Temperature on History.
+            "temperature": f"sensor.{prefix}enclosure_temperature"
+            if f"sensor.{prefix}enclosure_temperature" in known else None,
+            "pack_temperature": f"sensor.{prefix}pack_1_temperature"
+            if f"sensor.{prefix}pack_1_temperature" in known else None,
         })
         if name != REAL:
             # v1.8.1: the faults of a member, flagged on the Cluster tab.
@@ -1061,8 +1150,14 @@ def cluster_config(hass: HomeAssistant, entry: ConfigEntry, template: dict[str, 
     group_plan = f"sensor.{price}plan" if price and f"sensor.{price}plan" in known else None
     if price and f"sensor.{price}status" in known:
         group["price_status"] = f"sensor.{price}status"
+    # v1.10.4: its prices, for Import/export pricing on History.
+    for key in ("import_price", "export_price"):
+        if price and f"sensor.{price}{key}" in known:
+            group[key] = f"sensor.{price}{key}"
+    # v1.10.8: with net metering one price line.
+    group["net_metering"] = net_metering_on(hass, price)
     # v1.10.3: the margins of its Price Control, for the trends on Economics.
-    for key in ("expected_margin", "realized_margin"):
+    for key in ("expected_margin", "round_trip_margin", "realized_margin"):
         if price and f"sensor.{price}{key}" in known:
             group[key] = f"sensor.{price}{key}"
     if group_plan and f"sensor.{price}solar_forecast" in known:

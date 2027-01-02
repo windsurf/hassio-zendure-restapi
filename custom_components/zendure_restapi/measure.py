@@ -309,6 +309,14 @@ class Sample:
     soc_ceiling: float | None = None    # socSet, percent
 
 
+# The parts a stored file of this version holds; one that lacks some was
+# written by an older version, or by one that dropped them (v1.10.4).
+STORED_PARTS = (
+    "blocks", "cycles", "capacities", "standby", "tracking", "writes",
+    "switching", "margin_running", "curve", "house", "usage", "control", "economics",
+)
+
+
 @dataclass
 class BatteryMeasure:
     """All measured diagnostics of one battery. Fed by the controller."""
@@ -373,6 +381,10 @@ class BatteryMeasure:
     # Price Control at Cost price.
     economics: Economics = field(default_factory=Economics)
     cost_price: Callable[[], float] | None = None
+    # What the battery cost (v1.10.4), for the payback; set by the controller.
+    investment: Callable[[], float] | None = None
+    # Full cycles the battery is rated for, and where the figure comes from (v1.10.4).
+    rated_cycles: Callable[[], tuple[int, str]] | None = None
     # What the control costs, per day (v1.9.4): see controlcost.py.
     control: ControlCost = field(default_factory=ControlCost)
 
@@ -386,6 +398,11 @@ class BatteryMeasure:
     _last_command_at: datetime | None = None
     _echo: dict[str, dict[str, Any]] = field(default_factory=dict)
     _run_since: datetime | None = None
+    # Parts of the stored file this version does not know (v1.10.4): written
+    # back unchanged, so an older version in between does not lose them.
+    _unknown: dict[str, Any] = field(default_factory=dict)
+    # The parts the stored file lacked at the last load (v1.10.4).
+    missing: list[str] = field(default_factory=list)
 
     # ── Battery polls ────────────────────────────────────────────────
 
@@ -552,6 +569,30 @@ class BatteryMeasure:
         out = sum(c[f"{side}_out_kwh"] for c in self.cycles)
         into = sum(c[f"{side}_in_kwh"] for c in self.cycles)
         return round(out / into * 100, 1) if into else None
+
+    def round_trip_attributes(self) -> dict[str, Any]:
+        """A whole round trip, AC in to AC out (v1.10.4): what the cycles add
+        up to, next to the inverter alone (charge x discharge, AC to DC and
+        back) and the power bands in which that was measured."""
+        cycles = list(self.cycles)
+        charge, discharge = self.block_efficiency("charge"), self.block_efficiency("discharge")
+        bands = {d: [row["band_w"] for row in self.curve.spot(d)] for d in ("charge", "discharge")}
+        return {
+            "cycles": cycles,
+            "cycle_count": len(cycles),
+            "ac_in_kwh": round(sum(c["ac_in_kwh"] for c in cycles), 3),
+            "ac_out_kwh": round(sum(c["ac_out_kwh"] for c in cycles), 3),
+            "round_trip_dc": self.round_trip("dc"),
+            "inverter_charge": charge,
+            "inverter_discharge": discharge,
+            "inverter_round_trip": round(charge * discharge / 100, 1) if charge and discharge else None,
+            "charge_bands_w": bands["charge"],
+            "discharge_bands_w": bands["discharge"],
+            "basis": "AC out / AC in between two moments at the same SOC bound, last 5: inverter, cells, battery "
+                     "management and standby together. inverter_*: AC/DC per block of at least 1 kWh; *_bands_w: "
+                     "the power bands those were measured in. Shown, not used by Price Control, which plans with "
+                     "Charge efficiency and Discharge efficiency",
+        }
 
     def _capacity(self, full: dict[str, Any], empty: dict[str, Any]) -> None:
         out = empty["dc_out"] - full["dc_out"]
@@ -1029,6 +1070,10 @@ class BatteryMeasure:
     # ── Storage ──────────────────────────────────────────────────────
 
     def to_dict(self) -> dict[str, Any]:
+        known = self._known_dict()
+        return {**{k: v for k, v in self._unknown.items() if k not in known}, **known}
+
+    def _known_dict(self) -> dict[str, Any]:
         return {
             "version": 1,
             "ac_in": self.ac_in, "ac_out": self.ac_out,
@@ -1063,6 +1108,9 @@ class BatteryMeasure:
     def load(self, data: Any) -> None:
         if not isinstance(data, dict):
             return
+        known = set(BatteryMeasure()._known_dict())
+        self._unknown = {k: v for k, v in data.items() if k not in known}
+        self.missing = sorted(k for k in STORED_PARTS if k not in data)
         for key in ("ac_in", "ac_out", "dc_in", "dc_out"):
             try:
                 setattr(self, key, float(data.get(key) or 0.0))

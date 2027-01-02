@@ -90,6 +90,21 @@
    "name": "Cost price",
    "option": "cost_price"
   },
+  "cluster_entities.CLUSTER_COST_NUMBERS[investment]": {
+   "device_class": "monetary",
+   "entity_category": "config",
+   "entity_registry_enabled_default": true,
+   "key": "investment",
+   "name": "Investment",
+   "option": "investment"
+  },
+  "cluster_entities.CLUSTER_COST_NUMBERS[rated_cycles]": {
+   "entity_category": "config",
+   "entity_registry_enabled_default": true,
+   "key": "rated_cycles",
+   "name": "Rated cycles",
+   "option": "rated_cycles"
+  },
   "cluster_entities.CLUSTER_COST_NUMBERS[relay_cost]": {
    "device_class": "monetary",
    "entity_category": "config",
@@ -322,6 +337,13 @@
    "native_unit_of_measurement": "kWh",
    "state_class": "total_increasing"
   },
+  "cluster_entities.GROUP_GRID_COST[group_grid_cost]": {
+   "device_class": "monetary",
+   "entity_registry_enabled_default": true,
+   "key": "group_grid_cost",
+   "name": "Grid cost",
+   "state_class": "total"
+  },
   "cluster_entities.GROUP_OPTIONAL[group_remaining_charge_time]": {
    "device_class": "duration",
    "entity_registry_enabled_default": true,
@@ -344,10 +366,31 @@
    "name": "SOC limit status",
    "translation_key": "soc_limit_status"
   },
+  "cluster_entities.GROUP_PAYBACK[group_payback]": {
+   "entity_registry_enabled_default": true,
+   "key": "group_payback",
+   "name": "Payback",
+   "native_unit_of_measurement": "y",
+   "state_class": "measurement"
+  },
+  "cluster_entities.GROUP_ROUND_TRIP[group_round_trip_ac]": {
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": true,
+   "key": "group_round_trip_ac",
+   "name": "Round trip efficiency AC",
+   "native_unit_of_measurement": "%",
+   "state_class": "measurement"
+  },
   "cluster_entities.GROUP_STORED_COST[group_stored_energy_cost]": {
    "entity_registry_enabled_default": true,
    "key": "group_stored_energy_cost",
    "name": "Stored energy cost",
+   "state_class": "measurement"
+  },
+  "cluster_entities.GROUP_WEAR_ADVICE[group_wear_cost_advice]": {
+   "entity_registry_enabled_default": true,
+   "key": "group_wear_cost_advice",
+   "name": "Wear cost advice",
    "state_class": "measurement"
   },
   "cluster_entities.KEEP_READY_DESCRIPTION[keep_ready]": {
@@ -475,6 +518,14 @@
    "native_unit_of_measurement": "W",
    "option": "discharge_buffer"
   },
+  "number.SETTING_NUMBERS[investment]": {
+   "device_class": "monetary",
+   "entity_category": "config",
+   "entity_registry_enabled_default": true,
+   "key": "investment",
+   "name": "Investment",
+   "option": "investment"
+  },
   "number.SETTING_NUMBERS[manual_power]": {
    "device_class": "power",
    "entity_registry_enabled_default": true,
@@ -535,6 +586,13 @@
    "name": "Raise after",
    "native_unit_of_measurement": "s",
    "option": "raise_after"
+  },
+  "number.SETTING_NUMBERS[rated_cycles]": {
+   "entity_category": "config",
+   "entity_registry_enabled_default": true,
+   "key": "rated_cycles",
+   "name": "Rated cycles",
+   "option": "rated_cycles"
   },
   "number.SETTING_NUMBERS[relay_cost]": {
    "device_class": "monetary",
@@ -812,6 +870,12 @@
    "key": "realized_margin",
    "name": "Realized margin",
    "state_class": "total"
+  },
+  "price_entities.ROUND_TRIP_MARGIN_DESCRIPTION[round_trip_margin]": {
+   "entity_registry_enabled_default": true,
+   "key": "round_trip_margin",
+   "name": "Round trip margin",
+   "state_class": "measurement"
   },
   "price_entities.SOLAR_FORECAST_SELECT[solar_forecast_source]": {
    "entity_registry_enabled_default": true,
@@ -1326,6 +1390,13 @@
    "name": "Grid charging cost",
    "state_class": "total"
   },
+  "sensor.ECONOMICS_SENSORS[grid_cost]": {
+   "device_class": "monetary",
+   "entity_registry_enabled_default": true,
+   "key": "grid_cost",
+   "name": "Grid cost",
+   "state_class": "total"
+  },
   "sensor.ECONOMICS_SENSORS[grid_export]": {
    "device_class": "energy",
    "entity_registry_enabled_default": false,
@@ -1350,6 +1421,13 @@
    "native_unit_of_measurement": "kWh",
    "state_class": "total_increasing"
   },
+  "sensor.ECONOMICS_SENSORS[payback]": {
+   "entity_registry_enabled_default": true,
+   "key": "payback",
+   "name": "Payback",
+   "native_unit_of_measurement": "y",
+   "state_class": "measurement"
+  },
   "sensor.ECONOMICS_SENSORS[pv_opportunity_cost]": {
    "device_class": "monetary",
    "entity_registry_enabled_default": false,
@@ -1369,6 +1447,12 @@
    "entity_registry_enabled_default": true,
    "key": "stored_energy_cost",
    "name": "Stored energy cost",
+   "state_class": "measurement"
+  },
+  "sensor.ECONOMICS_SENSORS[wear_cost_advice]": {
+   "entity_registry_enabled_default": true,
+   "key": "wear_cost_advice",
+   "name": "Wear cost advice",
    "state_class": "measurement"
   },
   "sensor.EFFICIENCY_SENSORS[charge_efficiency]": {
@@ -2078,6 +2162,14 @@
    "native_unit_of_measurement": "kWh",
    "state_class": "total_increasing"
   },
+  "cluster:reference_cluster_group_grid_cost": {
+   "device_class": "monetary",
+   "entity_id": "sensor.battery_cluster_grid_cost",
+   "entity_registry_enabled_default": true,
+   "key": "group_grid_cost",
+   "name": "Grid cost",
+   "state_class": "total"
+  },
   "cluster:reference_cluster_group_grid_to_battery": {
    "device_class": "energy",
    "entity_id": "sensor.battery_cluster_grid_to_battery",
@@ -2094,6 +2186,14 @@
    "key": "group_lost_writes",
    "name": "Lost writes",
    "state_class": "total_increasing"
+  },
+  "cluster:reference_cluster_group_payback": {
+   "entity_id": "sensor.battery_cluster_payback",
+   "entity_registry_enabled_default": true,
+   "key": "group_payback",
+   "name": "Payback",
+   "native_unit_of_measurement": "y",
+   "state_class": "measurement"
   },
   "cluster:reference_cluster_group_power": {
    "device_class": "power",
@@ -2137,6 +2237,15 @@
    "name": "Remaining discharge time",
    "native_unit_of_measurement": "min"
   },
+  "cluster:reference_cluster_group_round_trip_ac": {
+   "entity_category": "diagnostic",
+   "entity_id": "sensor.battery_cluster_round_trip_efficiency_ac",
+   "entity_registry_enabled_default": true,
+   "key": "group_round_trip_ac",
+   "name": "Round trip efficiency AC",
+   "native_unit_of_measurement": "%",
+   "state_class": "measurement"
+  },
   "cluster:reference_cluster_group_soc_limit_status": {
    "device_class": "enum",
    "entity_category": "diagnostic",
@@ -2161,6 +2270,21 @@
    "key": "group_stored_energy_cost",
    "name": "Stored energy cost",
    "state_class": "measurement"
+  },
+  "cluster:reference_cluster_group_wear_cost_advice": {
+   "entity_id": "sensor.battery_cluster_wear_cost_advice",
+   "entity_registry_enabled_default": true,
+   "key": "group_wear_cost_advice",
+   "name": "Wear cost advice",
+   "state_class": "measurement"
+  },
+  "cluster:reference_cluster_investment": {
+   "device_class": "monetary",
+   "entity_category": "config",
+   "entity_id": "number.battery_cluster_investment",
+   "entity_registry_enabled_default": true,
+   "key": "investment",
+   "name": "Investment"
   },
   "cluster:reference_cluster_keep_ready": {
    "entity_category": "config",
@@ -2197,6 +2321,13 @@
    "key": "raise_after",
    "name": "Raise after",
    "native_unit_of_measurement": "s"
+  },
+  "cluster:reference_cluster_rated_cycles": {
+   "entity_category": "config",
+   "entity_id": "number.battery_cluster_rated_cycles",
+   "entity_registry_enabled_default": true,
+   "key": "rated_cycles",
+   "name": "Rated cycles"
   },
   "cluster:reference_cluster_redistribute_every": {
    "entity_category": "config",
@@ -2395,6 +2526,14 @@
    "native_unit_of_measurement": "%",
    "state_class": "measurement"
   },
+  "virtual:reference_cluster_group_grid_cost": {
+   "device_class": "monetary",
+   "entity_id": "sensor.virtual_cluster_grid_cost",
+   "entity_registry_enabled_default": true,
+   "key": "group_grid_cost",
+   "name": "Grid cost",
+   "state_class": "total"
+  },
   "virtual:reference_cluster_group_grid_to_battery": {
    "device_class": "energy",
    "entity_id": "sensor.virtual_cluster_grid_to_battery",
@@ -2403,6 +2542,14 @@
    "name": "Grid to battery",
    "native_unit_of_measurement": "kWh",
    "state_class": "total_increasing"
+  },
+  "virtual:reference_cluster_group_payback": {
+   "entity_id": "sensor.virtual_cluster_payback",
+   "entity_registry_enabled_default": true,
+   "key": "group_payback",
+   "name": "Payback",
+   "native_unit_of_measurement": "y",
+   "state_class": "measurement"
   },
   "virtual:reference_cluster_group_power": {
    "device_class": "power",
@@ -2422,6 +2569,15 @@
    "native_unit_of_measurement": "kWh",
    "state_class": "total_increasing"
   },
+  "virtual:reference_cluster_group_round_trip_ac": {
+   "entity_category": "diagnostic",
+   "entity_id": "sensor.virtual_cluster_round_trip_efficiency_ac",
+   "entity_registry_enabled_default": true,
+   "key": "group_round_trip_ac",
+   "name": "Round trip efficiency AC",
+   "native_unit_of_measurement": "%",
+   "state_class": "measurement"
+  },
   "virtual:reference_cluster_group_state_of_charge": {
    "device_class": "battery",
    "entity_id": "sensor.virtual_cluster_state_of_charge",
@@ -2437,6 +2593,21 @@
    "key": "group_stored_energy_cost",
    "name": "Stored energy cost",
    "state_class": "measurement"
+  },
+  "virtual:reference_cluster_group_wear_cost_advice": {
+   "entity_id": "sensor.virtual_cluster_wear_cost_advice",
+   "entity_registry_enabled_default": true,
+   "key": "group_wear_cost_advice",
+   "name": "Wear cost advice",
+   "state_class": "measurement"
+  },
+  "virtual:reference_cluster_investment": {
+   "device_class": "monetary",
+   "entity_category": "config",
+   "entity_id": "number.virtual_cluster_investment",
+   "entity_registry_enabled_default": true,
+   "key": "investment",
+   "name": "Investment"
   },
   "virtual:reference_cluster_keep_ready": {
    "entity_category": "config",
@@ -2495,6 +2666,13 @@
    "key": "raise_after",
    "name": "Raise after",
    "native_unit_of_measurement": "s"
+  },
+  "virtual:reference_cluster_rated_cycles": {
+   "entity_category": "config",
+   "entity_id": "number.virtual_cluster_rated_cycles",
+   "entity_registry_enabled_default": true,
+   "key": "rated_cycles",
+   "name": "Rated cycles"
   },
   "virtual:reference_cluster_redistribute_every": {
    "entity_category": "config",
